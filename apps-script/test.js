@@ -1,0 +1,120 @@
+﻿// Uso: node apps-script/test.js
+// Esegue apps-script/Code.gs con un finto Google Drive e controlla le azioni principali.
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+let n = 0;
+const store = new Map(), sessions = new Map();
+const iter = arr => { let i = 0; return { hasNext: () => i < arr.length, next: () => arr[i++] }; };
+function node(name, parent, folder, extra = {}) {
+  const x = { id: 'id' + ++n, name, parent, folder, trashed: false, created: new Date(), description: '', bytes: Buffer.alloc(0), ...extra };
+  Object.assign(x, {
+    getId: () => x.id, getName: () => x.name, setName: v => (x.name = v), isTrashed: () => x.trashed, setTrashed: v => (x.trashed = v),
+    getParents: () => iter(x.parent ? [store.get(x.parent)] : []), getDateCreated: () => x.created, getMimeType: () => x.mime,
+    getDescription: () => x.description, getSize: () => x.bytes.length,
+    getFolders: () => iter([...store.values()].filter(c => c.parent === x.id && c.folder)),
+    getFiles: () => iter([...store.values()].filter(c => c.parent === x.id && !c.folder)),
+    getFilesByName: nm => iter([...store.values()].filter(c => c.parent === x.id && !c.folder && c.name === nm)),
+    createFolder: nm => node(nm, x.id, true),
+    createFile: (nm, text, mime) => node(nm, x.id, false, { bytes: Buffer.from(text), mime }),
+    getBlob: () => ({ getDataAsString: () => x.bytes.toString() }),
+    setContent: t => (x.bytes = Buffer.from(t)), getOwner: () => ({ getName: () => 'Carlo Test' }),
+  });
+  store.set(x.id, x);
+  return x;
+}
+const response = (code, body = '', headers = {}) => ({
+  getResponseCode: () => code, getHeaders: () => headers, getContentText: () => String(body), getContent: () => body,
+});
+// Finto Drive API per caricamenti a pezzi (resumable) e download con Range
+const UrlFetchApp = {
+  fetch(url, o) {
+    assert.match(o.headers.Authorization, /^Bearer /);
+    if (o.method === 'post') {
+      const meta = JSON.parse(o.payload), id = 'S' + ++n;
+      sessions.set(id, { meta, mime: o.headers['X-Upload-Content-Type'], total: +o.headers['X-Upload-Content-Length'], parts: [] });
+      return response(200, '', { Location: url + '&upload_id=' + id });
+    }
+    if (o.method === 'put') {
+      const s = sessions.get(url.split('upload_id=')[1]);
+      const m = /bytes (?:(\d+)-(\d+)|\*)\/(\d+)/.exec(o.headers['Content-Range']);
+      if (m[1]) { assert.equal(+m[1], Buffer.concat(s.parts).length); s.parts.push(Buffer.from(o.payload)); }
+      if (Buffer.concat(s.parts).length < s.total) return response(308);
+      const f = node(s.meta.name, s.meta.parents[0], false, { bytes: Buffer.concat(s.parts), mime: s.mime, description: s.meta.description });
+      return response(200, JSON.stringify({ id: f.id }));
+    }
+    const f = store.get(/files\/([^?]+)/.exec(url)[1]), [, a, b] = /bytes=(\d+)-(\d+)/.exec(o.headers.Range);
+    return response(206, f.bytes.subarray(+a, +b + 1));
+  },
+};
+const myDrive = node('Il mio Drive', null, true);
+const props = new Map();
+const ctx = {
+  UrlFetchApp, ScriptApp: { getOAuthToken: () => 'token' },
+  DriveApp: {
+    getFolderById: id => { const x = store.get(id); if (!x || !x.folder) throw new Error('no'); return x; },
+    getFileById: id => { const x = store.get(id); if (!x || x.folder) throw new Error('no'); return x; },
+    getFoldersByName: nm => iter([...store.values()].filter(c => c.folder && c.name === nm)),
+    createFolder: nm => myDrive.createFolder(nm), getRootFolder: () => myDrive,
+  },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: k => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v) }) },
+  ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => t }) },
+  Utilities: { getUuid: () => 'chiave-123', base64Decode: s => [...Buffer.from(s, 'base64')], base64Encode: b => Buffer.from(b).toString('base64') },
+  LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+  Session: { getEffectiveUser: () => ({ getEmail: () => 'x@y' }) },
+  Logger: { log: m => console.log('  log:', m) },
+};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(process.argv[2] || __dirname + '/Code.gs', 'utf8') + '\nthis.setup = setup; this.doPost = doPost; this.CHUNK = CHUNK;', ctx);
+const post = (action, data = {}, key = 'chiave-123') => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ ...data, action, key }) } }));
+const ok = (action, data) => { const r = post(action, data); assert.ok(!r.error, action + ': ' + r.error); return r.result; };
+
+// Carica e riscarica un file a pezzi, come fa l'app
+function upload(bytes, name, parent, day) {
+  const session = ok('uploadStart', { name, parent, mimeType: 'video/mp4', size: bytes.length, day });
+  for (let start = 0; ; start += ctx.CHUNK) {
+    const meta = ok('uploadChunk', { session, start, total: bytes.length, data: bytes.subarray(start, start + ctx.CHUNK).toString('base64') });
+    if (meta) return meta;
+  }
+}
+function download(id) {
+  const parts = []; let start = 0, size;
+  do { const r = ok('download', { id, start }); parts.push(Buffer.from(r.data, 'base64')); size = r.size; start += ctx.CHUNK; } while (start < size);
+  return Buffer.concat(parts);
+}
+
+ctx.setup();
+assert.match(post('hello', {}, 'sbagliata').error, /Chiave/);
+const { root, user } = ok('hello');
+assert.equal(user, 'Carlo Test');
+const c = ok('createFolder', { name: 'Bianchi', parent: root });
+const m = ok('createFolder', { name: 'Cella', parent: c.id });
+
+// video da 20 MB (3 pezzi), assegnato a un giorno
+const video = Buffer.alloc(20 * 1024 * 1024, 7); video[123] = 42; video[video.length - 1] = 99;
+const v = upload(video, 'collaudo.mp4', m.id, '2026-12-10');
+assert.deepEqual(v.parents, [m.id]);
+assert.equal(v.day, '2026-12-10');
+assert.equal(v.size, video.length);
+assert.ok(download(v.id).equals(video), 'il video riscaricato deve essere identico');
+// file piccolo e file vuoto
+const pdf = upload(Buffer.from('%PDF ciao'), 'a.pdf', m.id, '');
+assert.equal(download(pdf.id).toString(), '%PDF ciao');
+assert.equal(pdf.day, '');
+assert.equal(download(upload(Buffer.alloc(0), 'vuoto.txt', m.id, '').id).length, 0);
+assert.match(post('uploadChunk', { session: 'https://example.com/x', start: 0, total: 1, data: 'AA==' }).error, /non valida/);
+
+// diario: unione, vince la modifica più recente
+ok('diary', { entries: [{ id: 'e1', text: 'vecchio', updated: 1 }] });
+const merged = ok('diary', { entries: [{ id: 'e1', text: 'nuovo', updated: 2 }, { id: 'e2', text: 'altro', updated: 1 }] });
+assert.deepEqual(merged.map(e => e.text), ['nuovo', 'altro']);
+// elenco: niente diario.json, niente cestino
+ok('rename', { id: c.id, folder: true, name: 'Bianchi Srl' });
+assert.deepEqual(ok('list').map(x => x.name).sort(), ['Bianchi Srl', 'Cella', 'a.pdf', 'collaudo.mp4', 'vuoto.txt']);
+ok('trash', { id: pdf.id, folder: false });
+assert.ok(!ok('list').some(x => x.name === 'a.pdf'));
+// sicurezza: nulla fuori dalla cartella Digama Diary
+const outside = myDrive.createFile('privato.txt', 'segreto', 'text/plain');
+assert.match(post('download', { id: outside.id }).error, /non trovato/);
+assert.match(post('trash', { id: outside.id, folder: false }).error, /non trovato/);
+assert.match(post('createFolder', { name: 'x', parent: myDrive.id }).error, /non trovato/);
+assert.match(post('uploadStart', { name: 'x', parent: myDrive.id, mimeType: 'text/plain', size: 1 }).error, /non trovato/);
+console.log('Tutti i controlli dello script Google sono passati.');

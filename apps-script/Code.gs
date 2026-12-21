@@ -1,0 +1,152 @@
+/**
+ * Digama Diary – server su Google Apps Script.
+ * Gira nel TUO account Google e lavora solo dentro la cartella "Digama Diary" del tuo Drive.
+ * Installazione: vedi README.md, sezione "Collegare Google Drive".
+ */
+const ROOT_NAME = 'Digama Diary';
+const DIARY_FILE = 'diario.json';
+const FOLDER = 'application/vnd.google-apps.folder';
+const API = 'https://www.googleapis.com';
+const SESSION_PREFIX = API + '/upload/drive/v3/files?uploadType=resumable';
+const CHUNK = 8 * 1024 * 1024; // i file viaggiano a pezzi da 8 MB: così passano anche i video grandi
+const props = PropertiesService.getScriptProperties();
+const auth = () => ({ Authorization: 'Bearer ' + ScriptApp.getOAuthToken() });
+
+// Da eseguire UNA volta dall'editor: crea la chiave segreta e chiede le autorizzazioni.
+function setup() {
+  let key = props.getProperty('KEY');
+  if (!key) { key = Utilities.getUuid(); props.setProperty('KEY', key); }
+  rootFolder();
+  Logger.log('Chiave segreta da inserire nell\'app: ' + key);
+}
+
+function doPost(e) {
+  let res;
+  try {
+    const req = JSON.parse(e.postData.contents);
+    const key = props.getProperty('KEY');
+    if (!key || req.key !== key) throw new Error('Chiave segreta non valida');
+    if (!ACTIONS[req.action]) throw new Error('Azione sconosciuta: ' + req.action);
+    res = { result: ACTIONS[req.action](req) };
+  } catch (err) {
+    res = { error: String((err && err.message) || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+}
+
+const ACTIONS = {
+  hello: () => ({ root: rootFolder().getId(), user: userName() }),
+  list: () => { const out = []; walk(rootFolder(), out, true); return out; },
+  createFolder: r => { const p = getItem(r.parent, true); return meta(p.createFolder(r.name), p.getId(), true); },
+  // Caricamento a pezzi (upload "resumable" di Drive): uploadStart apre la sessione, uploadChunk invia ogni pezzo.
+  uploadStart: r => {
+    const p = getItem(r.parent, true);
+    const res = UrlFetchApp.fetch(SESSION_PREFIX, {
+      method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
+      headers: Object.assign(auth(), { 'X-Upload-Content-Type': r.mimeType, 'X-Upload-Content-Length': String(r.size) }),
+      payload: JSON.stringify({ name: r.name, parents: [p.getId()], description: r.day ? 'giorno:' + r.day : '' }),
+    });
+    if (res.getResponseCode() !== 200) throw new Error('Drive ha rifiutato il caricamento (' + res.getResponseCode() + ')');
+    const h = res.getHeaders();
+    return h.Location || h.location;
+  },
+  uploadChunk: r => {
+    if (String(r.session).indexOf(SESSION_PREFIX) !== 0) throw new Error('Sessione di caricamento non valida');
+    const bytes = Utilities.base64Decode(r.data || '');
+    const range = bytes.length ? 'bytes ' + r.start + '-' + (r.start + bytes.length - 1) + '/' + r.total : 'bytes */' + r.total;
+    const res = UrlFetchApp.fetch(r.session, {
+      method: 'put', contentType: 'application/octet-stream', payload: bytes, muteHttpExceptions: true,
+      headers: Object.assign(auth(), { 'Content-Range': range }),
+    });
+    const code = res.getResponseCode();
+    if (code === 308) return null; // pezzo ricevuto, ne servono altri
+    if (code !== 200 && code !== 201) throw new Error('Caricamento interrotto (' + code + ')');
+    const file = DriveApp.getFileById(JSON.parse(res.getContentText()).id);
+    return meta(file, file.getParents().next().getId(), false);
+  },
+  download: r => {
+    const f = getItem(r.id, false), size = f.getSize(), start = r.start || 0;
+    if (!size) return { data: '', size: 0 };
+    const res = UrlFetchApp.fetch(API + '/drive/v3/files/' + f.getId() + '?alt=media', {
+      muteHttpExceptions: true, headers: Object.assign(auth(), { Range: 'bytes=' + start + '-' + (Math.min(size, start + CHUNK) - 1) }),
+    });
+    if (res.getResponseCode() >= 300) throw new Error('Download non riuscito (' + res.getResponseCode() + ')');
+    return { data: Utilities.base64Encode(res.getContent()), size: size };
+  },
+  rename: r => { getItem(r.id, r.folder).setName(r.name); return true; },
+  trash: r => { getItem(r.id, r.folder).setTrashed(true); return true; },
+  // Unisce il diario ricevuto con quello su Drive (vince la modifica più recente di ogni voce) e lo salva.
+  diary: r => {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      const root = rootFolder(), it = root.getFilesByName(DIARY_FILE);
+      let file = null;
+      while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) { file = f; break; } }
+      const remote = file ? JSON.parse(file.getBlob().getDataAsString() || '[]') : [];
+      const merged = merge(remote, r.entries || []);
+      const text = JSON.stringify(merged);
+      if (!file) root.createFile(DIARY_FILE, text, 'application/json');
+      else if (text !== JSON.stringify(remote)) file.setContent(text);
+      return merged;
+    } finally {
+      lock.releaseLock();
+    }
+  },
+};
+
+function merge(a, b) {
+  const m = new Map();
+  for (const e of a.concat(b)) if (!m.has(e.id) || e.updated > m.get(e.id).updated) m.set(e.id, e);
+  return Array.from(m.values());
+}
+
+function userName() {
+  try { return DriveApp.getRootFolder().getOwner().getName(); } catch (e) { return Session.getEffectiveUser().getEmail(); }
+}
+
+function rootFolder() {
+  const id = props.getProperty('ROOT');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const it = DriveApp.getFoldersByName(ROOT_NAME);
+  let f = null;
+  while (it.hasNext()) { const c = it.next(); if (!c.isTrashed()) { f = c; break; } }
+  f = f || DriveApp.createFolder(ROOT_NAME);
+  props.setProperty('ROOT', f.getId());
+  return f;
+}
+
+// "day": il giorno a cui il file appartiene, se scelto nell'app (salvato nella descrizione del file su Drive).
+const meta = (x, parent, folder) => {
+  const day = folder ? null : /^giorno:(\d{4}-\d{2}-\d{2})$/.exec(x.getDescription() || '');
+  return {
+    id: x.getId(), name: x.getName(), mimeType: folder ? FOLDER : x.getMimeType(), parents: [parent],
+    modifiedTime: x.getDateCreated().toISOString(), size: folder ? 0 : x.getSize(), day: day ? day[1] : '',
+  };
+};
+
+function walk(folder, out, isRoot) {
+  const fid = folder.getId();
+  const folders = folder.getFolders();
+  while (folders.hasNext()) { const f = folders.next(); if (f.isTrashed()) continue; out.push(meta(f, fid, true)); walk(f, out, false); }
+  const files = folder.getFiles();
+  while (files.hasNext()) { const f = files.next(); if (f.isTrashed() || (isRoot && f.getName() === DIARY_FILE)) continue; out.push(meta(f, fid, false)); }
+}
+
+// Sicurezza: l'app può toccare solo elementi che stanno dentro la cartella "Digama Diary".
+function getItem(id, folder) {
+  let item;
+  try { item = folder ? DriveApp.getFolderById(id) : DriveApp.getFileById(id); } catch (e) { throw new Error('Elemento non trovato'); }
+  const root = rootFolder().getId();
+  let level = [item];
+  for (let depth = 0; depth < 6 && level.length; depth++) {
+    const next = [];
+    for (const x of level) {
+      if (x.getId() === root) return item;
+      const p = x.getParents();
+      while (p.hasNext()) next.push(p.next());
+    }
+    level = next;
+  }
+  throw new Error('Elemento non trovato');
+}

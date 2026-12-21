@@ -2,20 +2,22 @@
 
 App per il diario di lavoro, con clienti, macchine e documenti. I dati stanno su Google Drive e restano disponibili anche offline.
 
+App online: https://carlopiocanzanelli.github.io/Digama-Diary/
+
 ## Cosa fa
-- **Home**: ore lavorate nella settimana, numero di attività, clienti e documenti. Mostra anche le ultime attività e i documenti recenti.
+- **Home**: ore della settimana (con la barra fino a 40 h), attività, clienti, documenti, ultime attività e documenti recenti.
 - **Diario**: attività con data, ore, luogo, descrizione, cliente e macchina. Puoi filtrarle per cliente e vedere le ore della settimana e quelle totali.
-- **Calendario**: vista del mese con le ore di ogni giorno e i clienti, ciascuno con il suo colore. Sul telefono sono pallini, sul PC i nomi.
-  Tocca un giorno per vederne il dettaglio: attività, luoghi, ore e documenti caricati quel giorno. Da lì puoi anche aggiungere un'attività.
-  Cambi mese con le frecce o scorrendo col dito. Sotto il calendario vedi le ore del mese, i giorni lavorati e i clienti seguiti.
-- **Clienti**: ogni cliente ha le sue macchine. Clienti e macchine possono avere documenti (immagini e PDF) e mostrano le attività collegate con le ore.
-  Puoi creare, rinominare ed eliminare clienti e macchine. Le cose eliminate finiscono nel Cestino di Drive e si recuperano per 30 giorni.
-- **Ricerca**: nella pagina Clienti cerchi tra documenti, clienti e macchine.
-- **Dal PC**: trascina i file nella finestra per caricarli nella cartella che stai guardando.
-- **Offline**: puoi fare tutto anche senza connessione: creare clienti e macchine, caricare documenti, scrivere attività, rinominare ed eliminare.
-  Le modifiche restano sul dispositivo e il numero arancione sul pulsante ↻ indica quante aspettano di essere inviate.
-- **Sincronizzazione automatica**: parte da sola al ritorno di internet, dopo ogni modifica, quando riapri l'app e ogni 5 minuti.
-  L'accesso a Google dura circa un'ora. Quando scade, il pulsante ↻ lampeggia: un tocco e la sincronizzazione riparte.
+- **Calendario**: vista del mese con le ore di ogni giorno e i clienti, ciascuno con il suo colore. Tocca un giorno per vederne il dettaglio.
+- **Clienti → Macchine**: ogni cliente ha le sue macchine. Clienti e macchine hanno file (foto, video e PDF) e un **Log attività**:
+  una pagina a parte con la cronologia giorno per giorno. Tocca un giorno per aprire la sua pagina con attività, foto, video e
+  documenti di quel giorno; foto e video si aprono a schermo intero (scorri o usa le frecce per passare al successivo).
+  Ogni pagina del Log ha un suo indirizzo: il tasto Indietro funziona e il pulsante ↗ la apre in una nuova finestra.
+  I file caricati dalla pagina di un giorno restano assegnati a quel giorno. Nel log di un cliente puoi filtrare per macchina.
+- **File grandi**: i file viaggiano a pezzi da 8 MB, quindi passano anche i video. Foto e PDF vengono salvati sul dispositivo
+  per l'uso offline; i video si scaricano solo quando li apri, poi restano sul dispositivo.
+- **Ricerca** tra documenti, clienti e macchine. **Dal PC** puoi trascinare i file nella finestra per caricarli.
+- **Offline** puoi fare tutto: le modifiche restano sul dispositivo e il numero arancione sul pulsante ↻ indica quante aspettano di essere inviate.
+- **Sincronizzazione automatica**: parte da sola dopo ogni modifica, al ritorno di internet, quando riapri l'app e ogni 3 minuti. Il pulsante ↻ serve solo se vuoi sincronizzare subito.
 
 Su Google Drive i dati sono organizzati così:
 ```
@@ -28,23 +30,37 @@ Digama Diary/
         └── documenti della macchina…
 ```
 
-## 1. Mettere l'app online (una volta, gratis)
-1. Vai su https://app.netlify.com/drop e crea un account gratuito.
-2. Trascina nella pagina la cartella `DocsApp`.
-3. Ricevi un indirizzo come `https://nome-a-caso.netlify.app`: è l'indirizzo della tua app.
+## Collegare Google Drive (una volta sola)
+L'app comunica con Drive tramite un piccolo script che gira nel tuo account Google (file `apps-script/Code.gs`).
+Lo script lavora solo dentro la cartella "Digama Diary" e non scade mai, quindi la sincronizzazione è sempre automatica.
 
-## 2. Collegarla a Google Drive (una volta)
-1. Vai su https://console.cloud.google.com e crea un progetto.
-2. In **API e servizi → Libreria**, attiva **Google Drive API**.
-3. In **Schermata consenso OAuth**, scegli il tipo "Esterno". Tra gli **utenti di test** aggiungi la tua email Google.
-4. In **Credenziali → Crea credenziali → ID client OAuth**:
-   - Tipo: **Applicazione web**
-   - Origini JavaScript autorizzate: l'indirizzo Netlify (es. `https://nome-a-caso.netlify.app`)
-5. Copia l'ID client e incollalo in `index.html` al posto di `INSERISCI_CLIENT_ID.apps.googleusercontent.com`.
-6. Trascina di nuovo la cartella su Netlify per aggiornare l'app (scheda **Deploys** del sito).
+1. Apri https://script.google.com e clicca **Nuovo progetto**. In alto rinominalo `Digama Diary Server`.
+2. Cancella il contenuto di `Codice.gs`, incolla tutto il contenuto di `apps-script/Code.gs` e salva (icona del dischetto).
+3. In alto, nel menu delle funzioni, scegli **setup** e clicca **Esegui**.
+   - Google chiede l'autorizzazione: **Rivedi autorizzazioni** → scegli il tuo account.
+   - Se compare "Google non ha verificato questa app": **Avanzate** → **Vai a Digama Diary Server (non sicuro)** → **Consenti**. È il tuo script, nel tuo account.
+   - In basso, nel **Log di esecuzione**, compare la **chiave segreta**. Copiala.
+4. In alto a destra: **Esegui il deployment** → **Nuovo deployment**.
+   - Clicca l'ingranaggio accanto a "Seleziona tipo" → **App web**.
+   - **Esegui come**: **Me**
+   - **Chi ha accesso**: **Chiunque**. Serve perché l'app non usa il login Google; senza la chiave segreta lo script non risponde.
+   - Clicca **Esegui il deployment** e copia l'**URL dell'app web** (finisce con `/exec`).
+5. Nell'app tocca **↻** (oppure la scheda "Google Drive" in fondo alla Home), incolla URL e chiave e tocca **Collega**.
+   Fallo una volta su ogni dispositivo (PC e telefono).
 
-## 3. Usarla
-- Tocca **↻** in alto a destra per accedere a Google. Dopo il primo consenso, i nuovi accessi richiedono un solo tocco.
-- **Telefono**: apri l'indirizzo in Chrome (Android) o Safari (iPhone), poi menu → **Aggiungi a schermata Home**.
+La chiave segreta è come una password: non condividerla. Se pensi che qualcuno l'abbia vista, cancella la proprietà `KEY`
+in **Impostazioni progetto → Proprietà script**, esegui di nuovo **setup** e inserisci la nuova chiave nei tuoi dispositivi.
 
-L'app vede solo i file che ha creato lei. Il resto del tuo Google Drive resta privato.
+**Se modifichi lo script** (per esempio per un aggiornamento): **Esegui il deployment** → **Gestisci deployment** → matita →
+**Versione: Nuova versione** → **Esegui il deployment**. Così l'URL resta lo stesso. Se Google chiede di nuovo
+l'autorizzazione (per esempio "connettersi a un servizio esterno", che serve per i file a pezzi), concedila: lo script
+parla solo con Google Drive.
+
+## Installare l'app sul telefono
+- **Android (Chrome)**: apri l'indirizzo dell'app, poi menu ⋮ → **Aggiungi a schermata Home**.
+- **iPhone (Safari)**: apri l'indirizzo, poi **Condividi** → **Aggiungi alla schermata Home**.
+
+## Per chi sviluppa
+- L'app è un unico file `index.html` più `sw.js` (funzionamento offline) e `manifest.json`.
+- Prova dello script senza Google: `node apps-script/test.js`
+- Pubblicazione: ogni push sul ramo `main` aggiorna GitHub Pages.

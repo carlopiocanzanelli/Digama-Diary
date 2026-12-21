@@ -8,7 +8,6 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#000353">
-<script src="https://accounts.google.com/gsi/client" async></script>
 <style>
   /* Colori Digama s.r.l. (da meccanicadigama.com) */
   :root {
@@ -19,19 +18,21 @@
     --ease: cubic-bezier(.2, .8, .2, 1);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin: 0; font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); }
+  body { margin: 0; font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
   svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
   button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
   h2 { font-size: 1rem; color: var(--navy); margin: 28px 0 12px; letter-spacing: .02em; text-transform: uppercase; }
 
-  /* Barra superiore */
+  /* Barra superiore: si compatta scorrendo */
   .appbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
     padding: calc(14px + env(safe-area-inset-top)) 20px 14px; color: #fff;
     background: linear-gradient(120deg, var(--deep), var(--navy) 55%, #1d4f8c); background-size: 200% 200%;
-    animation: shimmer 12s ease infinite; box-shadow: 0 4px 20px rgb(0 3 83 / .3); }
+    animation: shimmer 12s ease infinite; box-shadow: 0 4px 20px rgb(0 3 83 / .3); transition: padding .3s var(--ease); }
+  body.scrolled .appbar { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 8px; }
   @keyframes shimmer { 50% { background-position: 100% 50%; } }
   .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .brand svg { width: 38px; height: 38px; }
+  .brand svg { width: 38px; height: 38px; transition: width .3s var(--ease), height .3s var(--ease); }
+  body.scrolled .brand svg { width: 30px; height: 30px; }
   .brand b { display: block; font-size: 1.15rem; letter-spacing: .04em; }
   .brand small { opacity: .8; font-size: .78rem; }
   .icon-btn { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; transition: background .2s, transform .2s var(--ease); }
@@ -39,6 +40,8 @@
   .icon-btn:active { transform: scale(.9); }
   .spin svg { animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(-360deg); } }
+  #sync.done svg { animation: done .7s var(--ease); }
+  @keyframes done { 40% { transform: scale(1.35) rotate(-200deg); color: #9be7a1; } }
   #sync[data-count]::after { content: attr(data-count); position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px;
     border-radius: 9px; background: var(--warn); font-size: .7rem; font-weight: 700; line-height: 18px; animation: pop .4s var(--ease); }
   #sync.attn { animation: ring 1.8s infinite; }
@@ -49,7 +52,7 @@
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: rgb(255 255 255 / .85); backdrop-filter: blur(14px);
     border-top: 1px solid var(--line); }
   .tabbar button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px;
-    font-size: .72rem; color: var(--muted); transition: color .3s; }
+    font-size: .72rem; color: var(--muted); transition: color .3s; border-radius: 14px; }
   .tabbar button.active { color: var(--navy); font-weight: 600; }
   .tabbar button.active svg { animation: pop .4s var(--ease); }
   .tabbar .indicator { position: absolute; z-index: 0; top: 8px; left: 8px; height: calc(100% - 16px - env(safe-area-inset-bottom));
@@ -57,13 +60,25 @@
     transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .45s var(--ease); }
   @keyframes pop { 40% { transform: scale(1.25); } }
 
+  /* Transizioni tra pagine: avanti scorre da destra, indietro da sinistra */
   main { max-width: 980px; margin: 0 auto; padding: 20px 16px 140px; }
-  main.enter > * { animation: fadeUp .45s var(--ease) both; }
-  main.enter > :nth-child(2) { animation-delay: .05s; } main.enter > :nth-child(3) { animation-delay: .1s; }
-  main.enter > :nth-child(n+4) { animation-delay: .15s; }
+  main.anim > * { animation: var(--anim, fadeUp) .45s var(--ease) both; }
+  main.fwd { --anim: inR; } main.back { --anim: inL; }
+  main.anim > :nth-child(2) { animation-delay: .05s; } main.anim > :nth-child(3) { animation-delay: .1s; }
+  main.anim > :nth-child(n+4) { animation-delay: .15s; }
   .stagger > * { animation: fadeUp .45s var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
   .still .stagger > *, main.still > * { animation: none; }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes inR { from { opacity: 0; transform: translateX(60px); } }
+  @keyframes inL { from { opacity: 0; transform: translateX(-60px); } }
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* Effetto onda al tocco */
+  .btn, .mini, .card.link, .tabbar button, .fab, .day, .icon-btn, .chip { position: relative; overflow: hidden; }
+  .ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: .2; transform: scale(0); pointer-events: none;
+    animation: ripple .6s ease-out forwards; }
+  @keyframes ripple { to { transform: scale(1); opacity: 0; } }
 
   /* Componenti */
   .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px;
@@ -90,37 +105,54 @@
   .tag svg { width: 14px; height: 14px; }
   .tag.wait { background: #fff3e0; color: var(--warn); }
   .muted { color: var(--muted); font-size: .85rem; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+  .chip { flex: none; padding: 8px 14px; border-radius: 99px; background: var(--card); color: var(--navy); box-shadow: var(--shadow);
+    font-size: .85rem; font-weight: 500; transition: background .25s, color .25s, transform .2s; }
+  .chip.on { background: var(--navy); color: #fff; transform: scale(1.04); }
 
   .hero { padding: 22px; border-radius: var(--radius); color: #fff; position: relative; overflow: hidden;
     background: linear-gradient(135deg, var(--navy), var(--sky)); box-shadow: var(--shadow); }
   .hero::after { content: ""; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; border-radius: 40px;
     background: rgb(255 255 255 / .1); transform: rotate(25deg); animation: float 8s ease-in-out infinite; }
+  .hero::before { content: ""; position: absolute; left: -30px; bottom: -60px; width: 140px; height: 140px; border-radius: 50%;
+    background: rgb(255 255 255 / .07); animation: float 10s ease-in-out infinite reverse; }
   @keyframes float { 50% { transform: rotate(35deg) translateY(16px); } }
   .hero h1 { margin: 0 0 4px; font-size: 1.5rem; } .hero p { margin: 0; opacity: .85; text-transform: capitalize; }
+  .wave { display: inline-block; animation: wave 1.6s ease-in-out 2; transform-origin: 70% 70%; }
+  @keyframes wave { 15%, 45% { transform: rotate(14deg); } 30% { transform: rotate(-8deg); } 60% { transform: none; } }
 
   .stats { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); margin-top: 16px; }
   @media (min-width: 700px) { .stats { grid-template-columns: repeat(4, 1fr); } }
   .stat { display: flex; align-items: center; gap: 12px; }
   .stat .bubble { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--sky-soft); color: var(--navy); }
   .stat b { display: block; font-size: 1.5rem; color: var(--deep); }
+  .goal { margin-top: 12px; }
+  .bar { height: 10px; border-radius: 5px; background: var(--sky-soft); overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 5px; background: linear-gradient(90deg, var(--sky), var(--navy));
+    transition: width 1.2s var(--ease); }
 
   .entry { display: grid; grid-template-columns: 58px 1fr; gap: 14px; }
   .datebadge { display: grid; place-content: center; text-align: center; height: 62px; border-radius: 14px; color: #fff;
     background: linear-gradient(160deg, var(--navy), var(--deep)); line-height: 1.1; }
   .datebadge b { font-size: 1.4rem; } .datebadge small { font-size: .7rem; text-transform: uppercase; opacity: .85; }
-  .entry p { margin: 6px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+  .entry p, .tl-card p { margin: 6px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
 
   .folder { display: flex; align-items: center; gap: 14px; }
   .folder .bubble { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; color: #fff;
     background: linear-gradient(135deg, var(--sky), var(--navy)); transition: transform .3s var(--ease); }
   .folder:hover .bubble { transform: rotate(-8deg) scale(1.08); }
   .folder b { display: block; overflow-wrap: anywhere; }
+  .log-card { display: flex; align-items: center; gap: 14px; margin-top: 16px; color: #fff; background: linear-gradient(120deg, var(--deep), var(--navy) 60%, var(--sky)); }
+  .log-card .bubble { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: rgb(255 255 255 / .15); }
+  .log-card:hover .bubble svg { animation: spin 1.2s var(--ease); }
+  .log-card b { display: block; font-size: 1.05rem; } .log-card .muted { color: rgb(255 255 255 / .8); }
 
   .doc { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
   .doc .thumb { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 10px; overflow: hidden;
     background: var(--sky-soft); color: var(--navy); }
   .doc .thumb.pdf { background: #fdecec; color: var(--danger); }
-  .doc .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .doc .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+  .doc:hover .thumb img { transform: scale(1.12); }
   .doc b { display: block; font-weight: 500; overflow-wrap: anywhere; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 4px; animation: pulse 2s infinite; }
   .dot.wait { background: var(--warn); }
@@ -145,14 +177,72 @@
   .empty .bubble svg { width: 34px; height: 34px; }
   @keyframes float2 { 50% { transform: translateY(-6px); } }
 
+  /* Log */
+  .log-head { display: flex; align-items: center; gap: 12px; }
+  .log-head h1 { margin: 0; font-size: 1.35rem; color: var(--deep); }
+  .log-stats { display: grid; gap: 10px; grid-template-columns: repeat(4, 1fr); margin: 16px 0; }
+  .log-stats .card { padding: 12px 8px; text-align: center; }
+  .log-stats b { display: block; font-size: 1.3rem; color: var(--deep); }
+  .log-stats .muted { font-size: .75rem; }
+  .timeline { position: relative; padding-left: 30px; }
+  .timeline::before { content: ""; position: absolute; left: 11px; top: 6px; bottom: 0; width: 2px; border-radius: 2px;
+    background: linear-gradient(var(--navy), var(--sky)); transform-origin: top; animation: grow 1s var(--ease) both; }
+  @keyframes grow { from { transform: scaleY(0); } }
+  .tl-month { position: sticky; top: 68px; z-index: 2; display: inline-block; margin: 8px 0 12px -30px; padding: 6px 14px; border-radius: 99px;
+    background: var(--deep); color: #fff; font-size: .8rem; font-weight: 600; text-transform: capitalize; box-shadow: var(--shadow); }
+  .tl-item { position: relative; margin-bottom: 12px; }
+  .tl-item::before { content: ""; position: absolute; left: -25px; top: 20px; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--navy); box-shadow: 0 0 0 4px var(--sky-soft); }
+  .tl-item.doc-ev::before { background: var(--sky); }
+  .tl-item.in::before { animation: pop .5s var(--ease) .15s; }
+  .tl-card b { text-transform: capitalize; color: var(--deep); }
+  .tl-card p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 4px 0; }
+  .strip { display: flex; gap: 6px; margin-top: 8px; }
+  .strip span { position: relative; width: 52px; height: 52px; border-radius: 10px; overflow: hidden; background: var(--sky-soft);
+    display: grid; place-items: center; color: var(--navy); }
+  .strip img, .strip video { width: 100%; height: 100%; object-fit: cover; }
+  .strip .play { position: absolute; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgb(0 3 83 / .6); color: #fff; }
+  .strip .play svg { width: 14px; height: 14px; }
+  .strip em { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 3 83 / .55); color: #fff; font-style: normal; font-weight: 700; }
+
+  /* Pagina del giorno */
+  .day-hero { padding: 20px; border-radius: var(--radius); color: #fff; margin-top: 12px;
+    background: linear-gradient(135deg, var(--deep), var(--navy) 55%, var(--sky)); box-shadow: var(--shadow); }
+  .day-hero h1 { margin: 0 0 4px; font-size: 1.35rem; text-transform: capitalize; }
+  .day-hero .row { margin-top: 12px; }
+  .day-hero .btn { background: rgb(255 255 255 / .18); }
+  .gallery { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .media { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--sky-soft); color: var(--navy);
+    display: grid; place-items: center; cursor: pointer; animation: fadeUp .45s var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms);
+    transition: transform .25s var(--ease), box-shadow .25s; }
+  .media:hover { transform: scale(1.04); box-shadow: 0 10px 24px rgb(0 37 117 / .2); }
+  .media img, .media video { width: 100%; height: 100%; object-fit: cover; }
+  .media .play { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+    background: rgb(0 3 83 / .6); color: #fff; }
+  .media .play svg { width: 26px; height: 26px; }
+  .media .wait { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2px #fff; }
+
+  /* Visualizzatore foto e video a schermo intero */
+  #viewer { position: fixed; inset: 0; z-index: 40; display: grid; grid-template-rows: auto 1fr auto; background: rgb(0 2 40 / .96);
+    color: #fff; animation: fade .25s; }
+  #viewer[hidden] { display: none; }
+  .v-top { display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; }
+  .v-top b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .v-top .icon-btn { color: #fff; }
+  .v-stage { position: relative; display: grid; place-items: center; overflow: hidden; touch-action: pan-y; }
+  .v-stage img, .v-stage video { max-width: 100%; max-height: 100%; object-fit: contain; animation: zoomIn .35s var(--ease); }
+  @keyframes zoomIn { from { opacity: 0; transform: scale(.92); } }
+  .v-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; color: #fff;
+    background: rgb(255 255 255 / .12); display: grid; place-items: center; }
+  .v-nav.prev { left: 10px; } .v-nav.next { right: 10px; }
+  .v-bottom { padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); text-align: center; opacity: .8; font-size: .85rem; }
+
   /* Calendario */
   .cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
   .cal-head h1 { flex: 1; margin: 0; font-size: 1.35rem; color: var(--deep); text-transform: capitalize; }
   .cal-wrap { overflow: hidden; padding: 12px; }
   .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; touch-action: pan-y; }
-  .cal-grid.from-right { animation: slideL .4s var(--ease); } .cal-grid.from-left { animation: slideR .4s var(--ease); }
-  @keyframes slideL { from { opacity: 0; transform: translateX(40px); } }
-  @keyframes slideR { from { opacity: 0; transform: translateX(-40px); } }
+  .cal-grid.from-right { animation: inR .4s var(--ease); } .cal-grid.from-left { animation: inL .4s var(--ease); }
   .wd { text-align: center; font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; padding-bottom: 4px; }
   .day { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 58px; padding: 6px 2px; border-radius: 12px;
     background: var(--bg); transition: transform .2s var(--ease), background .2s, color .2s; animation: fadeUp .35s var(--ease) both;
@@ -186,6 +276,9 @@
     background: linear-gradient(135deg, var(--navy), var(--sky)); margin: 24px 0 12px; }
   .detail-head h3 { margin: 0; font-size: 1.15rem; text-transform: capitalize; }
   .detail-head .btn { background: rgb(255 255 255 / .2); }
+
+  .conn { display: flex; align-items: center; gap: 12px; margin-top: 28px; }
+  .conn .bubble { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--sky-soft); color: var(--navy); }
 
   /* FAB */
   .fab { position: fixed; z-index: 11; right: 20px; bottom: calc(86px + env(safe-area-inset-bottom)); display: grid; place-items: center;
@@ -234,8 +327,12 @@
     .tabbar .indicator { top: 6px; left: 6px; height: calc(100% - 12px); width: calc((100% - 12px) / 4); }
     .fab { bottom: 32px; right: 32px; }
     #toasts { bottom: 110px; }
+    .tl-month { top: 140px; }
   }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
 </style>
 </head>
 <body>
@@ -244,7 +341,7 @@
     <svg viewBox="0 0 40 40"><rect x="2" y="12" width="12" height="16" rx="2" fill="#5392AB"/><path d="M16 6h8a14 14 0 0 1 0 28h-8z" fill="#fff"/></svg>
     <div class="grow"><b>DIGAMA DIARY</b><small id="who"></small></div>
   </div>
-  <button id="sync" class="icon-btn" title="Sincronizza con Google Drive"></button>
+  <button id="sync" class="icon-btn" title="Sincronizza ora"></button>
 </header>
 <nav class="tabbar">
   <span class="indicator"></span>
@@ -257,17 +354,19 @@
 <button id="fab" class="fab"></button>
 <dialog id="sheet"></dialog>
 <div id="toasts"></div>
-<input type="file" id="pick" multiple hidden accept="image/*,application/pdf">
+<input type="file" id="pick" multiple hidden accept="image/*,video/*,application/pdf">
+<div id="viewer" hidden>
+  <div class="v-top"><b id="v-name"></b>
+    <button class="icon-btn" id="v-dl" title="Scarica"></button><button class="icon-btn" id="v-close" title="Chiudi"></button></div>
+  <div class="v-stage" id="v-stage"></div>
+  <div class="v-bottom" id="v-info"></div>
+</div>
 
 <script>
-// Crea l'ID su console.cloud.google.com (vedi README.md)
-const CLIENT_ID = '411645359203-60k0i357l20p1vj6iu07j7fiftveg4c6.apps.googleusercontent.com';
-const ROOT_NAME = 'Digama Diary';
 const DIARY_FILE = 'diario.json';
 const FOLDER = 'application/vnd.google-apps.folder';
-const FIELDS = 'id,name,mimeType,parents,modifiedTime';
-const API = 'https://www.googleapis.com';
 const COLORS = ['#002575', '#5392AB', '#7b5cd6', '#00897b', '#ef6c00', '#c2185b', '#6d4c41', '#1e88e5'];
+const WEEK_GOAL = 40; // ore settimanali per la barra in Home
 
 const ICONS = {
   home: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
@@ -289,6 +388,12 @@ const ICONS = {
   upload: 'M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z',
   clock: 'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z',
   place: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
+  history: 'M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
+  play: 'M8 5v14l11-7z',
+  close: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+  video: 'M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z',
+  newwin: 'M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z',
+  cloud: 'M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z',
 };
 const ic = n => `<svg viewBox="0 0 24 24"><path d="${ICONS[n]}"/></svg>`;
 const $ = id => document.getElementById(id);
@@ -299,10 +404,17 @@ const fileKey = id => new Request('drive-file/' + id);
 const fmtH = h => (Math.round(h * 10) / 10).toLocaleString('it');
 const sumH = list => list.reduce((s, e) => s + (e.hours || 0), 0);
 const longDate = d => new Date(d + 'T12:00').toLocaleDateString('it', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const toB64 = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.readAsDataURL(blob); });
+const fromB64 = (data, type) => fetch(`data:${type};base64,${data}`).then(r => r.blob());
+const CHUNK = 8 * 1024 * 1024; // stessa misura dei pezzi in apps-script/Code.gs
+const isVideo = f => f.mimeType.startsWith('video/');
+const isImage = f => f.mimeType.startsWith('image/');
+const docDay = d => d.day || iso(new Date(d.modifiedTime)); // giorno a cui appartiene un file
 
 // ---------- Stato ----------
-const S = { tab: 'home', path: [], filter: '', q: '', month: today().slice(0, 7), day: today() };
-let token = localStorage.token || null, busy = false, again = false, tokenClient;
+const TAB_ORDER = ['home', 'diary', 'calendar', 'clients'];
+const S = { tab: 'home', path: [], log: null, logDay: null, logMachine: '', filter: '', q: '', month: today().slice(0, 7), day: today() };
+let busy = false, again = false, progress = '';
 const cached = new Set();   // id dei documenti salvati sul dispositivo
 const thumbs = new Map();   // anteprime immagini già caricate
 
@@ -320,6 +432,7 @@ if (!localStorage.folderId) localStorage.folderId = 'local-root';
 const root = () => localStorage.folderId;
 const isLocal = id => !!id?.startsWith('local-');
 const newId = () => 'local-' + crypto.randomUUID();
+const configured = () => !!(localStorage.scriptUrl && localStorage.scriptKey);
 
 const isFolder = i => i.mimeType === FOLDER;
 const isDoc = i => !isFolder(i) && i.name !== DIARY_FILE;
@@ -329,13 +442,14 @@ const docsIn = id => inside(id).filter(isDoc).sort((a, b) => b.modifiedTime.loca
 const clientsList = () => foldersIn(root());
 const machinesOf = id => id ? foldersIn(id) : [];
 const byId = id => items().find(i => i.id === id);
+const isClient = f => !!f?.parents?.includes(root());
 const descendants = id => inside(id).flatMap(i => [i, ...(isFolder(i) ? descendants(i.id) : [])]);
 const activeEntries = () => loadEntries().filter(e => !e.deleted).sort((a, b) => b.date.localeCompare(a.date) || b.updated - a.updated);
 const weekStart = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); };
 const pathLabel = doc => { const p = []; let id = doc.parents?.[0]; while (id && id !== root()) { const f = byId(id); if (!f) break; p.unshift(f.name); id = f.parents?.[0]; } return p.join(' › ') || 'Generali'; };
 const clientColor = id => COLORS[Math.max(0, clientsList().findIndex(c => c.id === id)) % COLORS.length];
 const pendingCount = () => items().filter(i => i.pending).length + ops().length + (localStorage.diaryDirty ? 1 : 0);
-const tokenValid = () => !!token && Date.now() < +localStorage.tokenExp - 60000;
+const entriesOf = f => activeEntries().filter(e => isClient(f) ? e.client === f.id : e.machine === f.id);
 
 // ---------- Interfaccia di base ----------
 function toast(msg, type = '') {
@@ -359,21 +473,26 @@ const fadeOut = el => el ? el.animate([{ opacity: 1 }, { opacity: 0, transform: 
 
 function updateStatus() {
   const n = pendingCount(), online = navigator.onLine;
-  const state = busy ? 'sincronizzazione…'
+  const last = localStorage.lastSync ? new Date(+localStorage.lastSync).toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' }) : '';
+  const state = !configured() ? 'tocca ↻ per collegare Google Drive'
+    : busy ? progress || 'sincronizzazione…'
     : !online ? (n ? `offline · ${n} modifiche in attesa` : 'offline')
-    : tokenValid() ? (n ? `${n} modifiche in attesa` : 'sincronizzato')
-    : n ? `${n} modifiche da inviare · tocca ↻` : 'tocca ↻ per sincronizzare';
+    : n ? `${n} modifiche in invio…` : last ? `sincronizzato alle ${last}` : 'sincronizzato';
   $('who').textContent = (localStorage.who ? localStorage.who + ' · ' : '') + state;
   const s = $('sync');
   if (n) s.dataset.count = n; else delete s.dataset.count;
-  s.classList.toggle('attn', online && !tokenValid() && !busy);
+  s.classList.toggle('attn', !configured());
 }
 
 // ---------- Viste ----------
 const empty = (icon, text) => `<div class="empty"><div class="bubble">${ic(icon)}</div>${text}</div>`;
+const tags = (e, skipClient) => {
+  const c = byId(e.client), m = byId(e.machine);
+  return `${c && !skipClient ? `<span class="tag">${ic('client')}${esc(c.name)}</span>` : ''}${m ? `<span class="tag">${ic('machine')}${esc(m.name)}</span>` : ''}${e.place ? `<span class="tag">${ic('place')}${esc(e.place)}</span>` : ''}${e.hours ? `<span class="tag">${ic('clock')}${fmtH(e.hours)} h</span>` : ''}`;
+};
 
 function entryCard(e, i) {
-  const d = new Date(e.date + 'T12:00'), c = byId(e.client), m = byId(e.machine);
+  const d = new Date(e.date + 'T12:00');
   return `<article class="card entry" style="--i:${i}">
     <div class="datebadge"><b>${d.getDate()}</b><small>${d.toLocaleDateString('it', { month: 'short' })}</small></div>
     <div class="grow">
@@ -381,25 +500,25 @@ function entryCard(e, i) {
         <button class="mini" data-act="edit-entry" data-id="${e.id}" title="Modifica">${ic('edit')}</button>
         <button class="mini del" data-act="del-entry" data-id="${e.id}" title="Elimina">${ic('trash')}</button></div>
       <p>${esc(e.text)}</p>
-      <div class="row">${c ? `<span class="tag">${ic('client')}${esc(c.name)}</span>` : ''}${m ? `<span class="tag">${ic('machine')}${esc(m.name)}</span>` : ''}${e.place ? `<span class="tag">${ic('place')}${esc(e.place)}</span>` : ''}${e.hours ? `<span class="tag">${ic('clock')}${fmtH(e.hours)} h</span>` : ''}</div>
+      <div class="row">${tags(e)}</div>
     </div></article>`;
 }
 
-function docRow(f, i, showPath = false) {
+function docRow(f, i, showPath = false, canDelete = true) {
   const img = f.mimeType.startsWith('image/'), pdf = f.mimeType === 'application/pdf';
   const state = f.pending ? '<span class="dot wait"></span>da inviare · ' : cached.has(f.id) ? '<span class="dot"></span>offline · ' : '';
   return `<div class="card doc" style="--i:${i}">
-    <div class="thumb ${pdf ? 'pdf' : ''}">${img && cached.has(f.id) ? `<img data-thumb="${f.id}" alt="">` : ic(img ? 'image' : 'file')}</div>
+    <div class="thumb ${pdf ? 'pdf' : ''}">${img && cached.has(f.id) ? `<img data-thumb="${f.id}" alt="">` : ic(img ? 'image' : isVideo(f) ? 'video' : 'file')}</div>
     <div class="grow"><b>${esc(f.name)}</b><span class="muted">${state}${showPath ? esc(pathLabel(f)) + ' · ' : ''}${new Date(f.modifiedTime).toLocaleDateString('it')}</span></div>
     <button class="mini" data-act="open-doc" data-id="${f.id}" title="Apri">${ic('open')}</button>
     <button class="mini" data-act="dl-doc" data-id="${f.id}" title="Scarica">${ic('download')}</button>
-    <button class="mini del" data-act="del-doc" data-id="${f.id}" title="Elimina">${ic('trash')}</button>
+    ${canDelete ? `<button class="mini del" data-act="del-doc" data-id="${f.id}" title="Elimina">${ic('trash')}</button>` : ''}
   </div>`;
 }
 
 function folderCard(f, i, act) {
   const all = descendants(f.id), nDocs = all.filter(isDoc).length, nSub = all.filter(isFolder).length;
-  const hours = sumH(activeEntries().filter(e => e.client === f.id || e.machine === f.id));
+  const hours = sumH(entriesOf(f));
   return `<div class="card link folder" style="--i:${i}" data-act="${act}" data-id="${f.id}">
     <div class="bubble" ${act === 'open-client' ? `style="background:${clientColor(f.id)}"` : ''}>${ic(act === 'open-client' ? 'client' : 'machine')}</div>
     <div class="grow"><b>${esc(f.name)}</b><span class="muted">${act === 'open-client' ? nSub + ' macchine · ' : ''}${nDocs} documenti${hours ? ' · ' + fmtH(hours) + ' h' : ''}</span>
@@ -411,7 +530,7 @@ const docsList = (docs, showPath) => docs.length ? `<div class="list stagger">${
 
 function dayDetail() {
   const list = activeEntries().filter(e => e.date === S.day);
-  const docs = items().filter(i => isDoc(i) && iso(new Date(i.modifiedTime)) === S.day);
+  const docs = items().filter(i => isDoc(i) && docDay(i) === S.day);
   return `<div class="detail-head"><div class="grow"><h3>${longDate(S.day)}</h3>
       <span>${list.length ? `${list.length} attività · ${fmtH(sumH(list))} h` : 'Nessuna attività'}</span></div>
       <button class="btn" data-act="new-entry-day">${ic('add')}Aggiungi</button></div>
@@ -422,15 +541,20 @@ function dayDetail() {
 const VIEWS = {
   home() {
     const h = new Date().getHours(), entries = activeEntries(), ws = weekStart();
+    const week = sumH(entries.filter(e => e.date >= ws));
     const docs = items().filter(isDoc).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
     const stat = (icon, n, label) => `<div class="card stat"><div class="bubble">${ic(icon)}</div><div><b class="count" data-to="${n}">0</b><span class="muted">${label}</span></div></div>`;
-    return `<section class="hero"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${localStorage.who ? ', ' + esc(localStorage.who.split(' ')[0]) : ''}</h1>
+    return `<section class="hero"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${localStorage.who ? ', ' + esc(localStorage.who.split(' ')[0]) : ''} <span class="wave">👋</span></h1>
         <p>${longDate(today())}</p></section>
-      <div class="stats">${stat('clock', sumH(entries.filter(e => e.date >= ws)), 'ore questa settimana')}${stat('book', entries.length, 'attività nel diario')}${stat('client', clientsList().length, 'clienti')}${stat('file', docs.length, 'documenti')}</div>
+      <div class="stats">${stat('clock', week, 'ore questa settimana')}${stat('book', entries.length, 'attività nel diario')}${stat('client', clientsList().length, 'clienti')}${stat('file', docs.length, 'documenti')}</div>
+      <div class="card goal"><div class="row"><b class="grow">Settimana</b><span class="muted">${fmtH(week)} / ${WEEK_GOAL} h</span></div>
+        <div class="bar"><i data-pct="${Math.min(100, week / WEEK_GOAL * 100)}"></i></div></div>
       <h2>Ultime attività</h2>
       ${entries.length ? `<div class="list stagger">${entries.slice(0, 3).map(entryCard).join('')}</div>` : empty('book', 'Il diario è vuoto. Tocca + per scrivere la prima attività.')}
       <h2>Documenti recenti</h2>
-      ${docs.length ? `<div class="list stagger">${docs.slice(0, 5).map((d, i) => docRow(d, i, true)).join('')}</div>` : empty('file', 'Nessun documento ancora.')}`;
+      ${docs.length ? `<div class="list stagger">${docs.slice(0, 5).map((d, i) => docRow(d, i, true)).join('')}</div>` : empty('file', 'Nessun documento ancora.')}
+      <div class="card link conn" data-act="connect"><div class="bubble">${ic('cloud')}</div>
+        <div class="grow"><b>Google Drive</b><br><span class="muted">${configured() ? 'Collegato · sincronizzazione automatica' : 'Non collegato · tocca per collegare'}</span></div>${ic('chevron')}</div>`;
   },
 
   diary() {
@@ -476,6 +600,7 @@ const VIEWS = {
   },
 
   clients() {
+    if (S.log) return S.logDay ? VIEWS.logDay() : VIEWS.log();
     const [client, machine] = S.path.map(byId);
     if (S.path.length && !client || S.path.length > 1 && !machine) { S.path = []; return VIEWS.clients(); }
     const crumbs = `<div class="crumbs"><button data-act="crumb" data-id="0">Clienti</button>${client ? ic('chevron') + `<button data-act="crumb" data-id="1">${esc(client.name)}</button>` : ''}${machine ? ic('chevron') + `<button data-act="crumb" data-id="2">${esc(machine.name)}</button>` : ''}</div>`;
@@ -484,17 +609,16 @@ const VIEWS = {
       <label class="search">${ic('search')}<input data-search placeholder="Cerca documenti, clienti, macchine…" value="${esc(S.q)}"></label>
       <div id="results">${VIEWS.clientsRoot()}</div>`;
 
-    const here = machine || client;
+    const here = machine || client, related = entriesOf(here);
     const acts = `<div class="row">${!machine ? `<button class="btn" data-act="new-folder">${ic('add')}Nuova macchina</button>` : ''}
       <button class="btn ghost" data-act="upload">${ic('upload')}Carica</button>
       <button class="btn ghost" data-act="rename" data-id="${here.id}">${ic('edit')}Rinomina</button>
       <button class="btn danger" data-act="del-folder" data-id="${here.id}">${ic('trash')}Elimina</button></div>`;
-    const related = activeEntries().filter(e => machine ? e.machine === machine.id : e.client === client.id);
     return `${crumbs}${acts}
+      <div class="card link log-card" data-act="open-log" data-id="${here.id}"><div class="bubble">${ic('history')}</div>
+        <div class="grow"><b>Log attività</b><span class="muted">${related.length ? `${related.length} attività · ${fmtH(sumH(related))} h · ultima il ${new Date(related[0].date + 'T12:00').toLocaleDateString('it')}` : 'Ancora nessuna attività registrata'}</span></div>${ic('chevron')}</div>
       ${!machine ? `<h2>Macchine</h2>${machinesOf(client.id).length ? `<div class="grid stagger">${machinesOf(client.id).map((m, i) => folderCard(m, i, 'open-machine')).join('')}</div>` : empty('machine', 'Nessuna macchina. Creane una per organizzare i documenti.')}` : ''}
-      <h2>Documenti</h2>${docsList(docsIn(here.id))}
-      <h2>Attività (${fmtH(sumH(related))} h)</h2>
-      ${related.length ? `<div class="list stagger">${related.slice(0, 10).map(entryCard).join('')}</div>` : empty('book', 'Nessuna attività collegata.')}`;
+      <h2>Documenti</h2>${docsList(docsIn(here.id))}`;
   },
 
   clientsRoot() {
@@ -502,7 +626,7 @@ const VIEWS = {
     if (q) {
       const folders = items().filter(i => isFolder(i) && i.id !== root() && i.name.toLowerCase().includes(q));
       const docs = items().filter(i => isDoc(i) && (i.name + ' ' + pathLabel(i)).toLowerCase().includes(q));
-      return `${folders.length ? `<h2>Clienti e macchine</h2><div class="grid stagger">${folders.map((f, i) => folderCard(f, i, f.parents?.includes(root()) ? 'open-client' : 'open-machine')).join('')}</div>` : ''}
+      return `${folders.length ? `<h2>Clienti e macchine</h2><div class="grid stagger">${folders.map((f, i) => folderCard(f, i, isClient(f) ? 'open-client' : 'open-machine')).join('')}</div>` : ''}
         <h2>Documenti</h2>${docs.length ? docsList(docs, true) : empty('search', 'Nessun risultato.')}`;
     }
     const clients = clientsList();
@@ -511,19 +635,100 @@ const VIEWS = {
       <h2>Clienti</h2>${clients.length ? `<div class="grid stagger">${clients.map((c, i) => folderCard(c, i, 'open-client')).join('')}</div>` : empty('client', 'Nessun cliente. Tocca «Nuovo cliente» per iniziare.')}
       <h2>Documenti generali</h2>${docsList(docsIn(root()))}`;
   },
+
+  // Log: pagina a parte con la cronologia, un riquadro per ogni giorno. Toccando un giorno si apre la sua pagina.
+  log() {
+    const L = logData();
+    if (!L) return VIEWS.clients();
+    const { f, client, machines, sel, entries, docs } = L;
+    const days = {};
+    for (const e of entries) (days[e.date] ||= { e: [], d: [] }).e.push(e);
+    for (const d of docs) (days[docDay(d)] ||= { e: [], d: [] }).d.push(d);
+    let lastMonth = '', html = '';
+    for (const date of Object.keys(days).sort().reverse()) {
+      const mo = date.slice(0, 7), { e, d } = days[date];
+      if (mo !== lastMonth) { lastMonth = mo; html += `<div class="tl-month">${new Date(mo + '-15').toLocaleDateString('it', { month: 'long', year: 'numeric' })}</div>`; }
+      const media = d.filter(x => isImage(x) || isVideo(x));
+      const count = (fn, one, many) => { const n = d.filter(fn).length; return n ? `${n} ${n === 1 ? one : many}` : ''; };
+      const files = [count(isImage, 'foto', 'foto'), count(isVideo, 'video', 'video'), count(x => !isImage(x) && !isVideo(x), 'documento', 'documenti')].filter(Boolean).join(' · ');
+      const machinesUsed = client ? [...new Set(e.map(x => byId(x.machine)?.name).filter(Boolean))] : [];
+      const places = [...new Set(e.map(x => x.place).filter(Boolean))];
+      html += `<div class="tl-item reveal ${e.length ? '' : 'doc-ev'}"><div class="card link tl-card" data-act="log-day" data-id="${date}">
+        <div class="row"><b class="grow">${new Date(date + 'T12:00').toLocaleDateString('it', { weekday: 'long', day: 'numeric', month: 'long' })}</b>
+          ${sumH(e) ? `<span class="tag">${ic('clock')}${fmtH(sumH(e))} h</span>` : ''}${ic('chevron')}</div>
+        ${e.map(x => `<p>${esc(x.text)}</p>`).join('') || '<p class="muted">Solo file caricati</p>'}
+        ${machinesUsed.length || places.length ? `<div class="row">${machinesUsed.map(n => `<span class="tag">${ic('machine')}${esc(n)}</span>`).join('')}${places.map(p => `<span class="tag">${ic('place')}${esc(p)}</span>`).join('')}</div>` : ''}
+        ${media.length ? `<div class="strip">${media.slice(0, 4).map((m, i) => `<span>${thumbHtml(m)}${i === 3 && media.length > 4 ? `<em>+${media.length - 3}</em>` : ''}</span>`).join('')}</div>` : ''}
+        ${files ? `<span class="muted">${files}</span>` : ''}
+      </div></div>`;
+    }
+    return `${logHead(f, client)}
+      ${machines.length ? `<div class="chips" style="margin-top:14px"><button class="chip ${sel ? '' : 'on'}" data-act="log-machine" data-id="">Tutte le macchine</button>${machines.map(m => `<button class="chip ${m.id === sel ? 'on' : ''}" data-act="log-machine" data-id="${m.id}">${esc(m.name)}</button>`).join('')}</div>` : ''}
+      <div class="log-stats">
+        <div class="card"><b class="count" data-to="${entries.length}">0</b><span class="muted">attività</span></div>
+        <div class="card"><b class="count" data-to="${sumH(entries)}">0</b><span class="muted">ore</span></div>
+        <div class="card"><b class="count" data-to="${Object.keys(days).length}">0</b><span class="muted">giorni</span></div>
+        <div class="card"><b class="count" data-to="${docs.length}">0</b><span class="muted">file</span></div></div>
+      ${html ? `<div class="timeline">${html}</div>` : empty('history', 'Nessuna attività registrata. Tocca + per aggiungerne una.')}`;
+  },
+
+  // Pagina di un giorno del Log: attività, foto, video e documenti di quel giorno.
+  logDay() {
+    const L = logData();
+    if (!L) return VIEWS.clients();
+    const { f, client, entries, docs } = L, date = S.logDay;
+    const list = entries.filter(e => e.date === date);
+    const files = docs.filter(d => docDay(d) === date).sort((a, b) => a.modifiedTime.localeCompare(b.modifiedTime));
+    const media = files.filter(x => isImage(x) || isVideo(x)), other = files.filter(x => !media.includes(x));
+    return `${logHead(f, client, true)}
+      <section class="day-hero"><h1>${longDate(date)}</h1>
+        <span>${list.length} attività · ${fmtH(sumH(list))} h · ${files.length} file</span>
+        <div class="row"><button class="btn" data-act="new-entry-log">${ic('add')}Attività</button>
+          <button class="btn" data-act="upload">${ic('upload')}Aggiungi file</button></div></section>
+      <h2>Attività</h2>
+      ${list.length ? `<div class="list stagger">${list.map(entryCard).join('')}</div>` : empty('book', 'Nessuna attività registrata in questo giorno.')}
+      <h2>Foto e video</h2>
+      ${media.length ? `<div class="gallery">${media.map((m, i) => `<div class="media" style="--i:${i}" data-act="view" data-id="${m.id}" title="${esc(m.name)}">${thumbHtml(m)}${m.pending ? '<span class="wait"></span>' : ''}</div>`).join('')}</div>`
+        : empty('image', 'Nessuna foto o video in questo giorno. Usa «Aggiungi file».')}
+      ${other.length ? `<h2>Documenti</h2>${docsList(other)}` : ''}`;
+  },
 };
 
-function render(animate = true) {
+// Dati comuni alle pagine del Log, per il cliente o la macchina aperti (ed eventuale macchina filtrata).
+function logData() {
+  const f = byId(S.log);
+  if (!f) { S.log = S.logDay = null; return null; }
+  const client = isClient(f), machines = client ? machinesOf(f.id) : [];
+  const sel = machines.some(m => m.id === S.logMachine) ? S.logMachine : '';
+  const entries = sel ? activeEntries().filter(e => e.machine === sel) : entriesOf(f);
+  const docs = (sel ? descendants(sel) : descendants(f.id)).filter(isDoc);
+  return { f, client, machines, sel, entries, docs };
+}
+
+function logHead(f, client, isDay) {
+  const where = `${ic(client ? 'client' : 'machine').replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} ${esc(f.name)}${client ? '' : ' · ' + esc(byId(f.parents[0])?.name || '')}`;
+  return `<div class="log-head"><button class="mini" data-act="log-back" title="Indietro">${ic('back')}</button>
+    <div class="grow">${isDay ? `<span class="muted">Log attività · ${where}</span>` : `<h1>Log attività</h1><span class="muted">${where}</span>`}</div>
+    <button class="mini" data-act="new-window" title="Apri in una nuova finestra">${ic('newwin')}</button></div>`;
+}
+
+// Miniatura di foto o video: dalla memoria del dispositivo se c'è, altrimenti un'icona.
+const thumbHtml = m => isVideo(m)
+  ? `${cached.has(m.id) ? `<video data-thumb="${m.id}" muted playsinline preload="metadata"></video>` : ic('video')}<span class="play">${ic('play')}</span>`
+  : cached.has(m.id) ? `<img data-thumb="${m.id}" alt="">` : ic('image');
+
+// anim: true = dissolvenza, 'fwd' / 'back' = scorrimento, false = nessuna animazione
+function render(anim = true) {
   const main = $('main');
   main.innerHTML = VIEWS[S.tab]();
   main.className = '';
-  if (animate) { void main.offsetWidth; main.className = 'enter'; } else main.className = 'still';
+  if (anim) { void main.offsetWidth; main.className = 'anim ' + (anim === true ? '' : anim); } else main.className = 'still';
   S.slide = '';
   document.querySelectorAll('.tabbar button').forEach((b, i) => {
     b.classList.toggle('active', b.dataset.tab === S.tab);
     if (b.dataset.tab === S.tab) document.querySelector('.indicator').style.setProperty('--i', i);
   });
-  const fabIcon = S.tab === 'clients' ? 'upload' : 'add';
+  const fabIcon = S.tab === 'clients' && (!S.log || S.logDay) ? 'upload' : 'add';
   if ($('fab').dataset.icon !== fabIcon) {
     $('fab').innerHTML = ic(fabIcon); $('fab').dataset.icon = fabIcon; $('fab').title = fabIcon === 'add' ? 'Nuova attività' : 'Carica documenti';
     $('fab').classList.remove('swap'); void $('fab').offsetWidth; $('fab').classList.add('swap');
@@ -535,16 +740,20 @@ function render(animate = true) {
 // Aggiorna la vista dopo una sincronizzazione, senza disturbare chi sta scrivendo nella ricerca.
 const refresh = () => { if (!$('main').contains(document.activeElement)) render(false); else updateStatus(); };
 
+const revealer = new IntersectionObserver(list => list.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); revealer.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
+
 function afterRender() {
   for (const el of document.querySelectorAll('.count')) {
     const to = +el.dataset.to, t0 = performance.now();
     const step = t => { const p = Math.min(1, (t - t0) / 900); el.textContent = fmtH(to * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
-  for (const img of document.querySelectorAll('img[data-thumb]')) {
-    const id = img.dataset.thumb;
-    if (thumbs.has(id)) { img.src = thumbs.get(id); continue; }
-    caches.match(fileKey(id)).then(r => r && r.blob()).then(b => { if (b) { thumbs.set(id, URL.createObjectURL(b)); img.src = thumbs.get(id); } });
+  requestAnimationFrame(() => document.querySelectorAll('.bar i').forEach(b => b.style.width = b.dataset.pct + '%'));
+  document.querySelectorAll('.reveal:not(.in)').forEach(el => revealer.observe(el));
+  for (const el of document.querySelectorAll('[data-thumb]')) {
+    const id = el.dataset.thumb, show = () => el.src = thumbs.get(id) + (el.tagName === 'VIDEO' ? '#t=0.5' : '');
+    if (thumbs.has(id)) { show(); continue; }
+    caches.match(fileKey(id)).then(r => r && r.blob()).then(b => { if (b) { thumbs.set(id, URL.createObjectURL(b)); show(); } });
   }
   // Scorri a destra/sinistra sul calendario per cambiare mese
   const grid = $('cal-grid');
@@ -563,67 +772,56 @@ function createFolder(name, parent) {
 }
 function renameItem(id, name) {
   saveItems(items().map(i => i.id === id ? { ...i, name } : i));
-  if (!isLocal(id)) saveOps([...ops().filter(o => !(o.type === 'rename' && o.id === id)), { type: 'rename', id, name }]);
+  if (!isLocal(id)) saveOps([...ops().filter(o => !(o.type === 'rename' && o.id === id)), { type: 'rename', id, name, folder: true }]);
 }
 async function trashItem(id) {
-  const gone = [id, ...descendants(id).map(i => i.id)];
+  const item = byId(id), gone = [id, ...descendants(id).map(i => i.id)];
   saveItems(items().filter(i => !gone.includes(i.id)));
-  if (!isLocal(id)) saveOps([...ops().filter(o => o.id !== id), { type: 'trash', id }]);
+  if (!isLocal(id)) saveOps([...ops().filter(o => o.id !== id), { type: 'trash', id, folder: isFolder(item) }]);
   const cache = await caches.open('files');
   for (const g of gone) { cache.delete(fileKey(g)); cached.delete(g); }
 }
-async function addFiles(files, parent) {
+async function addFiles(files, parent, day = '') {
   const cache = await caches.open('files'), list = items();
   for (const f of files) {
     const id = newId();
     await cache.put(fileKey(id), new Response(f, { headers: { 'Content-Type': f.type } }));
     cached.add(id);
-    list.push({ id, name: f.name, mimeType: f.type || 'application/octet-stream', parents: [parent], modifiedTime: new Date().toISOString(), pending: true });
+    list.push({ id, name: f.name, mimeType: f.type || 'application/octet-stream', parents: [parent], modifiedTime: new Date().toISOString(), size: f.size, day, pending: true });
   }
   saveItems(list);
 }
 
-// ---------- Google Drive ----------
-async function api(path, opts = {}) {
-  const r = await fetch(API + path, { ...opts, headers: { ...opts.headers, Authorization: 'Bearer ' + token } });
-  if (r.status === 401) { token = null; localStorage.removeItem('token'); throw new Error('Accesso a Google scaduto: tocca ↻ per riconnetterti.'); }
-  if (!r.ok) throw new Error('Errore Google Drive ' + r.status);
-  return r;
-}
-const enc = encodeURIComponent;
-const json = (method, body) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-
-function login() {
-  if (!navigator.onLine || !window.google) return toast('Sei offline: le modifiche restano sul dispositivo e partono appena torni online.');
-  tokenClient ??= google.accounts.oauth2.initTokenClient({
-    client_id: CLIENT_ID,
-    // drive.file: l'app vede solo i file che ha creato lei, non il resto del tuo Drive
-    scope: 'https://www.googleapis.com/auth/drive.file',
-    prompt: '', // dopo il primo consenso la finestra di Google si chiude da sola
-    callback: r => {
-      if (r.error) return toast('Accesso annullato', 'err');
-      token = localStorage.token = r.access_token;
-      localStorage.tokenExp = Date.now() + r.expires_in * 1000;
-      sync(true);
-    },
-  });
-  tokenClient.requestAccessToken();
+// ---------- Collegamento a Google Drive (tramite lo script Google, vedi apps-script/Code.gs) ----------
+// Lo script gira nel tuo account Google: niente accessi che scadono, la sincronizzazione è sempre automatica.
+async function call(action, data = {}) {
+  // Corpo di testo semplice: il browser non fa la richiesta preliminare che Apps Script non gestisce.
+  const r = await fetch(localStorage.scriptUrl, { method: 'POST', body: JSON.stringify({ ...data, action, key: localStorage.scriptKey }) });
+  if (!r.ok) throw new Error(`Lo script Google non risponde (${r.status})`);
+  let j;
+  try { j = await r.json(); } catch { throw new Error('Risposta non valida: controlla l\'indirizzo dello script e che sia pubblicato per "Chiunque".'); }
+  if (j.error) throw new Error(j.error);
+  return j.result;
 }
 
-async function upload(name, blob, parent) {
-  const form = new FormData();
-  form.append('metadata', new Blob([JSON.stringify({ name, parents: [parent] })], { type: 'application/json' }));
-  form.append('file', blob);
-  return (await api(`/upload/drive/v3/files?uploadType=multipart&fields=${FIELDS}`, { method: 'POST', body: form })).json();
-}
-
-async function listAll() {
-  const out = []; let page = '';
-  do {
-    const r = await (await api(`/drive/v3/files?q=${enc('trashed=false')}&pageSize=1000&fields=nextPageToken,files(${FIELDS})${page ? '&pageToken=' + page : ''}`)).json();
-    out.push(...r.files); page = r.nextPageToken;
-  } while (page);
-  return out;
+async function connect() {
+  const v = await sheet('Collega Google Drive', `
+    <p class="muted">Incolla l'indirizzo dell'app web dello script Google e la chiave segreta. Le trovi seguendo le istruzioni nel README.</p>
+    <label>Indirizzo dello script<input name="url" type="url" required placeholder="https://script.google.com/macros/s/…/exec" value="${esc(localStorage.scriptUrl)}"></label>
+    <label>Chiave segreta<input name="key" required autocomplete="off" value="${esc(localStorage.scriptKey)}"></label>`, 'Collega');
+  if (!v) return;
+  const prev = { scriptUrl: localStorage.scriptUrl, scriptKey: localStorage.scriptKey };
+  localStorage.scriptUrl = v.url.trim(); localStorage.scriptKey = v.key.trim();
+  try {
+    const { user } = await call('hello');
+    localStorage.who = user;
+    toast('Google Drive collegato ✓', 'ok');
+    sync(true);
+  } catch (e) {
+    for (const [k, val] of Object.entries(prev)) val ? localStorage[k] = val : localStorage.removeItem(k);
+    toast(e.message, 'err');
+  }
+  render(false);
 }
 
 // Quando un elemento creato offline arriva su Drive, il suo id provvisorio va sostituito ovunque.
@@ -632,6 +830,8 @@ function replaceId(a, b) {
   saveEntries(loadEntries().map(e => e.client === a || e.machine === a
     ? { ...e, client: e.client === a ? b : e.client, machine: e.machine === a ? b : e.machine, updated: Date.now() } : e));
   S.path = S.path.map(p => p === a ? b : p);
+  if (S.log === a) S.log = b;
+  if (S.logMachine === a) S.logMachine = b;
   if (S.filter === a) S.filter = b;
   if (root() === a) localStorage.folderId = b;
   if (cached.delete(a)) cached.add(b);
@@ -641,19 +841,20 @@ function replaceId(a, b) {
 // Invia a Drive tutto ciò che è stato fatto sul dispositivo. Restituisce quante modifiche ha inviato.
 async function pushPending() {
   let n = 0;
-  if (isLocal(root())) {
-    const found = (await (await api(`/drive/v3/files?q=${enc(`name='${ROOT_NAME}' and mimeType='${FOLDER}' and trashed=false`)}&fields=files(id)`)).json()).files[0];
-    replaceId(root(), found ? found.id : (await (await api('/drive/v3/files', json('POST', { name: ROOT_NAME, mimeType: FOLDER }))).json()).id);
-  }
+  const { root: rid, user } = await call('hello');
+  localStorage.who = user;
+  if (root() !== rid) replaceId(root(), rid);
   // Prima le cartelle padre, poi i figli: si prende sempre un elemento il cui padre è già su Drive.
   let next;
   while ((next = items().find(i => i.pending && !isLocal(i.parents[0])))) {
     let meta;
     if (isFolder(next)) {
-      meta = await (await api(`/drive/v3/files?fields=${FIELDS}`, json('POST', { name: next.name, mimeType: FOLDER, parents: next.parents }))).json();
+      meta = await call('createFolder', { name: next.name, parent: next.parents[0] });
     } else {
-      const cache = await caches.open('files'), blob = await (await cache.match(fileKey(next.id))).blob();
-      meta = await upload(next.name, blob, next.parents[0]);
+      const cache = await caches.open('files'), hit = await cache.match(fileKey(next.id));
+      if (!hit) { saveItems(items().filter(i => i.id !== next.id)); continue; } // file perso dal dispositivo prima dell'invio
+      const blob = await hit.blob();
+      meta = await uploadBlob(blob, next);
       await cache.put(fileKey(meta.id), new Response(blob, { headers: { 'Content-Type': next.mimeType } }));
       await cache.delete(fileKey(next.id));
     }
@@ -662,12 +863,33 @@ async function pushPending() {
     n++;
   }
   for (const o of ops()) {
-    try { await api(`/drive/v3/files/${o.id}`, json('PATCH', o.type === 'trash' ? { trashed: true } : { name: o.name })); }
-    catch (e) { if (!e.message.endsWith('404')) throw e; } // già eliminato altrove
+    try { await call(o.type, o); } catch (e) { if (!e.message.includes('non trovato')) throw e; } // già eliminato altrove
     saveOps(ops().slice(1));
     n++;
   }
   return n;
+}
+
+// I file viaggiano a pezzi da 8 MB: così passano anche i video grandi.
+async function uploadBlob(blob, it) {
+  const session = await call('uploadStart', { name: it.name, parent: it.parents[0], mimeType: it.mimeType, size: blob.size, day: it.day || '' });
+  for (let start = 0; ; start += CHUNK) {
+    if (blob.size > CHUNK) { progress = `invio ${it.name} · ${Math.round(start / blob.size * 100)}%`; updateStatus(); }
+    const meta = await call('uploadChunk', { session, start, total: blob.size, data: await toB64(blob.slice(start, start + CHUNK)) });
+    if (meta) return meta;
+    if (start + CHUNK >= blob.size) throw new Error(`Caricamento di ${it.name} non completato`);
+  }
+}
+async function downloadBlob(f) {
+  const parts = [];
+  let start = 0, size = 0;
+  do {
+    if (f.size > CHUNK) { progress = `download ${f.name} · ${Math.round(start / f.size * 100)}%`; updateStatus(); }
+    const r = await call('download', { id: f.id, start });
+    parts.push(await fromB64(r.data, f.mimeType));
+    size = r.size; start += CHUNK;
+  } while (start < size);
+  return new Blob(parts, { type: f.mimeType });
 }
 
 // Ogni voce: { id, date, text, hours, place, client, machine, updated, deleted? }.
@@ -679,57 +901,50 @@ function merge(a, b) {
   return [...m.values()];
 }
 
+// Lo script unisce il diario del dispositivo con quello su Drive e restituisce il risultato.
 async function syncDiary() {
-  // Si azzera subito: una modifica fatta mentre sincronizzi lo rimette a "1" e verrà inviata al giro dopo.
-  const dirty = localStorage.diaryDirty;
-  localStorage.diaryDirty = '';
-  try { await pushDiary(dirty); } catch (e) { localStorage.diaryDirty = '1'; throw e; }
-}
-async function pushDiary(dirty) {
-  const found = (await (await api(`/drive/v3/files?q=${enc(`name='${DIARY_FILE}' and '${root()}' in parents and trashed=false`)}&fields=files(id)`)).json()).files[0];
-  const remote = found ? await (await api(`/drive/v3/files/${found.id}?alt=media`)).json() : [];
-  const merged = merge(loadEntries(), remote);
-  saveEntries(merged);
-  if (found && !dirty && merged.length === remote.length) return;
-  const blob = new Blob([JSON.stringify(merged)], { type: 'application/json' });
-  if (found) await api(`/upload/drive/v3/files/${found.id}?uploadType=media`, { method: 'PATCH', body: blob });
-  else await upload(DIARY_FILE, blob, root());
+  localStorage.diaryDirty = ''; // una modifica fatta durante l'invio lo rimette a "1"
+  try { saveEntries(merge(loadEntries(), await call('diary', { entries: loadEntries() }))); }
+  catch (e) { localStorage.diaryDirty = '1'; throw e; }
 }
 
 // Sincronizzazione completa: invia le modifiche locali, scarica quelle fatte sugli altri dispositivi
 // e salva sul dispositivo i documenti nuovi, così funzionano offline.
-// ponytail: salva tutti i documenti offline; se l'archivio diventa enorme, aggiungere "salva solo questo".
+// ponytail: salva offline tutte le foto e i documenti; i video si scaricano solo quando li apri (pesano troppo).
+// Se l'archivio diventa enorme, aggiungere "salva solo questo".
 async function sync(manual = false) {
+  if (!configured()) { if (manual) connect(); return; }
+  if (!navigator.onLine) { if (manual) toast('Sei offline: le modifiche partono da sole al ritorno della connessione.'); return; }
   if (busy) { again = true; return; }
   busy = true; $('sync').classList.add('spin'); updateStatus();
   try {
-    if (!localStorage.who) localStorage.who = (await (await api('/drive/v3/about?fields=user(displayName)')).json()).user.displayName;
     const sent = await pushPending();
     await syncDiary();
-    saveItems([...(await listAll()), ...items().filter(i => i.pending)]);
+    saveItems([...(await call('list')), ...items().filter(i => i.pending)]);
     refresh();
     const cache = await caches.open('files');
     let got = 0;
-    for (const f of items().filter(i => isDoc(i) && !i.pending && !cached.has(i.id))) {
-      await cache.put(fileKey(f.id), new Response(await (await api(`/drive/v3/files/${f.id}?alt=media`)).blob(), { headers: { 'Content-Type': f.mimeType } }));
+    for (const f of items().filter(i => isDoc(i) && !i.pending && !isVideo(i) && !cached.has(i.id))) {
+      await cache.put(fileKey(f.id), new Response(await downloadBlob(f), { headers: { 'Content-Type': f.mimeType } }));
       cached.add(f.id); got++;
     }
+    localStorage.lastSync = Date.now();
     if (got) refresh();
+    $('sync').classList.remove('done'); void $('sync').offsetWidth; $('sync').classList.add('done');
     if (manual || sent || got) toast(['Sincronizzato ✓', sent && `${sent} modifiche inviate`, got && `${got} documenti scaricati`].filter(Boolean).join(' · '), 'ok');
-  } catch (e) { toast(e.message, 'err'); }
+  } catch (e) { if (manual || navigator.onLine) toast(e.message, 'err'); }
   finally {
-    busy = false; $('sync').classList.remove('spin'); updateStatus();
+    busy = false; progress = ''; $('sync').classList.remove('spin'); updateStatus();
     if (again) { again = false; sync(); }
   }
 }
 
-// Sincronizza da sola quando può: dopo ogni modifica, al ritorno online, alla riapertura e ogni 5 minuti.
-// Se l'accesso a Google (valido circa un'ora) è scaduto, il pulsante ↻ lampeggia: basta un tocco.
+// Sincronizza da sola: dopo ogni modifica, al ritorno online, alla riapertura dell'app e ogni 3 minuti.
 let autoTimer;
 function autoSync() {
   updateStatus();
   clearTimeout(autoTimer);
-  autoTimer = setTimeout(() => { if (navigator.onLine && tokenValid()) sync(); }, 800);
+  autoTimer = setTimeout(() => sync(), 800);
 }
 
 // Apre il documento dalla memoria del dispositivo; se manca, lo riscarica da Drive e lo salva di nuovo.
@@ -737,22 +952,29 @@ async function docUrl(id) {
   const r = await caches.match(fileKey(id));
   if (r) return URL.createObjectURL(await r.blob());
   const f = byId(id);
-  if (!f.pending && navigator.onLine && tokenValid()) {
+  if (!f.pending && navigator.onLine && configured()) {
     try {
       toast('Scarico ' + f.name + ' da Drive…');
-      const blob = await (await api(`/drive/v3/files/${id}?alt=media`)).blob();
+      const blob = await downloadBlob(f);
       await (await caches.open('files')).put(fileKey(id), new Response(blob, { headers: { 'Content-Type': f.mimeType } }));
       cached.add(id);
       return URL.createObjectURL(blob);
     } catch (e) { return toast(e.message, 'err'); }
   }
-  toast(navigator.onLine ? 'Documento non ancora sul dispositivo: tocca ↻ per scaricarlo da Drive.' : 'Documento non ancora sul dispositivo: serve internet per scaricarlo.', 'err');
+  toast('Documento non ancora sul dispositivo: serve internet per scaricarlo.', 'err');
 }
 
 // ---------- Diario ----------
+function context() {
+  if (S.tab !== 'clients') return { client: S.filter, machine: '' };
+  const f = byId(S.log);
+  if (f) return isClient(f) ? { client: f.id, machine: S.logMachine } : { client: f.parents[0], machine: f.id };
+  return { client: S.path[0], machine: S.path[1] };
+}
+
 async function editEntry(id, date) {
   const old = loadEntries().find(x => x.id === id);
-  const e = old || { date: date || today(), hours: '', text: '', place: '', client: S.tab === 'clients' ? S.path[0] : S.filter, machine: S.path[1] };
+  const e = old || { date: date || today(), hours: '', text: '', place: '', ...context() };
   const opts = (list, sel) => list.map(f => `<option value="${f.id}" ${f.id === sel ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
   const places = [...new Set(loadEntries().map(x => x.place).filter(Boolean))];
   const p = sheet(old ? 'Modifica attività' : 'Nuova attività', `
@@ -780,6 +1002,7 @@ async function editEntry(id, date) {
 
 // ---------- Azioni ----------
 const ACTIONS = {
+  connect: () => connect(),
   'edit-entry': id => editEntry(id),
   'new-entry-day': () => editEntry(null, S.day),
   async 'del-entry'(id, el) {
@@ -808,16 +1031,23 @@ const ACTIONS = {
     S.month = target;
     render(false);
   },
-  'open-client': id => { S.path = [id]; S.q = ''; render(); },
-  'open-machine': id => { S.path = [byId(id).parents[0], id]; S.q = ''; render(); },
-  crumb: n => { S.path = S.path.slice(0, +n); render(); },
+  'open-client': id => { S.path = [id]; S.q = ''; render('fwd'); scrollTo(0, 0); },
+  'open-machine': id => { S.path = [byId(id).parents[0], id]; S.q = ''; render('fwd'); scrollTo(0, 0); },
+  'open-log': id => location.hash = '#/log/' + id,
+  'log-day': date => location.hash = `#/log/${S.log}/${date}`,
+  'log-back': () => location.hash = S.logDay ? '#/log/' + S.log : '',
+  'new-window': () => window.open(location.href, '_blank'),
+  'new-entry-log': () => editEntry(null, S.logDay),
+  view: id => openViewer(id),
+  'log-machine': id => { S.logMachine = id; render(false); },
+  crumb: n => { S.path = S.path.slice(0, +n); render('back'); },
   upload: () => $('pick').click(),
   async 'new-folder'() {
-    const isClient = !S.path.length;
-    const v = await sheet(isClient ? 'Nuovo cliente' : 'Nuova macchina', `<label>Nome<input name="name" required autofocus placeholder="${isClient ? 'es. Rossi S.p.A.' : 'es. Cella robot ABB IRB 6700'}"></label>`, 'Crea');
+    const isNewClient = !S.path.length;
+    const v = await sheet(isNewClient ? 'Nuovo cliente' : 'Nuova macchina', `<label>Nome<input name="name" required autofocus placeholder="${isNewClient ? 'es. Rossi S.p.A.' : 'es. Cella robot ABB IRB 6700'}"></label>`, 'Crea');
     if (!v) return;
     createFolder(v.name.trim(), S.path[0] || root());
-    toast(`${isClient ? 'Cliente' : 'Macchina'} creato ✓`, 'ok');
+    toast(`${isNewClient ? 'Cliente' : 'Macchina'} creato ✓`, 'ok');
     changed();
   },
   async rename(id) {
@@ -831,9 +1061,14 @@ const ACTIONS = {
     await trashItem(id);
     S.path = S.path.slice(0, S.path.indexOf(id));
     toast('Eliminato', 'ok');
-    render(); autoSync();
+    render('back'); autoSync();
   },
-  async 'open-doc'(id) { const u = await docUrl(id); if (u) window.open(u, '_blank'); },
+  async 'open-doc'(id) {
+    const f = byId(id);
+    if (isImage(f) || isVideo(f)) return openViewer(id, [id]);
+    const u = await docUrl(id);
+    if (u) window.open(u, '_blank');
+  },
   async 'dl-doc'(id) { const u = await docUrl(id); if (u) Object.assign(document.createElement('a'), { href: u, download: byId(id).name }).click(); },
   async 'del-doc'(id, el) {
     if (!await confirmSheet(`Eliminare «${esc(byId(id).name)}»?`, 'Il documento finirà nel Cestino di Google Drive (recuperabile per 30 giorni).')) return;
@@ -844,9 +1079,11 @@ const ACTIONS = {
   },
 };
 
+// Dove finiscono i file caricati: nella cartella aperta; dal Log, nel cliente/macchina del log e nel giorno aperto.
 async function uploadFiles(files) {
   if (!files.length) return;
-  await addFiles(files, S.tab === 'clients' && S.path.length ? S.path.at(-1) : root());
+  const parent = S.tab !== 'clients' ? root() : S.log ? S.logMachine || S.log : S.path.at(-1) || root();
+  await addFiles(files, parent, S.tab === 'clients' && S.log ? S.logDay || '' : '');
   toast(`${files.length} documenti aggiunti`, 'ok');
   changed();
 }
@@ -857,12 +1094,93 @@ $('main').oninput = e => { if (e.target.matches('[data-search]')) { S.q = e.targ
 const TABS = { home: ['home', 'Home'], diary: ['book', 'Diario'], calendar: ['calendar', 'Calendario'], clients: ['client', 'Clienti'] };
 document.querySelectorAll('.tabbar button').forEach(b => {
   b.innerHTML = ic(TABS[b.dataset.tab][0]) + TABS[b.dataset.tab][1];
-  b.onclick = () => { if (S.tab === b.dataset.tab && S.tab === 'clients') S.path = []; S.tab = b.dataset.tab; render(); scrollTo({ top: 0, behavior: 'smooth' }); };
+  b.onclick = () => {
+    const to = b.dataset.tab, dir = TAB_ORDER.indexOf(to) > TAB_ORDER.indexOf(S.tab) ? 'fwd' : 'back';
+    if (to === 'clients') { S.path = []; S.log = S.logDay = null; }
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    if (to !== 'clients') S.log = S.logDay = null;
+    const same = to === S.tab;
+    S.tab = to;
+    render(same ? true : dir);
+    scrollTo({ top: 0, behavior: 'smooth' });
+  };
 });
-$('fab').onclick = () => S.tab === 'clients' ? ACTIONS.upload() : editEntry(null, S.tab === 'calendar' ? S.day : today());
+$('fab').onclick = () => $('fab').dataset.icon === 'upload' ? ACTIONS.upload() : editEntry(null, S.tab === 'calendar' ? S.day : today());
+
+// Le pagine del Log hanno un indirizzo proprio (#/log/…): funzionano il tasto Indietro del telefono
+// e "Apri in una nuova finestra".
+function route() {
+  const [, id, day] = location.hash.match(/^#\/log\/([^/]+)(?:\/(\d{4}-\d{2}-\d{2}))?$/) || [];
+  const depth = id ? (day ? 2 : 1) : 0, prev = S.log ? (S.logDay ? 2 : 1) : 0;
+  if (id) {
+    if (id !== S.log) S.logMachine = '';
+    S.tab = 'clients'; S.log = id; S.logDay = day || null;
+  } else if (prev) {
+    const f = byId(S.log); // si torna alla pagina del cliente o della macchina
+    if (f) S.path = isClient(f) ? [f.id] : [f.parents[0], f.id];
+    S.log = S.logDay = null;
+  } else return;
+  render(depth > prev ? 'fwd' : 'back');
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+
+// ---------- Visualizzatore foto e video ----------
+const V = { list: [], i: 0 };
+function openViewer(id, list) {
+  V.list = list || [...document.querySelectorAll('[data-act=view]')].map(x => x.dataset.id);
+  V.i = Math.max(0, V.list.indexOf(id));
+  $('viewer').hidden = false;
+  document.body.style.overflow = 'hidden';
+  showMedia();
+}
+function closeViewer() {
+  $('viewer').hidden = true;
+  $('v-stage').innerHTML = '';
+  document.body.style.overflow = '';
+}
+const stepViewer = d => { if (V.list.length > 1) { V.i = (V.i + d + V.list.length) % V.list.length; showMedia(); } };
+const viewerNav = () => V.list.length > 1 ? `<button class="v-nav prev" data-v="-1">${ic('back')}</button><button class="v-nav next" data-v="1">${ic('chevron')}</button>` : '';
+async function showMedia() {
+  const f = byId(V.list[V.i]);
+  if (!f) return closeViewer();
+  $('v-name').textContent = f.name;
+  $('v-info').textContent = `${V.list.length > 1 ? `${V.i + 1} di ${V.list.length} · ` : ''}${longDate(docDay(f))}`;
+  $('v-stage').innerHTML = `<span class="muted">Caricamento…</span>${viewerNav()}`;
+  const url = await docUrl(f.id);
+  if (V.list[V.i] !== f.id || $('viewer').hidden) return; // nel frattempo hai cambiato foto o chiuso
+  $('v-stage').innerHTML = (!url ? '<span>Non disponibile senza connessione</span>'
+    : isVideo(f) ? `<video src="${url}" controls autoplay playsinline></video>` : `<img src="${url}" alt="${esc(f.name)}">`) + viewerNav();
+}
+$('v-close').innerHTML = ic('close');
+$('v-dl').innerHTML = ic('download');
+$('v-close').onclick = closeViewer;
+$('v-dl').onclick = () => ACTIONS['dl-doc'](V.list[V.i]);
+$('v-stage').onclick = e => { const b = e.target.closest('[data-v]'); if (b) stepViewer(+b.dataset.v); };
+let vx = null;
+$('v-stage').ontouchstart = e => vx = e.touches[0].clientX;
+$('v-stage').ontouchend = e => { const dx = e.changedTouches[0].clientX - vx; if (Math.abs(dx) > 50) stepViewer(dx < 0 ? 1 : -1); };
+addEventListener('keydown', e => {
+  if ($('viewer').hidden) return;
+  if (e.key === 'Escape') closeViewer();
+  if (e.key === 'ArrowRight') stepViewer(1);
+  if (e.key === 'ArrowLeft') stepViewer(-1);
+});
 $('sync').innerHTML = ic('sync');
-$('sync').onclick = () => tokenValid() ? sync(true) : login();
+$('sync').onclick = () => sync(true);
 $('pick').onchange = e => { const f = [...e.target.files]; e.target.value = ''; uploadFiles(f); };
+
+// Effetto onda al tocco
+document.addEventListener('pointerdown', e => {
+  const t = e.target.closest('.btn, .mini, .card.link, .tabbar button, .fab, .day, .icon-btn, .chip, .media');
+  if (!t) return;
+  const r = t.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2;
+  const w = Object.assign(document.createElement('span'), { className: 'ripple' });
+  w.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`;
+  t.append(w);
+  setTimeout(() => w.remove(), 600);
+});
+addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 30), { passive: true });
 
 // Trascina e rilascia file dal PC
 let dragDepth = 0;
@@ -874,13 +1192,13 @@ addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; document.body
 addEventListener('online', () => { toast('Di nuovo online: sincronizzo…', 'ok'); autoSync(); });
 addEventListener('offline', () => { toast('Sei offline: continua pure, le modifiche partono al ritorno della connessione'); updateStatus(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
-setInterval(autoSync, 5 * 60 * 1000);
+setInterval(autoSync, 3 * 60 * 1000);
 
 (async () => {
-  // Chiede al browser di non cancellare mai i dati dell'app per liberare spazio.
-  navigator.storage?.persist?.();
+  navigator.storage?.persist?.(); // chiede al browser di non cancellare mai i dati dell'app
   (await (await caches.open('files')).keys()).forEach(r => cached.add(r.url.split('/').pop()));
   render();
+  route(); // se l'app è stata aperta su una pagina del Log
   autoSync();
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
