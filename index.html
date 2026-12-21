@@ -188,11 +188,11 @@
   .dot.wait { background: var(--warn); }
   @keyframes pulse { 50% { box-shadow: 0 0 0 4px rgb(46 125 50 / .15); } }
 
-  .crumbs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; }
-  .crumbs button { padding: 6px 12px; border-radius: 99px; color: var(--navy); font-weight: 500; transition: background .2s; }
-  .crumbs button:hover { background: var(--sky-soft); }
-  .crumbs button:last-child { background: var(--navy); color: #fff; }
-  .crumbs svg { width: 16px; color: var(--muted); }
+  .page-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .page-head h1 { margin: 0; font-size: 1.35rem; color: var(--deep); overflow-wrap: anywhere; }
+  .add-card { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 76px; color: var(--navy); font-weight: 500;
+    background: transparent; box-shadow: none; border: 2px dashed rgb(0 37 117 / .2); }
+  .add-card:hover { background: var(--sky-soft); border-color: var(--sky); }
 
   .search { display: flex; align-items: center; gap: 8px; padding: 4px 14px; background: var(--card); border-radius: 14px;
     box-shadow: var(--shadow); border: 2px solid transparent; transition: border-color .2s; }
@@ -404,7 +404,7 @@
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
     <small id="who"></small>
   </a>
-  <span class="ver" title="Versione dell'app">v1.9</span>
+  <span class="ver" title="Versione dell'app">v2.0</span>
   <button id="sync" class="icon-btn" title="Sincronizza ora"></button>
 </header>
 <nav class="tabbar">
@@ -596,6 +596,8 @@ function docRow(f, i, showPath = false, canDelete = true, manual = false) {
   </div>`;
 }
 
+const addCard = label => `<button class="card link add-card" data-act="new-folder">${ic('add')}${label}</button>`;
+
 function folderCard(f, i, act) {
   const all = descendants(f.id), nDocs = all.filter(isDoc).length, nSub = all.filter(isFolder).length;
   const hours = sumH(entriesOf(f));
@@ -685,24 +687,22 @@ const VIEWS = {
     if (S.log) return S.logDay ? VIEWS.logDay() : VIEWS.log();
     const [client, machine] = S.path.map(byId);
     if (S.path.length && !client || S.path.length > 1 && !machine) { S.path = []; return VIEWS.clients(); }
-    const crumbs = `<div class="crumbs"><button data-act="crumb" data-id="0">Clienti</button>${client ? ic('chevron') + `<button data-act="crumb" data-id="1">${esc(client.name)}</button>` : ''}${machine ? ic('chevron') + `<button data-act="crumb" data-id="2">${esc(machine.name)}</button>` : ''}</div>`;
-
     if (!client) return `<div class="hero vid" data-video="braccio-primo-piano"><h1>Clienti</h1><span>${clientsList().length} clienti · ${clientsList().reduce((n, c) => n + machinesOf(c.id).length, 0)} macchine</span></div>
-      ${crumbs}
-      <label class="search">${ic('search')}<input data-search placeholder="Cerca documenti, clienti, macchine…" value="${esc(S.q)}"></label>
+      <label class="search" style="margin-top:14px">${ic('search')}<input data-search placeholder="Cerca documenti, clienti, macchine…" value="${esc(S.q)}"></label>
       <div id="results">${VIEWS.clientsRoot()}</div>`;
 
-    const here = machine || client, related = entriesOf(here);
-    const acts = `<div class="row">${!machine ? `<button class="btn" data-act="new-folder">${ic('add')}Nuova macchina</button>` : ''}
-      <button class="btn ghost" data-act="upload">${ic('upload')}Carica</button>
-      <button class="btn ghost" data-act="rename" data-id="${here.id}">${ic('edit')}Rinomina</button>
-      <button class="btn danger" data-act="del-folder" data-id="${here.id}">${ic('trash')}Elimina</button></div>`;
-    return `${crumbs}${acts}
+    const here = machine || client, related = entriesOf(here), docs = docsIn(here.id), machines = machinesOf(client.id);
+    // Intestazione: indietro, nome, e un solo menu ⋯ per le azioni meno frequenti.
+    const head = `<div class="page-head"><button class="mini" data-act="crumb" data-id="${S.path.length - 1}" title="Indietro">${ic('back')}</button>
+      <div class="grow"><h1>${esc(here.name)}</h1><span class="muted">${machine ? 'Macchina di ' + esc(client.name)
+        : `${machines.length} ${machines.length === 1 ? 'macchina' : 'macchine'}${related.length ? ' · ' + fmtH(sumH(related)) + ' h' : ''}`}</span></div>
+      <button class="mini" data-act="folder-menu" data-id="${here.id}" title="Altro">${ic('more')}</button></div>`;
+    return `${head}
       <div class="card link log-card" data-act="open-log" data-id="${here.id}"><div class="bubble">${ic('history')}</div>
         <div class="grow"><b>Log attività</b><span class="muted">${related.length ? `${related.length} attività · ${fmtH(sumH(related))} h · ultima il ${new Date(related[0].date + 'T12:00').toLocaleDateString('it')}` : 'Ancora nessuna attività registrata'}</span></div>${ic('chevron')}</div>
       ${machine ? specCard(machine) + machineManuals(machine) : ''}
-      ${!machine ? `<h2>Macchine</h2>${machinesOf(client.id).length ? `<div class="grid stagger">${machinesOf(client.id).map((m, i) => folderCard(m, i, 'open-machine')).join('')}</div>` : empty('machine', 'Nessuna macchina. Creane una per organizzare i documenti.')}` : ''}
-      <h2>Documenti</h2>${docsList(docsIn(here.id))}`;
+      ${!machine ? `<h2>Macchine</h2><div class="grid stagger">${machines.map((m, i) => folderCard(m, i, 'open-machine')).join('')}${addCard('Nuova macchina')}</div>` : ''}
+      ${docs.length ? `<h2>Documenti</h2>${docsList(docs)}` : ''}`;
   },
 
   clientsRoot() {
@@ -713,11 +713,9 @@ const VIEWS = {
       return `${folders.length ? `<h2>Clienti e macchine</h2><div class="grid stagger">${folders.map((f, i) => folderCard(f, i, isClient(f) ? 'open-client' : 'open-machine')).join('')}</div>` : ''}
         <h2>Documenti</h2>${docs.length ? docsList(docs, true) : empty('search', 'Nessun risultato.')}`;
     }
-    const clients = clientsList();
-    return `<div class="row" style="margin-top:14px"><button class="btn" data-act="new-folder">${ic('add')}Nuovo cliente</button>
-        <button class="btn ghost" data-act="upload">${ic('upload')}Carica in Generali</button></div>
-      <h2>Clienti</h2>${clients.length ? `<div class="grid stagger">${clients.map((c, i) => folderCard(c, i, 'open-client')).join('')}</div>` : empty('client', 'Nessun cliente. Tocca «Nuovo cliente» per iniziare.')}
-      <h2>Documenti generali</h2>${docsList(docsIn(root()))}`;
+    const clients = clientsList(), general = docsIn(root());
+    return `<h2>Clienti</h2><div class="grid stagger">${clients.map((c, i) => folderCard(c, i, 'open-client')).join('')}${addCard('Nuovo cliente')}</div>
+      ${general.length ? `<h2>Documenti generali</h2>${docsList(general)}` : ''}`;
   },
 
   // Manuali: cartella "Manuali" su Drive, con sottocartelle come categorie (es. ABB, KUKA). Salvati sul dispositivo per l'uso offline.
@@ -1293,6 +1291,15 @@ const ACTIONS = {
   'edit-spec': id => editSpec(id),
   mcat: id => { S.mcat = id; render(false); },
   'link-manuals': id => linkToMachine(id),
+  async 'folder-menu'(id) {
+    const a = await sheet(esc(byId(id).name), `<div class="menu">
+      <button class="btn ghost" value="upload">${ic('upload')}Carica file</button>
+      <button class="btn ghost" value="rename">${ic('edit')}Rinomina</button>
+      <button class="btn danger" value="del">${ic('trash')}Elimina</button></div>`, null);
+    if (a === 'upload') ACTIONS.upload();
+    if (a === 'rename') ACTIONS.rename(id);
+    if (a === 'del') ACTIONS['del-folder'](id);
+  },
   async 'manual-menu'(id) {
     const a = await sheet(esc(byId(id).name), `<div class="menu">
       <button class="btn ghost" value="link">${ic('link')}Collega a macchine</button>
