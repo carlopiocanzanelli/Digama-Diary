@@ -49,7 +49,7 @@
   @keyframes ring { 0% { box-shadow: 0 0 0 0 rgb(255 255 255 / .5); } 70%, 100% { box-shadow: 0 0 0 12px rgb(255 255 255 / 0); } }
 
   /* Navigazione */
-  .tabbar { position: fixed; z-index: 10; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(4, 1fr);
+  .tabbar { position: fixed; z-index: 10; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(5, 1fr);
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: rgb(255 255 255 / .85); backdrop-filter: blur(14px);
     border-top: 1px solid var(--line); }
   .tabbar button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px;
@@ -57,7 +57,7 @@
   .tabbar button.active { color: var(--navy); font-weight: 600; }
   .tabbar button.active svg { animation: pop .4s var(--ease); }
   .tabbar .indicator { position: absolute; z-index: 0; top: 8px; left: 8px; height: calc(100% - 16px - env(safe-area-inset-bottom));
-    width: calc((100% - 16px) / 4); border-radius: 14px; background: var(--sky-soft);
+    width: calc((100% - 16px) / 5); border-radius: 14px; background: var(--sky-soft);
     transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .45s var(--ease); }
   @keyframes pop { 40% { transform: scale(1.25); } }
 
@@ -332,8 +332,8 @@
     animation: fade .2s; }
 
   @media (min-width: 900px) {
-    .tabbar { position: sticky; top: 72px; bottom: auto; width: 560px; margin: 16px auto 0; border: 0; border-radius: 18px; box-shadow: var(--shadow); padding: 6px; }
-    .tabbar .indicator { top: 6px; left: 6px; height: calc(100% - 12px); width: calc((100% - 12px) / 4); }
+    .tabbar { position: sticky; top: 72px; bottom: auto; width: 660px; margin: 16px auto 0; border: 0; border-radius: 18px; box-shadow: var(--shadow); padding: 6px; }
+    .tabbar .indicator { top: 6px; left: 6px; height: calc(100% - 12px); width: calc((100% - 12px) / 5); }
     .fab { bottom: 32px; right: 32px; }
     .tl-month { top: 140px; }
   }
@@ -349,7 +349,7 @@
     <svg viewBox="0 0 40 40"><rect x="2" y="12" width="12" height="16" rx="2" fill="#5392AB"/><path d="M16 6h8a14 14 0 0 1 0 28h-8z" fill="#fff"/></svg>
     <div class="grow"><b>DIGAMA DIARY</b><small id="who"></small></div>
   </div>
-  <span class="ver" title="Versione dell'app">v1.5</span>
+  <span class="ver" title="Versione dell'app">v1.6</span>
   <button id="sync" class="icon-btn" title="Sincronizza ora"></button>
 </header>
 <nav class="tabbar">
@@ -358,6 +358,7 @@
   <button data-tab="diary"></button>
   <button data-tab="calendar"></button>
   <button data-tab="clients"></button>
+  <button data-tab="manuals"></button>
 </nav>
 <main id="main"></main>
 <button id="fab" class="fab"></button>
@@ -399,6 +400,7 @@ const ICONS = {
   place: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
   history: 'M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
   play: 'M8 5v14l11-7z',
+  manual: 'M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z',
   copy: 'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z',
   info: 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
   close: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
@@ -424,8 +426,8 @@ const isImage = f => f.mimeType.startsWith('image/');
 const docDay = d => d.day || iso(new Date(d.modifiedTime)); // giorno a cui appartiene un file
 
 // ---------- Stato ----------
-const TAB_ORDER = ['home', 'diary', 'calendar', 'clients'];
-const S = { tab: 'home', path: [], log: null, logDay: null, logMachine: '', filter: '', q: '', month: today().slice(0, 7), day: today() };
+const TAB_ORDER = ['home', 'diary', 'calendar', 'clients', 'manuals'];
+const S = { mcat: '', mq: '', tab: 'home', path: [], log: null, logDay: null, logMachine: '', filter: '', q: '', month: today().slice(0, 7), day: today() };
 let busy = false, again = false, progress = '';
 const cached = new Set();   // id dei documenti salvati sul dispositivo
 const thumbs = new Map();   // anteprime immagini già caricate
@@ -451,10 +453,12 @@ const isDoc = i => !isFolder(i) && i.name !== DIARY_FILE;
 const inside = id => items().filter(i => i.parents?.includes(id));
 const foldersIn = id => inside(id).filter(isFolder).sort((a, b) => a.name.localeCompare(b.name));
 const docsIn = id => inside(id).filter(isDoc).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
-const clientsList = () => foldersIn(root());
+const MANUALS = 'Manuali';
+const manualsFolder = () => foldersIn(root()).find(f => f.name === MANUALS);
+const clientsList = () => foldersIn(root()).filter(f => f.name !== MANUALS);
 const machinesOf = id => id ? foldersIn(id) : [];
 const byId = id => items().find(i => i.id === id);
-const isClient = f => !!f?.parents?.includes(root());
+const isClient = f => !!f?.parents?.includes(root()) && f.name !== MANUALS;
 const descendants = id => inside(id).flatMap(i => [i, ...(isFolder(i) ? descendants(i.id) : [])]);
 const activeEntries = () => loadEntries().filter(e => !e.deleted && !e.kind).sort((a, b) => b.date.localeCompare(a.date) || b.updated - a.updated);
 const weekStart = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); };
@@ -652,6 +656,28 @@ const VIEWS = {
       <h2>Documenti generali</h2>${docsList(docsIn(root()))}`;
   },
 
+  // Manuali: cartella "Manuali" su Drive, con sottocartelle come categorie (es. ABB, KUKA). Salvati sul dispositivo per l'uso offline.
+  manuals() {
+    const m = manualsFolder(), cats = m ? foldersIn(m.id) : [];
+    if (!cats.some(c => c.id === S.mcat)) S.mcat = '';
+    return `<div class="hero"><h1>Manuali</h1><span>Sempre con te, anche senza connessione</span></div>
+      <label class="search" style="margin-top:14px">${ic('search')}<input data-msearch placeholder="Cerca un manuale…" value="${esc(S.mq)}"></label>
+      <div class="chips" style="margin-top:12px"><button class="chip ${S.mcat ? '' : 'on'}" data-act="mcat" data-id="">Tutti</button>
+        ${cats.map(c => `<button class="chip ${c.id === S.mcat ? 'on' : ''}" data-act="mcat" data-id="${c.id}">${esc(c.name)}</button>`).join('')}
+        <button class="chip" data-act="new-mcat">${ic('add')} Categoria</button></div>
+      <div class="row" style="margin-top:12px"><button class="btn" data-act="upload">${ic('upload')}Carica manuali${S.mcat ? ' in ' + esc(byId(S.mcat).name) : ''}</button>
+        ${S.mcat ? `<button class="btn ghost" data-act="rename" data-id="${S.mcat}">${ic('edit')}Rinomina</button>
+          <button class="btn danger" data-act="del-folder" data-id="${S.mcat}">${ic('trash')}Elimina categoria</button>` : ''}</div>
+      <div id="mresults">${VIEWS.manualsList()}</div>`;
+  },
+  manualsList() {
+    const m = manualsFolder(), q = S.mq.trim().toLowerCase();
+    const list = (m ? descendants(S.mcat || m.id) : []).filter(i => isDoc(i) && i.name.toLowerCase().includes(q))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (!list.length) return empty('manual', q ? 'Nessun manuale trovato.' : 'Nessun manuale. Tocca «Carica manuali» o trascina i PDF qui.');
+    return `<h2>${list.length} ${list.length === 1 ? 'manuale' : 'manuali'}</h2>${docsList(list, !S.mcat)}`;
+  },
+
   // Log: pagina a parte con la cronologia, un riquadro per ogni giorno. Toccando un giorno si apre la sua pagina.
   log() {
     const L = logData();
@@ -744,7 +770,7 @@ function render(anim = true) {
     b.classList.toggle('active', b.dataset.tab === S.tab);
     if (b.dataset.tab === S.tab) document.querySelector('.indicator').style.setProperty('--i', i);
   });
-  const fabIcon = S.tab === 'clients' && (!S.log || S.logDay) ? 'upload' : 'add';
+  const fabIcon = S.tab === 'manuals' || S.tab === 'clients' && (!S.log || S.logDay) ? 'upload' : 'add';
   if ($('fab').dataset.icon !== fabIcon) {
     $('fab').innerHTML = ic(fabIcon); $('fab').dataset.icon = fabIcon; $('fab').title = fabIcon === 'add' ? 'Nuova attività' : 'Carica documenti';
     $('fab').classList.remove('swap'); void $('fab').offsetWidth; $('fab').classList.add('swap');
@@ -1023,6 +1049,12 @@ async function editEntry(id, date, from) {
   changed();
 }
 
+// Cartella "Manuali" su Drive: creata la prima volta che serve.
+function manualsId() {
+  if (!manualsFolder()) createFolder(MANUALS, root());
+  return manualsFolder().id;
+}
+
 // ---------- Scheda macchina ----------
 // Salvata nel diario come voce { kind: 'spec', machine }: si sincronizza come le attività, senza cambiare lo script.
 // date: '' perché le versioni precedenti dell'app ordinano tutte le voci per data.
@@ -1080,6 +1112,14 @@ const ACTIONS = {
   'edit-entry': id => editEntry(id),
   'dup-entry': id => editEntry(null, null, loadEntries().find(x => x.id === id)),
   'edit-spec': id => editSpec(id),
+  mcat: id => { S.mcat = id; render(false); },
+  async 'new-mcat'() {
+    const v = await sheet('Nuova categoria', `<label>Nome<input name="name" required autofocus placeholder="es. ABB, KUKA, Sicurezza"></label>`, 'Crea');
+    if (!v) return;
+    createFolder(v.name.trim(), manualsId());
+    S.mcat = items().at(-1).id;
+    changed();
+  },
   'new-entry-day': () => editEntry(null, S.day),
   async 'del-entry'(id, el) {
     if (!await confirmSheet('Eliminare questa attività?', 'L\'attività verrà rimossa dal diario su tutti i dispositivi.')) return;
@@ -1135,7 +1175,7 @@ const ACTIONS = {
   async 'del-folder'(id) {
     if (!await confirmSheet(`Eliminare «${esc(byId(id).name)}»?`, 'La cartella, le macchine e i documenti al suo interno finiranno nel Cestino di Google Drive (recuperabili per 30 giorni).')) return;
     await trashItem(id);
-    S.path = S.path.slice(0, S.path.indexOf(id));
+    if (S.path.includes(id)) S.path = S.path.slice(0, S.path.indexOf(id));
     toast('Eliminato', 'ok');
     render('back'); autoSync();
   },
@@ -1158,16 +1198,19 @@ const ACTIONS = {
 // Dove finiscono i file caricati: nella cartella aperta; dal Log, nel cliente/macchina del log e nel giorno aperto.
 async function uploadFiles(files) {
   if (!files.length) return;
-  const parent = S.tab !== 'clients' ? root() : S.log ? S.logMachine || S.log : S.path.at(-1) || root();
+  const parent = S.tab === 'manuals' ? S.mcat || manualsId() : S.tab !== 'clients' ? root() : S.log ? S.logMachine || S.log : S.path.at(-1) || root();
   await addFiles(files, parent, S.tab === 'clients' && S.log ? S.logDay || '' : '');
-  toast(`${files.length} documenti aggiunti`, 'ok');
+  toast(files.length === 1 ? 'Documento aggiunto' : `${files.length} documenti aggiunti`, 'ok');
   changed();
 }
 
 $('main').onclick = e => { const b = e.target.closest('[data-act]'); if (b) ACTIONS[b.dataset.act](b.dataset.id, b); };
 $('main').onchange = e => { if (e.target.matches('[data-filter]')) { S.filter = e.target.value; render(false); } };
-$('main').oninput = e => { if (e.target.matches('[data-search]')) { S.q = e.target.value; $('results').innerHTML = VIEWS.clientsRoot(); afterRender(); } };
-const TABS = { home: ['home', 'Home'], diary: ['book', 'Diario'], calendar: ['calendar', 'Calendario'], clients: ['client', 'Clienti'] };
+$('main').oninput = e => {
+  if (e.target.matches('[data-search]')) { S.q = e.target.value; $('results').innerHTML = VIEWS.clientsRoot(); afterRender(); }
+  if (e.target.matches('[data-msearch]')) { S.mq = e.target.value; $('mresults').innerHTML = VIEWS.manualsList(); afterRender(); }
+};
+const TABS = { home: ['home', 'Home'], diary: ['book', 'Diario'], calendar: ['calendar', 'Calendario'], clients: ['client', 'Clienti'], manuals: ['manual', 'Manuali'] };
 document.querySelectorAll('.tabbar button').forEach(b => {
   b.innerHTML = ic(TABS[b.dataset.tab][0]) + TABS[b.dataset.tab][1];
   b.onclick = () => {
