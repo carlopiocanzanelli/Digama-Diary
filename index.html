@@ -170,10 +170,6 @@
     background: linear-gradient(135deg, var(--sky), var(--navy)); transition: transform .3s var(--ease); }
   .folder:hover .bubble { transform: rotate(-8deg) scale(1.08); }
   .folder b { display: block; overflow-wrap: anywhere; }
-  .log-card { display: flex; align-items: center; gap: 14px; margin-top: 16px; color: #fff; background: linear-gradient(120deg, var(--deep), var(--navy) 60%, var(--sky)); }
-  .log-card .bubble { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: rgb(255 255 255 / .15); }
-  .log-card:hover .bubble svg { animation: spin 1.2s var(--ease); }
-  .log-card b { display: block; font-size: 1.05rem; } .log-card .muted { color: rgb(255 255 255 / .8); }
 
   .doc { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
   .doc .thumb { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 10px; overflow: hidden;
@@ -237,13 +233,6 @@
   .strip .play svg { width: 14px; height: 14px; }
   .strip em { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 3 83 / .55); color: #fff; font-style: normal; font-weight: 700; }
 
-  .spec { margin-top: 12px; }
-  .spec b svg { width: 18px; height: 18px; vertical-align: -3px; color: var(--sky); }
-  .spec dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px 14px; margin: 10px 0 0; }
-  .spec dl .wide { grid-column: 1 / -1; }
-  .spec dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-  .spec dd { margin: 2px 0 0; font-weight: 500; overflow-wrap: anywhere; white-space: pre-wrap; }
-  .spec a { color: var(--navy); }
 
   .comps { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-items: start; }
   .comp .row { flex-wrap: nowrap; gap: 4px; }
@@ -418,7 +407,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v2.9</span>
+  <span class="ver" title="Versione dell'app">v3.0</span>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
 <nav class="tabbar">
@@ -733,11 +722,10 @@ const VIEWS = {
     const here = machine || client, related = entriesOf(here), docs = docsIn(here.id), machines = machinesOf(client.id);
     // Intestazione: indietro, nome, e un solo menu ⋯ per le azioni meno frequenti.
     const head = `<div class="page-head"><button class="mini" data-act="crumb" data-id="${S.path.length - 1}" title="Indietro">${ic('back')}</button>
-      <div class="grow"><h1>${esc(here.name)}<button class="log-q" data-act="open-log" data-id="${here.id}" title="Log attività" aria-label="Log attività">${ic('history')}</button></h1><span class="muted">${machine ? (parent === client ? 'Macchina di ' : 'Parte di ' + esc(parent.name) + ' · ') + esc(client.name)
+      <div class="grow"><h1>${esc(here.name)}<button class="log-q" data-act="open-log" data-id="${here.id}" title="Log attività" aria-label="Log attività">${ic('history')}</button></h1><span class="muted">${machine ? (parent.id === client.id ? 'Macchina di ' : 'Parte di ' + esc(parent.name) + ' · ') + esc(client.name)
         : `${machines.length} ${machines.length === 1 ? 'macchina' : 'macchine'}${related.length ? ' · ' + fmtH(sumH(related)) + ' h' : ''}`}</span></div>
       <button class="mini" data-act="folder-menu" data-id="${here.id}" title="Altro">${ic('more')}</button></div>`;
     return `${head}
-      ${machine ? specCard(machine) : ''}
       ${machine ? compSection(machine) : ''}
       ${!machine ? `<h2>Macchine</h2><div class="grid stagger">${machines.map((m, i) => folderCard(m, i, 'open-machine')).join('')}${addCard('Nuova macchina')}</div>` : ''}
       ${machine ? machineManuals(machine) : ''}
@@ -1277,19 +1265,9 @@ async function moveManual(id) {
   changed();
 }
 
-// ---------- Scheda macchina ----------
-// Salvata nel diario come voce { kind: 'spec', machine }: si sincronizza come le attività, senza cambiare lo script.
+// ---------- Componenti della macchina (robot, PLC, HMI…), tutti visibili nella pagina della macchina ----------
+// Salvati nel diario come voci { kind: 'comp', machine }: si sincronizzano come le attività, senza cambiare lo script.
 // date: '' perché le versioni precedenti dell'app ordinano tutte le voci per data.
-const SPEC = [
-  ['robot', 'Robot', 'es. ABB IRB 6700-200/2.60'], ['serial', 'Matricola robot', ''],
-  ['controller', 'Controllore', ''], ['software', 'Versione software', 'es. RobotWare 6.15 / KSS 8.7'],
-  ['ip', 'Indirizzo IP', 'es. 192.168.125.1'], ['contact', 'Referente del cliente', 'Nome'],
-  ['phone', 'Telefono referente', ''], ['notes', 'Note', 'Tool, payload, opzioni, password HMI…'],
-];
-const CONTROLLERS = ['ABB IRC5', 'ABB IRC5 Compact', 'ABB OmniCore', 'KUKA KR C4', 'KUKA KR C4 compact', 'KUKA KR C5', 'KUKA KR C5 micro', 'Altro'];
-const specOf = id => loadEntries().find(e => e.kind === 'spec' && e.machine === id && !e.deleted);
-
-// Componenti della macchina (robot, PLC, HMI…): tutti visibili nella pagina della macchina.
 const COMP_TYPES = { robot: 'Robot', plc: 'PLC', hmi: 'HMI', drive: 'Inverter / azionamento', safety: 'Sicurezza', net: 'Switch / rete', pc: 'PC / server', other: 'Altro' };
 const COMP_ICON = { robot: 'robot', plc: 'chip', hmi: 'screen', drive: 'bolt', safety: 'shield', net: 'lan', pc: 'screen', other: 'info' };
 const COMP_FIELDS = [['model', 'Marca e modello', 'es. Siemens S7-1515F / KUKA KR 180 R3200 PA'], ['ip', 'Indirizzo IP', 'es. 192.168.0.10'],
@@ -1330,36 +1308,6 @@ async function editComp(machine, id, copy) {
   changed();
 }
 
-function specCard(m) {
-  const s = specOf(m.id), rows = SPEC.filter(([k]) => s?.[k]);
-  if (!rows.length) return `<div class="card link log-card" data-act="edit-spec" data-id="${m.id}"><div class="bubble">${ic('info')}</div>
-    <div class="grow"><b>Scheda macchina</b><span class="muted">Aggiungi robot, matricola, controllore, IP, referente…</span></div>${ic('add')}</div>`;
-  const val = (k, v) => k === 'phone' ? `<a href="tel:${esc(v.replace(/\s/g, ''))}">${esc(v)}</a>` : esc(v);
-  return `<section class="card spec reveal"><div class="row"><b class="grow">${ic('info')} Scheda macchina</b>
-      <button class="mini" data-act="edit-spec" data-id="${m.id}" title="Modifica">${ic('edit')}</button></div>
-    <dl>${rows.map(([k, label]) => `<div class="${k === 'notes' ? 'wide' : ''}"><dt>${label}</dt><dd>${val(k, s[k])}</dd></div>`).join('')}</dl></section>`;
-}
-
-async function editSpec(id) {
-  const s = specOf(id) || {};
-  const field = ([k, label, ph]) => k === 'controller'
-    ? `<label>${label}<input name="${k}" list="controllers" value="${esc(s[k] || '')}" placeholder="Scegli o scrivi"></label>`
-    : k === 'notes' ? `<label>${label}<textarea name="${k}" placeholder="${ph}">${esc(s[k] || '')}</textarea></label>`
-    : `<label>${label}<input name="${k}" ${k === 'phone' ? 'type="tel"' : ''} ${k === 'ip' ? 'inputmode="decimal"' : ''} value="${esc(s[k] || '')}" placeholder="${ph}"></label>`;
-  const pairs = SPEC.slice(0, 7);
-  const v = await sheet('Scheda · ' + esc(byId(id).name), `
-    ${[[0, 1], [2, 3], [4, 4], [5, 6]].map(([a, b]) => a === b ? field(pairs[a]) : `<div class="row2">${field(pairs[a])}${field(pairs[b])}</div>`).join('')}
-    ${field(SPEC[7])}
-    <datalist id="controllers">${CONTROLLERS.map(c => `<option value="${c}">`).join('')}</datalist>`);
-  if (!v) return;
-  const spec = { id: s.id || crypto.randomUUID(), kind: 'spec', machine: id, date: '', updated: Date.now() };
-  for (const [k] of SPEC) spec[k] = v[k].trim();
-  saveEntries([...loadEntries().filter(x => x.id !== spec.id), spec]);
-  localStorage.diaryDirty = '1';
-  toast('Scheda macchina salvata', 'ok');
-  changed();
-}
-
 // ---------- Azioni ----------
 const ACTIONS = {
   connect: () => connect(),
@@ -1388,7 +1336,6 @@ const ACTIONS = {
   },
   'edit-entry': id => editEntry(id),
   'dup-entry': id => editEntry(null, null, loadEntries().find(x => x.id === id)),
-  'edit-spec': id => editSpec(id),
   mcat: id => { S.mcat = id; render(false); },
   'link-manuals': id => linkToMachine(id),
   async 'folder-menu'(id) {
