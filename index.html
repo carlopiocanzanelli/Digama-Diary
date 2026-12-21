@@ -404,7 +404,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v2.6</span>
+  <span class="ver" title="Versione dell'app">v2.7</span>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
 <nav class="tabbar">
@@ -519,6 +519,10 @@ const MANUALS = 'Manuali';
 const manualsFolder = () => foldersIn(root()).find(f => f.name === MANUALS);
 const clientsList = () => foldersIn(root()).filter(f => f.name !== MANUALS);
 const machinesOf = id => id ? foldersIn(id) : [];
+// Una macchina può avere sottomacchine (cartelle dentro la cartella della macchina), a qualsiasi profondità.
+const chain = id => { const p = []; for (let f = byId(id); f && f.id !== root(); f = byId(f.parents?.[0])) p.unshift(f.id); return p; };
+const machineTree = id => id ? foldersIn(id).flatMap(f => [f, ...machineTree(f.id)]) : [];
+const mLabel = m => chain(m.id).slice(1).map(x => byId(x).name).join(' › '); // es. «Linea 1 › Robot depal»
 const byId = id => items().find(i => i.id === id);
 const isClient = f => !!f?.parents?.includes(root()) && f.name !== MANUALS;
 const descendants = id => inside(id).flatMap(i => [i, ...(isFolder(i) ? descendants(i.id) : [])]);
@@ -527,7 +531,7 @@ const weekStart = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDa
 const pathLabel = doc => { const p = []; let id = doc.parents?.[0]; while (id && id !== root()) { const f = byId(id); if (!f) break; p.unshift(f.name); id = f.parents?.[0]; } return p.join(' › ') || 'Generali'; };
 const clientColor = id => COLORS[Math.max(0, clientsList().findIndex(c => c.id === id)) % COLORS.length];
 const pendingCount = () => items().filter(i => i.pending).length + ops().length + (localStorage.diaryDirty ? 1 : 0);
-const entriesOf = f => activeEntries().filter(e => isClient(f) ? e.client === f.id : e.machine === f.id);
+const entriesOf = f => activeEntries().filter(e => isClient(f) ? e.client === f.id : chain(e.machine).includes(f.id));
 
 // ---------- Interfaccia di base ----------
 function toast(msg, type = '') {
@@ -566,7 +570,7 @@ function updateStatus() {
 const empty = (icon, text) => `<div class="empty"><div class="bubble">${ic(icon)}</div>${text}</div>`;
 const tags = (e, skipClient) => {
   const c = byId(e.client), m = byId(e.machine);
-  return `${c && !skipClient ? `<span class="tag">${ic('client')}${esc(c.name)}</span>` : ''}${m ? `<span class="tag">${ic('machine')}${esc(m.name)}</span>` : ''}${e.place ? `<span class="tag">${ic('place')}${esc(e.place)}</span>` : ''}${e.hours ? `<span class="tag">${ic('clock')}${fmtH(e.hours)} h</span>` : ''}`;
+  return `${c && !skipClient ? `<span class="tag">${ic('client')}${esc(c.name)}</span>` : ''}${m ? `<span class="tag">${ic('machine')}${esc(mLabel(m))}</span>` : ''}${e.place ? `<span class="tag">${ic('place')}${esc(e.place)}</span>` : ''}${e.hours ? `<span class="tag">${ic('clock')}${fmtH(e.hours)} h</span>` : ''}`;
 };
 
 function entryCard(e, i) {
@@ -600,11 +604,11 @@ function docRow(f, i, showPath = false, canDelete = true, manual = false) {
 const addCard = label => `<button class="card link add-card" data-act="new-folder">${ic('add')}${label}</button>`;
 
 function folderCard(f, i, act) {
-  const all = descendants(f.id), nDocs = all.filter(isDoc).length, nSub = all.filter(isFolder).length;
+  const all = descendants(f.id), nDocs = all.filter(isDoc).length, nSub = foldersIn(f.id).length;
   const hours = sumH(entriesOf(f));
   return `<div class="card link folder" style="--i:${i}" data-act="${act}" data-id="${f.id}">
     <div class="bubble" ${act === 'open-client' ? `style="background:${clientColor(f.id)}"` : ''}>${ic(act === 'open-client' ? 'client' : 'machine')}</div>
-    <div class="grow"><b>${esc(f.name)}</b><span class="muted">${act === 'open-client' ? nSub + ' macchine · ' : ''}${nDocs} documenti${hours ? ' · ' + fmtH(hours) + ' h' : ''}</span>
+    <div class="grow"><b>${esc(f.name)}</b><span class="muted">${act === 'open-client' ? nSub + ' macchine · ' : nSub ? nSub + (nSub === 1 ? ' sottomacchina · ' : ' sottomacchine · ') : ''}${nDocs} documenti${hours ? ' · ' + fmtH(hours) + ' h' : ''}</span>
       ${f.pending ? '<br><span class="tag wait">da inviare a Drive</span>' : ''}</div>
     ${ic('chevron')}</div>`;
 }
@@ -700,8 +704,8 @@ const VIEWS = {
 
   clients() {
     if (S.log) return S.logDay ? VIEWS.logDay() : VIEWS.log();
-    const [client, machine] = S.path.map(byId);
-    if (S.path.length && !client || S.path.length > 1 && !machine) { S.path = []; return VIEWS.clients(); }
+    if (S.path.some(id => !byId(id))) { S.path = []; return VIEWS.clients(); }
+    const client = byId(S.path[0]), machine = S.path.length > 1 ? byId(S.path.at(-1)) : null, parent = byId(S.path.at(-2));
     if (!client) return `<div class="hero vid" data-video="braccio-primo-piano"><h1>Clienti</h1><span>${clientsList().length} clienti · ${clientsList().reduce((n, c) => n + machinesOf(c.id).length, 0)} macchine</span></div>
       <label class="search" style="margin-top:14px">${ic('search')}<input data-search placeholder="Cerca documenti, clienti, macchine…" value="${esc(S.q)}"></label>
       <div id="results">${VIEWS.clientsRoot()}</div>`;
@@ -709,11 +713,12 @@ const VIEWS = {
     const here = machine || client, related = entriesOf(here), docs = docsIn(here.id), machines = machinesOf(client.id);
     // Intestazione: indietro, nome, e un solo menu ⋯ per le azioni meno frequenti.
     const head = `<div class="page-head"><button class="mini" data-act="crumb" data-id="${S.path.length - 1}" title="Indietro">${ic('back')}</button>
-      <div class="grow"><h1>${esc(here.name)}<button class="log-q" data-act="open-log" data-id="${here.id}" title="Log attività" aria-label="Log attività">${ic('history')}</button></h1><span class="muted">${machine ? 'Macchina di ' + esc(client.name)
+      <div class="grow"><h1>${esc(here.name)}<button class="log-q" data-act="open-log" data-id="${here.id}" title="Log attività" aria-label="Log attività">${ic('history')}</button></h1><span class="muted">${machine ? (parent === client ? 'Macchina di ' : 'Parte di ' + esc(parent.name) + ' · ') + esc(client.name)
         : `${machines.length} ${machines.length === 1 ? 'macchina' : 'macchine'}${related.length ? ' · ' + fmtH(sumH(related)) + ' h' : ''}`}</span></div>
       <button class="mini" data-act="folder-menu" data-id="${here.id}" title="Altro">${ic('more')}</button></div>`;
     return `${head}
       ${machine ? specCard(machine) + machineManuals(machine) : ''}
+      ${machine ? `<h2>Sottomacchine</h2><div class="grid stagger">${foldersIn(machine.id).map((m, i) => folderCard(m, i, 'open-machine')).join('')}${addCard('Nuova sottomacchina')}</div>` : ''}
       ${!machine ? `<h2>Macchine</h2><div class="grid stagger">${machines.map((m, i) => folderCard(m, i, 'open-machine')).join('')}${addCard('Nuova macchina')}</div>` : ''}
       ${docs.length ? `<h2>Documenti</h2>${docsList(docs)}` : ''}`;
   },
@@ -779,7 +784,7 @@ const VIEWS = {
       </div></div>`;
     }
     return `${logHead(f, client)}
-      ${machines.length ? `<div class="chips" style="margin-top:14px"><button class="chip ${sel ? '' : 'on'}" data-act="log-machine" data-id="">Tutte le macchine</button>${machines.map(m => `<button class="chip ${m.id === sel ? 'on' : ''}" data-act="log-machine" data-id="${m.id}">${esc(m.name)}</button>`).join('')}</div>` : ''}
+      ${machines.length ? `<div class="chips" style="margin-top:14px"><button class="chip ${sel ? '' : 'on'}" data-act="log-machine" data-id="">${client ? 'Tutte le macchine' : 'Tutta la macchina'}</button>${machines.map(m => `<button class="chip ${m.id === sel ? 'on' : ''}" data-act="log-machine" data-id="${m.id}">${esc(chain(m.id).slice(chain(f.id).length).map(x => byId(x).name).join(' › '))}</button>`).join('')}</div>` : ''}
       <div class="log-stats">
         <div class="card"><b class="count" data-to="${entries.length}">0</b><span class="muted">attività</span></div>
         <div class="card"><b class="count" data-to="${sumH(entries)}">0</b><span class="muted">ore</span></div>
@@ -814,15 +819,15 @@ const VIEWS = {
 function logData() {
   const f = byId(S.log);
   if (!f) { S.log = S.logDay = null; return null; }
-  const client = isClient(f), machines = client ? machinesOf(f.id) : [];
+  const client = isClient(f), machines = machineTree(f.id);
   const sel = machines.some(m => m.id === S.logMachine) ? S.logMachine : '';
-  const entries = sel ? activeEntries().filter(e => e.machine === sel) : entriesOf(f);
+  const entries = entriesOf(sel ? byId(sel) : f);
   const docs = (sel ? descendants(sel) : descendants(f.id)).filter(isDoc);
   return { f, client, machines, sel, entries, docs };
 }
 
 function logHead(f, client, isDay) {
-  const where = `${ic(client ? 'client' : 'machine').replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} ${esc(f.name)}${client ? '' : ' · ' + esc(byId(f.parents[0])?.name || '')}`;
+  const where = `${ic(client ? 'client' : 'machine').replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} ${esc(f.name)}${client ? '' : ' · ' + esc(byId(chain(f.id)[0])?.name || '')}`;
   return `<div class="log-head"><button class="mini" data-act="log-back" title="Indietro">${ic('back')}</button>
     <div class="grow">${isDay ? `<span class="muted">Log attività · ${where}</span>` : `<h1>Log attività</h1><span class="muted">${where}</span>`}</div>
     <button class="mini" data-act="new-window" title="Apri in una nuova finestra">${ic('newwin')}</button></div>`;
@@ -856,7 +861,7 @@ function render(anim = true) {
 }
 
 // Aggiorna la vista dopo una sincronizzazione, senza disturbare chi sta scrivendo nella ricerca.
-const refresh = () => { if (!$('main').contains(document.activeElement)) render(false); else updateStatus(); };
+const refresh = () => { if (!$('main').contains(document.activeElement) || !document.activeElement.matches('input, textarea, select')) render(false); else updateStatus(); };
 
 const revealer = new IntersectionObserver(list => list.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); revealer.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
 
@@ -1004,6 +1009,7 @@ function replaceId(a, b) {
   if (root() === a) localStorage.folderId = b;
   if (cached.delete(a)) cached.add(b);
   if (thumbs.has(a)) thumbs.set(b, thumbs.get(a));
+  document.querySelectorAll(`[data-id="${a}"]`).forEach(el => el.dataset.id = b);
 }
 
 // Invia a Drive tutto ciò che è stato fatto sul dispositivo. Restituisce quante modifiche ha inviato.
@@ -1143,8 +1149,8 @@ async function docUrl(id) {
 function context() {
   if (S.tab !== 'clients') return { client: S.filter, machine: '' };
   const f = byId(S.log);
-  if (f) return isClient(f) ? { client: f.id, machine: S.logMachine } : { client: f.parents[0], machine: f.id };
-  return { client: S.path[0], machine: S.path[1] };
+  if (f) return isClient(f) ? { client: f.id, machine: S.logMachine } : { client: chain(f.id)[0], machine: S.logMachine || f.id };
+  return { client: S.path[0], machine: S.path.length > 1 ? S.path.at(-1) : '' };
 }
 
 // from: attività da duplicare (stessi dati, nuova data)
@@ -1163,7 +1169,7 @@ async function editEntry(id, date, from) {
     <datalist id="places">${places.map(pl => `<option value="${esc(pl)}">`).join('')}</datalist>
     <label>Descrizione<textarea name="text" required placeholder="Cosa hai fatto?">${esc(e.text)}</textarea></label>`);
   const f = $('sheet').querySelector('form');
-  const fill = sel => f.machine.innerHTML = '<option value="">—</option>' + opts(machinesOf(f.client.value), sel);
+  const fill = sel => f.machine.innerHTML = '<option value="">—</option>' + machineTree(f.client.value).map(m => `<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${esc(mLabel(m))}</option>`).join('');
   fill(e.machine);
   f.client.onchange = () => fill();
   const v = await p;
@@ -1210,10 +1216,10 @@ const pickedFrom = form => [...form.querySelectorAll('input[type=checkbox]:check
 
 // Dal manuale: scegli a quali macchine collegarlo.
 async function linkManual(id) {
-  const groups = clientsList().map(c => ({ c, ms: machinesOf(c.id) })).filter(g => g.ms.length);
+  const groups = clientsList().map(c => ({ c, ms: machineTree(c.id) })).filter(g => g.ms.length);
   const sel = linkedMachines(id);
   const p = sheet('Collega a macchine', groups.length ? `<p class="muted">${esc(byId(id).name)}</p>
-    ${groups.map(g => `<b class="check-group">${esc(g.c.name)}</b>${checks('m', g.ms.map(m => ({ id: m.id, label: esc(m.name) })), sel)}`).join('')}`
+    ${groups.map(g => `<b class="check-group">${esc(g.c.name)}</b>${checks('m', g.ms.map(m => ({ id: m.id, label: esc(mLabel(m)) })), sel)}`).join('')}`
     : '<p class="muted">Non ci sono ancora macchine: creale nella sezione Clienti.</p>');
   const form = $('sheet').querySelector('form');
   if (!await p) return;
@@ -1365,7 +1371,7 @@ const ACTIONS = {
     render(false);
   },
   'open-client': id => { S.path = [id]; S.q = ''; render('fwd'); scrollTo(0, 0); },
-  'open-machine': id => { S.path = [byId(id).parents[0], id]; S.q = ''; render('fwd'); scrollTo(0, 0); },
+  'open-machine': id => { S.path = chain(id); S.q = ''; render('fwd'); scrollTo(0, 0); },
   'open-log': id => location.hash = '#/log/' + id,
   'log-day': date => location.hash = `#/log/${S.log}/${date}`,
   'log-back': () => location.hash = S.logDay ? '#/log/' + S.log : '',
@@ -1376,11 +1382,12 @@ const ACTIONS = {
   crumb: n => { S.path = S.path.slice(0, +n); render('back'); },
   upload: () => $('pick').click(),
   async 'new-folder'() {
-    const isNewClient = !S.path.length;
-    const v = await sheet(isNewClient ? 'Nuovo cliente' : 'Nuova macchina', `<label>Nome<input name="name" required autofocus placeholder="${isNewClient ? 'es. Rossi S.p.A.' : 'es. Cella robot ABB IRB 6700'}"></label>`, 'Crea');
+    const [title, ph, done] = [['Nuovo cliente', 'es. Rossi S.p.A.', 'Cliente creato'], ['Nuova macchina', 'es. Linea di pallettizzazione 1', 'Macchina creata']][S.path.length]
+      || ['Nuova sottomacchina', 'es. Robot KUKA KR 180, Fasciatore, Nastro uscita', 'Sottomacchina creata'];
+    const v = await sheet(title, `<label>Nome<input name="name" required autofocus placeholder="${ph}"></label>`, 'Crea');
     if (!v) return;
-    createFolder(v.name.trim(), S.path[0] || root());
-    toast(`${isNewClient ? 'Cliente' : 'Macchina'} creato ✓`, 'ok');
+    createFolder(v.name.trim(), S.path.at(-1) || root());
+    toast(done + ' ✓', 'ok');
     changed();
   },
   async rename(id) {
@@ -1465,7 +1472,7 @@ function route() {
     S.tab = 'clients'; S.log = id; S.logDay = day || null;
   } else if (prev) {
     const f = byId(S.log); // si torna alla pagina del cliente o della macchina
-    if (f) S.path = isClient(f) ? [f.id] : [f.parents[0], f.id];
+    if (f) S.path = chain(f.id);
     S.log = S.logDay = null;
   } else return;
   render(depth > prev ? 'fwd' : 'back');
