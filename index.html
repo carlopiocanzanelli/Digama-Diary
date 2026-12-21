@@ -186,6 +186,9 @@
 
   .page-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
   .page-head h1 { margin: 0; font-size: 1.35rem; color: var(--deep); overflow-wrap: anywhere; }
+  .log-q { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 8px; vertical-align: 3px; border-radius: 50%;
+    background: var(--navy); color: #fff; font-size: .8rem; font-weight: 700; transition: transform .2s var(--ease), background .2s; }
+  .log-q:hover { background: var(--sky); transform: scale(1.12); }
   .add-card { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 76px; color: var(--navy); font-weight: 500;
     background: transparent; box-shadow: none; border: 2px dashed rgb(0 37 117 / .2); }
   .add-card:hover { background: var(--sky-soft); border-color: var(--sky); }
@@ -399,7 +402,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v2.2</span>
+  <span class="ver" title="Versione dell'app">v2.3</span>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
 <nav class="tabbar">
@@ -702,12 +705,10 @@ const VIEWS = {
     const here = machine || client, related = entriesOf(here), docs = docsIn(here.id), machines = machinesOf(client.id);
     // Intestazione: indietro, nome, e un solo menu ⋯ per le azioni meno frequenti.
     const head = `<div class="page-head"><button class="mini" data-act="crumb" data-id="${S.path.length - 1}" title="Indietro">${ic('back')}</button>
-      <div class="grow"><h1>${esc(here.name)}</h1><span class="muted">${machine ? 'Macchina di ' + esc(client.name)
+      <div class="grow"><h1>${esc(here.name)}<button class="log-q" data-act="open-log" data-id="${here.id}" title="Log attività" aria-label="Log attività">?</button></h1><span class="muted">${machine ? 'Macchina di ' + esc(client.name)
         : `${machines.length} ${machines.length === 1 ? 'macchina' : 'macchine'}${related.length ? ' · ' + fmtH(sumH(related)) + ' h' : ''}`}</span></div>
       <button class="mini" data-act="folder-menu" data-id="${here.id}" title="Altro">${ic('more')}</button></div>`;
     return `${head}
-      <div class="card link log-card" data-act="open-log" data-id="${here.id}"><div class="bubble">${ic('history')}</div>
-        <div class="grow"><b>Log attività</b><span class="muted">${related.length ? `${related.length} attività · ${fmtH(sumH(related))} h · ultima il ${new Date(related[0].date + 'T12:00').toLocaleDateString('it')}` : 'Ancora nessuna attività registrata'}</span></div>${ic('chevron')}</div>
       ${machine ? specCard(machine) + machineManuals(machine) : ''}
       ${!machine ? `<h2>Macchine</h2><div class="grid stagger">${machines.map((m, i) => folderCard(m, i, 'open-machine')).join('')}${addCard('Nuova macchina')}</div>` : ''}
       ${docs.length ? `<h2>Documenti</h2>${docsList(docs)}` : ''}`;
