@@ -341,7 +341,7 @@
     <svg viewBox="0 0 40 40"><rect x="2" y="12" width="12" height="16" rx="2" fill="#5392AB"/><path d="M16 6h8a14 14 0 0 1 0 28h-8z" fill="#fff"/></svg>
     <div class="grow"><b>DIGAMA DIARY</b><small id="who"></small></div>
   </div>
-  <span class="ver" title="Versione dell'app">v1.3</span>
+  <span class="ver" title="Versione dell'app">v1.4</span>
   <button id="sync" class="icon-btn" title="Sincronizza ora"></button>
 </header>
 <nav class="tabbar">
@@ -407,6 +407,7 @@ const sumH = list => list.reduce((s, e) => s + (e.hours || 0), 0);
 const longDate = d => new Date(d + 'T12:00').toLocaleDateString('it', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const toB64 = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.readAsDataURL(blob); });
 const fromB64 = (data, type) => fetch(`data:${type};base64,${data}`).then(r => r.blob());
+const APP_URL = 'https://carlopiocanzanelli.github.io/Digama-Diary/'; // indirizzo pubblicato, usato nel link di collegamento
 const CHUNK = 8 * 1024 * 1024; // stessa misura dei pezzi in apps-script/Code.gs
 const isVideo = f => f.mimeType.startsWith('video/');
 const isImage = f => f.mimeType.startsWith('image/');
@@ -555,7 +556,9 @@ const VIEWS = {
       <h2>Documenti recenti</h2>
       ${docs.length ? `<div class="list stagger">${docs.slice(0, 5).map((d, i) => docRow(d, i, true)).join('')}</div>` : empty('file', 'Nessun documento ancora.')}
       <div class="card link conn" data-act="connect"><div class="bubble">${ic('cloud')}</div>
-        <div class="grow"><b>Google Drive</b><br><span class="muted">${configured() ? 'Collegato · sincronizzazione automatica' : 'Non collegato · tocca per collegare'}</span></div>${ic('chevron')}</div>`;
+        <div class="grow"><b>Google Drive</b><br><span class="muted">${configured() ? 'Collegato · sincronizzazione automatica' : 'Non collegato · tocca per collegare'}</span></div>${ic('chevron')}</div>
+      ${configured() ? `<div class="card link conn" data-act="share-link"><div class="bubble">${ic('newwin')}</div>
+        <div class="grow"><b>Collega un altro dispositivo</b><br><span class="muted">Manda il link al telefono e aprilo: si collega da solo</span></div>${ic('chevron')}</div>` : ''}`;
   },
 
   diary() {
@@ -797,7 +800,8 @@ async function addFiles(files, parent, day = '') {
 // Lo script gira nel tuo account Google: niente accessi che scadono, la sincronizzazione è sempre automatica.
 async function call(action, data = {}) {
   // Corpo di testo semplice: il browser non fa la richiesta preliminare che Apps Script non gestisce.
-  const r = await fetch(localStorage.scriptUrl, { method: 'POST', body: JSON.stringify({ ...data, action, key: localStorage.scriptKey }) });
+  const r = await fetch(localStorage.scriptUrl, { method: 'POST', body: JSON.stringify({ ...data, action, key: localStorage.scriptKey }) })
+    .catch(() => { throw new Error(navigator.onLine ? 'Script Google non raggiungibile: l\'indirizzo deve finire con /exec e l\'accesso deve essere "Chiunque".' : 'Sei offline'); });
   if (!r.ok) throw new Error(`Lo script Google non risponde (${r.status})`);
   let j;
   try { j = await r.json(); } catch { throw new Error('Risposta non valida: controlla l\'indirizzo dello script e che sia pubblicato per "Chiunque".'); }
@@ -810,9 +814,13 @@ async function connect() {
     <p class="muted">Incolla l'indirizzo dell'app web dello script Google e la chiave segreta. Le trovi seguendo le istruzioni nel README.</p>
     <label>Indirizzo dello script<input name="url" type="url" required placeholder="https://script.google.com/macros/s/…/exec" value="${esc(localStorage.scriptUrl)}"></label>
     <label>Chiave segreta<input name="key" required autocomplete="off" value="${esc(localStorage.scriptKey)}"></label>`, 'Collega');
-  if (!v) return;
+  if (v) await link(v.url, v.key);
+}
+
+// Salva indirizzo e chiave solo se lo script risponde; altrimenti rimette quelli di prima.
+async function link(url, key) {
   const prev = { scriptUrl: localStorage.scriptUrl, scriptKey: localStorage.scriptKey };
-  localStorage.scriptUrl = v.url.trim(); localStorage.scriptKey = v.key.trim();
+  localStorage.scriptUrl = url.trim(); localStorage.scriptKey = key.trim();
   try {
     const { user } = await call('hello');
     localStorage.who = user;
@@ -1004,6 +1012,15 @@ async function editEntry(id, date) {
 // ---------- Azioni ----------
 const ACTIONS = {
   connect: () => connect(),
+  async 'share-link'() {
+    if (!await sheet('Collega un altro dispositivo', `<p class="muted">Ti preparo un link: aprilo sul telefono (o su un altro PC) e l'app si collega da sola a Google Drive.</p>
+      <p class="muted"><b>Il link contiene la chiave segreta</b>: mandalo solo a te stesso (per esempio una mail a te o una nota) e cancellalo dopo averlo aperto.</p>
+      <p class="muted">Su iPhone: apri il link in Safari, poi aggiungi l'app alla schermata Home da lì.</p>`, 'Prepara il link')) return;
+    const url = APP_URL + '#connect=' + encodeURIComponent(btoa(JSON.stringify({ u: localStorage.scriptUrl, k: localStorage.scriptKey })));
+    try { await navigator.share({ title: 'Collega Digama Diary', url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    await navigator.clipboard.writeText(url);
+    toast('Link copiato: incollalo in un messaggio a te stesso', 'ok');
+  },
   'edit-entry': id => editEntry(id),
   'new-entry-day': () => editEntry(null, S.day),
   async 'del-entry'(id, el) {
@@ -1110,6 +1127,18 @@ $('fab').onclick = () => $('fab').dataset.icon === 'upload' ? ACTIONS.upload() :
 
 // Le pagine del Log hanno un indirizzo proprio (#/log/…): funzionano il tasto Indietro del telefono
 // e "Apri in una nuova finestra".
+// Link "Collega un altro dispositivo": #connect=… contiene indirizzo e chiave dello script.
+async function connectFromLink() {
+  const m = location.hash.match(/^#connect=(.+)$/);
+  if (!m) return false;
+  history.replaceState(null, '', location.pathname + location.search); // la chiave non resta nella barra degli indirizzi
+  try {
+    const { u, k } = JSON.parse(atob(decodeURIComponent(m[1])));
+    await link(u, k);
+  } catch { toast('Link di collegamento non valido', 'err'); }
+  return true;
+}
+
 function route() {
   const [, id, day] = location.hash.match(/^#\/log\/([^/]+)(?:\/(\d{4}-\d{2}-\d{2}))?$/) || [];
   const depth = id ? (day ? 2 : 1) : 0, prev = S.log ? (S.logDay ? 2 : 1) : 0;
@@ -1199,8 +1228,7 @@ setInterval(autoSync, 3 * 60 * 1000);
   navigator.storage?.persist?.(); // chiede al browser di non cancellare mai i dati dell'app
   (await (await caches.open('files')).keys()).forEach(r => cached.add(r.url.split('/').pop()));
   render();
-  route(); // se l'app è stata aperta su una pagina del Log
-  autoSync();
+  if (!await connectFromLink()) { route(); autoSync(); } // aperta da un link di collegamento o da una pagina del Log
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
