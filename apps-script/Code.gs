@@ -37,9 +37,8 @@ function doPost(e) {
 // Assistente IA: qualsiasi servizio con API in stile OpenAI (/chat/completions).
 // Le impostazioni stanno nelle Proprietà dello script, mai nell'app: AI_KEY (obbligatoria), AI_URL e AI_MODEL (facoltative).
 // Per cambiare servizio o modello basta cambiare AI_URL e AI_MODEL, senza toccare il codice.
-// AI_EFFORT: quanto ragiona il modello prima di rispondere (low = veloce, predefinito; high o max = più accurato ma lento).
 const AI_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
-const AI_MODEL = 'moonshotai/kimi-k3.1-pro';
+const AI_MODEL = 'deepseek-ai/deepseek-v4-flash'; // modello rapido; per più qualità ma più lentezza: moonshotai/kimi-k3.1-pro
 
 const ACTIONS = {
   hello: () => ({ root: rootFolder().getId(), user: userName(), ai: !!props.getProperty('AI_KEY') }),
@@ -48,11 +47,14 @@ const ACTIONS = {
     if (!key) throw new Error('Assistente non configurato: manca AI_KEY nelle Proprietà dello script');
     const messages = (r.messages || []).filter(m => ['system', 'user', 'assistant'].includes(m.role) && typeof m.content === 'string');
     if (!messages.length || JSON.stringify(messages).length > 400000) throw new Error('Richiesta all\'assistente non valida o troppo lunga');
-    const model = props.getProperty('AI_MODEL') || AI_MODEL;
-    const res = UrlFetchApp.fetch(props.getProperty('AI_URL') || AI_URL, {
+    const model = props.getProperty('AI_MODEL') || AI_MODEL, url = props.getProperty('AI_URL') || AI_URL;
+    const req = { model, messages, max_tokens: 4000, temperature: 0.3 };
+    // Su NVIDIA il modello risponde subito, senza la fase di ragionamento (è quella che rallenta).
+    if (url.indexOf('nvidia.com') > -1) req.chat_template_kwargs = { thinking: false };
+    const res = UrlFetchApp.fetch(url, {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { Authorization: 'Bearer ' + key },
-      payload: JSON.stringify({ model, messages, max_tokens: 4000, temperature: 0.3, reasoning_effort: props.getProperty('AI_EFFORT') || 'low' }),
+      payload: JSON.stringify(req),
     });
     let body = {};
     try { body = JSON.parse(res.getContentText()); } catch (e) { /* risposta non JSON */ }
