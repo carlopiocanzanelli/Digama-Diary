@@ -403,7 +403,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v2.4</span>
+  <span class="ver" title="Versione dell'app">v2.5</span>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
 <nav class="tabbar">
@@ -625,10 +625,10 @@ const VIEWS = {
     const h = new Date().getHours(), entries = activeEntries(), ws = weekStart();
     const week = sumH(entries.filter(e => e.date >= ws));
     const docs = items().filter(isDoc).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
-    const stat = (icon, n, label) => `<div class="card stat"><div class="bubble">${ic(icon)}</div><div><b class="count" data-to="${n}">0</b><span class="muted">${label}</span></div></div>`;
+    const stat = (icon, n, label, tab) => `<div class="card link stat" data-act="go-tab" data-id="${tab}"><div class="bubble">${ic(icon)}</div><div><b class="count" data-to="${n}">0</b><span class="muted">${label}</span></div></div>`;
     return `<section class="hero vid" data-video="robot-bianco"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${localStorage.who ? ', ' + esc(localStorage.who.split(' ')[0]) : ''} <span class="wave">👋</span></h1>
         <p>${longDate(today())}</p></section>
-      <div class="stats">${stat('clock', week, 'ore questa settimana')}${stat('book', entries.length, 'attività nel diario')}${stat('client', clientsList().length, 'clienti')}${stat('file', docs.length, 'documenti')}</div>
+      <div class="stats">${stat('clock', week, 'ore questa settimana', 'calendar')}${stat('book', entries.length, 'attività nel diario', 'diary')}${stat('client', clientsList().length, 'clienti', 'clients')}${stat('file', docs.length, 'documenti', 'clients')}</div>
       <div class="card goal"><div class="row"><b class="grow">Settimana</b><span class="muted">${fmtH(week)} / ${WEEK_GOAL} h</span></div>
         <div class="bar"><i data-pct="${Math.min(100, week / WEEK_GOAL * 100)}"></i></div></div>
       <h2>Ultime attività</h2>
@@ -1293,6 +1293,7 @@ async function editSpec(id) {
 // ---------- Azioni ----------
 const ACTIONS = {
   connect: () => connect(),
+  'go-tab': tab => document.querySelector(`.tabbar [data-tab=${tab}]`).click(),
   'sync-now': () => sync(true),
   'replay-intro': () => { delete sessionStorage.introDone; location.reload(); },
   async 'share-link'() {
