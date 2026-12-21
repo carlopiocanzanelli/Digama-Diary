@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Digama Diary</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#000353">
+<script src="https://accounts.google.com/gsi/client" async></script>
+<style>
+  /* Colori Digama s.r.l. (da meccanicadigama.com) */
+  :root {
+    --navy: #002575; --deep: #000353; --sky: #5392AB; --sky-soft: #e4f0f5;
+    --bg: #f3f5f9; --card: #fff; --text: #1d1f24; --muted: #6b7280; --line: #e3e6ec;
+    --danger: #c62828; --ok: #2e7d32; --warn: #ef6c00;
+    --radius: 18px; --shadow: 0 6px 24px rgb(0 37 117 / .09);
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); }
+  svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
+  button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+  h2 { font-size: 1rem; color: var(--navy); margin: 28px 0 12px; letter-spacing: .02em; text-transform: uppercase; }
+
+  /* Barra superiore */
+  .appbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
+    padding: calc(14px + env(safe-area-inset-top)) 20px 14px; color: #fff;
+    background: linear-gradient(120deg, var(--deep), var(--navy) 55%, #1d4f8c); background-size: 200% 200%;
+    animation: shimmer 12s ease infinite; box-shadow: 0 4px 20px rgb(0 3 83 / .3); }
+  @keyframes shimmer { 50% { background-position: 100% 50%; } }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand svg { width: 38px; height: 38px; }
+  .brand b { display: block; font-size: 1.15rem; letter-spacing: .04em; }
+  .brand small { opacity: .8; font-size: .78rem; }
+  .icon-btn { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; transition: background .2s, transform .2s var(--ease); }
+  .icon-btn:hover { background: rgb(255 255 255 / .15); }
+  .icon-btn:active { transform: scale(.9); }
+  .spin svg { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(-360deg); } }
+  #sync[data-count]::after { content: attr(data-count); position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 9px; background: var(--warn); font-size: .7rem; font-weight: 700; line-height: 18px; animation: pop .4s var(--ease); }
+  #sync.attn { animation: ring 1.8s infinite; }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgb(255 255 255 / .5); } 70%, 100% { box-shadow: 0 0 0 12px rgb(255 255 255 / 0); } }
+
+  /* Navigazione */
+  .tabbar { position: fixed; z-index: 10; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: rgb(255 255 255 / .85); backdrop-filter: blur(14px);
+    border-top: 1px solid var(--line); }
+  .tabbar button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px;
+    font-size: .72rem; color: var(--muted); transition: color .3s; }
+  .tabbar button.active { color: var(--navy); font-weight: 600; }
+  .tabbar button.active svg { animation: pop .4s var(--ease); }
+  .tabbar .indicator { position: absolute; z-index: 0; top: 8px; left: 8px; height: calc(100% - 16px - env(safe-area-inset-bottom));
+    width: calc((100% - 16px) / 4); border-radius: 14px; background: var(--sky-soft);
+    transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .45s var(--ease); }
+  @keyframes pop { 40% { transform: scale(1.25); } }
+
+  main { max-width: 980px; margin: 0 auto; padding: 20px 16px 140px; }
+  main.enter > * { animation: fadeUp .45s var(--ease) both; }
+  main.enter > :nth-child(2) { animation-delay: .05s; } main.enter > :nth-child(3) { animation-delay: .1s; }
+  main.enter > :nth-child(n+4) { animation-delay: .15s; }
+  .stagger > * { animation: fadeUp .45s var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
+  .still .stagger > *, main.still > * { animation: none; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } }
+
+  /* Componenti */
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px;
+    transition: transform .25s var(--ease), box-shadow .25s; }
+  .card.link { cursor: pointer; }
+  .card.link:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgb(0 37 117 / .14); }
+  .card.link:active { transform: scale(.98); }
+  .list { display: grid; gap: 12px; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 0; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 12px; font-weight: 500;
+    background: var(--navy); color: #fff; transition: transform .2s var(--ease), filter .2s; }
+  .btn:hover { filter: brightness(1.15); } .btn:active { transform: scale(.95); }
+  .btn.ghost { background: var(--sky-soft); color: var(--navy); }
+  .btn.danger { background: #fdecec; color: var(--danger); }
+  .btn svg { width: 18px; height: 18px; }
+  .mini { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; color: var(--navy); transition: background .2s, transform .2s; }
+  .mini:hover { background: var(--sky-soft); } .mini:active { transform: scale(.88); }
+  .mini.del { color: var(--danger); }
+  .mini svg { width: 20px; height: 20px; }
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 99px; font-size: .78rem;
+    background: var(--sky-soft); color: var(--navy); }
+  .tag svg { width: 14px; height: 14px; }
+  .tag.wait { background: #fff3e0; color: var(--warn); }
+  .muted { color: var(--muted); font-size: .85rem; }
+
+  .hero { padding: 22px; border-radius: var(--radius); color: #fff; position: relative; overflow: hidden;
+    background: linear-gradient(135deg, var(--navy), var(--sky)); box-shadow: var(--shadow); }
+  .hero::after { content: ""; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; border-radius: 40px;
+    background: rgb(255 255 255 / .1); transform: rotate(25deg); animation: float 8s ease-in-out infinite; }
+  @keyframes float { 50% { transform: rotate(35deg) translateY(16px); } }
+  .hero h1 { margin: 0 0 4px; font-size: 1.5rem; } .hero p { margin: 0; opacity: .85; text-transform: capitalize; }
+
+  .stats { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); margin-top: 16px; }
+  @media (min-width: 700px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+  .stat { display: flex; align-items: center; gap: 12px; }
+  .stat .bubble { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--sky-soft); color: var(--navy); }
+  .stat b { display: block; font-size: 1.5rem; color: var(--deep); }
+
+  .entry { display: grid; grid-template-columns: 58px 1fr; gap: 14px; }
+  .datebadge { display: grid; place-content: center; text-align: center; height: 62px; border-radius: 14px; color: #fff;
+    background: linear-gradient(160deg, var(--navy), var(--deep)); line-height: 1.1; }
+  .datebadge b { font-size: 1.4rem; } .datebadge small { font-size: .7rem; text-transform: uppercase; opacity: .85; }
+  .entry p { margin: 6px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+
+  .folder { display: flex; align-items: center; gap: 14px; }
+  .folder .bubble { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; color: #fff;
+    background: linear-gradient(135deg, var(--sky), var(--navy)); transition: transform .3s var(--ease); }
+  .folder:hover .bubble { transform: rotate(-8deg) scale(1.08); }
+  .folder b { display: block; overflow-wrap: anywhere; }
+
+  .doc { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+  .doc .thumb { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 10px; overflow: hidden;
+    background: var(--sky-soft); color: var(--navy); }
+  .doc .thumb.pdf { background: #fdecec; color: var(--danger); }
+  .doc .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .doc b { display: block; font-weight: 500; overflow-wrap: anywhere; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 4px; animation: pulse 2s infinite; }
+  .dot.wait { background: var(--warn); }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 4px rgb(46 125 50 / .15); } }
+
+  .crumbs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; }
+  .crumbs button { padding: 6px 12px; border-radius: 99px; color: var(--navy); font-weight: 500; transition: background .2s; }
+  .crumbs button:hover { background: var(--sky-soft); }
+  .crumbs button:last-child { background: var(--navy); color: #fff; }
+  .crumbs svg { width: 16px; color: var(--muted); }
+
+  .search { display: flex; align-items: center; gap: 8px; padding: 4px 14px; background: var(--card); border-radius: 14px;
+    box-shadow: var(--shadow); border: 2px solid transparent; transition: border-color .2s; }
+  .search:focus-within { border-color: var(--sky); }
+  .search input { flex: 1; border: 0; outline: 0; padding: 10px 0; font: inherit; background: none; }
+  select, input, textarea { font: inherit; color: var(--text); }
+  .select { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+
+  .empty { text-align: center; padding: 36px 16px; color: var(--muted); }
+  .empty .bubble { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 12px; border-radius: 24px;
+    background: var(--sky-soft); color: var(--navy); animation: float2 3s ease-in-out infinite; }
+  .empty .bubble svg { width: 34px; height: 34px; }
+  @keyframes float2 { 50% { transform: translateY(-6px); } }
+
+  /* Calendario */
+  .cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .cal-head h1 { flex: 1; margin: 0; font-size: 1.35rem; color: var(--deep); text-transform: capitalize; }
+  .cal-wrap { overflow: hidden; padding: 12px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; touch-action: pan-y; }
+  .cal-grid.from-right { animation: slideL .4s var(--ease); } .cal-grid.from-left { animation: slideR .4s var(--ease); }
+  @keyframes slideL { from { opacity: 0; transform: translateX(40px); } }
+  @keyframes slideR { from { opacity: 0; transform: translateX(-40px); } }
+  .wd { text-align: center; font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; padding-bottom: 4px; }
+  .day { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 58px; padding: 6px 2px; border-radius: 12px;
+    background: var(--bg); transition: transform .2s var(--ease), background .2s, color .2s; animation: fadeUp .35s var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 7ms); }
+  .day:hover { transform: scale(1.06); }
+  .day b { font-size: .95rem; font-weight: 500; }
+  .day.has { background: var(--sky-soft); }
+  .day.has b { font-weight: 700; color: var(--navy); }
+  .day.today { box-shadow: inset 0 0 0 2px var(--sky); }
+  .day.weekend b { color: var(--muted); }
+  .day.sel { background: linear-gradient(150deg, var(--navy), var(--deep)); color: #fff; transform: scale(1.06); box-shadow: 0 8px 20px rgb(0 37 117 / .35); }
+  .day.sel b { color: #fff; }
+  .day small { font-size: .66rem; font-weight: 600; }
+  .dots { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 1.5px #fff; }
+  .day .names { display: none; }
+  @media (min-width: 700px) {
+    .day { min-height: 92px; align-items: stretch; padding: 8px; text-align: left; }
+    .day .names { display: grid; gap: 2px; }
+    .day .names span { font-size: .68rem; padding: 1px 6px; border-radius: 6px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .day .dots { display: none; }
+  }
+  .cal-sum { display: grid; gap: 12px; grid-template-columns: repeat(3, 1fr); margin-top: 12px; }
+  .cal-sum .card { padding: 12px; text-align: center; }
+  .cal-sum b { display: block; font-size: 1.3rem; color: var(--deep); }
+  .legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; }
+  .detail { animation: fadeUp .4s var(--ease) both; }
+  .detail-head { display: flex; align-items: center; gap: 12px; padding: 18px; color: #fff; border-radius: var(--radius);
+    background: linear-gradient(135deg, var(--navy), var(--sky)); margin: 24px 0 12px; }
+  .detail-head h3 { margin: 0; font-size: 1.15rem; text-transform: capitalize; }
+  .detail-head .btn { background: rgb(255 255 255 / .2); }
+
+  /* FAB */
+  .fab { position: fixed; z-index: 11; right: 20px; bottom: calc(86px + env(safe-area-inset-bottom)); display: grid; place-items: center;
+    width: 60px; height: 60px; border-radius: 20px; color: #fff; background: linear-gradient(135deg, var(--sky), var(--navy));
+    box-shadow: 0 10px 28px rgb(0 37 117 / .4); transition: transform .3s var(--ease), box-shadow .3s; }
+  .fab:hover { transform: translateY(-3px) rotate(-6deg); box-shadow: 0 14px 34px rgb(0 37 117 / .5); }
+  .fab:active { transform: scale(.9); }
+  .fab svg { width: 28px; height: 28px; }
+  .fab.swap svg { animation: swap .4s var(--ease); }
+  @keyframes swap { from { transform: rotate(-180deg) scale(0); } }
+
+  /* Finestra a scomparsa */
+  dialog { border: 0; padding: 0; width: min(560px, 100%); max-height: 92vh; border-radius: 24px; background: var(--card); color: var(--text);
+    box-shadow: 0 20px 60px rgb(0 3 83 / .35); }
+  dialog[open] { animation: sheetIn .4s var(--ease); }
+  dialog::backdrop { background: rgb(0 3 83 / .45); backdrop-filter: blur(3px); animation: fade .3s; }
+  @media (max-width: 600px) { dialog { margin: auto 0 0; max-width: 100%; border-radius: 24px 24px 0 0; } }
+  @keyframes sheetIn { from { transform: translateY(40px); opacity: 0; } }
+  @keyframes fade { from { opacity: 0; } }
+  dialog form { display: grid; gap: 14px; padding: 22px 22px calc(22px + env(safe-area-inset-bottom)); }
+  dialog h3 { margin: 0; color: var(--navy); font-size: 1.2rem; }
+  dialog label { display: grid; gap: 6px; font-size: .85rem; color: var(--muted); font-weight: 500; }
+  dialog input, dialog select, dialog textarea { width: 100%; min-width: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg);
+    transition: border-color .2s, box-shadow .2s; outline: 0; }
+  dialog input:focus, dialog select:focus, dialog textarea:focus { border-color: var(--sky); box-shadow: 0 0 0 4px var(--sky-soft); }
+  dialog textarea { min-height: 120px; resize: vertical; }
+  .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .end { justify-content: flex-end; }
+
+  /* Notifiche */
+  #toasts { position: fixed; z-index: 20; left: 50%; bottom: calc(160px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    display: grid; gap: 8px; width: min(420px, calc(100% - 32px)); pointer-events: none; }
+  .toast { padding: 12px 16px; border-radius: 14px; color: #fff; background: var(--deep); box-shadow: 0 10px 30px rgb(0 3 83 / .35);
+    animation: toastIn .35s var(--ease); transition: opacity .3s, transform .3s; }
+  .toast.ok { background: linear-gradient(135deg, var(--navy), var(--sky)); }
+  .toast.err { background: var(--danger); }
+  .toast.out { opacity: 0; transform: translateY(10px); }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(20px) scale(.95); } }
+
+  body.drag::after { content: "Rilascia qui per caricare"; position: fixed; inset: 12px; z-index: 30; display: grid; place-items: center;
+    border: 3px dashed var(--sky); border-radius: 24px; background: rgb(228 240 245 / .9); color: var(--navy); font-size: 1.3rem; font-weight: 600;
+    animation: fade .2s; }
+
+  @media (min-width: 900px) {
+    .tabbar { position: sticky; top: 72px; bottom: auto; width: 560px; margin: 16px auto 0; border: 0; border-radius: 18px; box-shadow: var(--shadow); padding: 6px; }
+    .tabbar .indicator { top: 6px; left: 6px; height: calc(100% - 12px); width: calc((100% - 12px) / 4); }
+    .fab { bottom: 32px; right: 32px; }
+    #toasts { bottom: 110px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="brand">
+    <svg viewBox="0 0 40 40"><rect x="2" y="12" width="12" height="16" rx="2" fill="#5392AB"/><path d="M16 6h8a14 14 0 0 1 0 28h-8z" fill="#fff"/></svg>
+    <div class="grow"><b>DIGAMA DIARY</b><small id="who"></small></div>
+  </div>
+  <button id="sync" class="icon-btn" title="Sincronizza con Google Drive"></button>
+</header>
+<nav class="tabbar">
+  <span class="indicator"></span>
+  <button data-tab="home"></button>
+  <button data-tab="diary"></button>
+  <button data-tab="calendar"></button>
+  <button data-tab="clients"></button>
+</nav>
+<main id="main"></main>
+<button id="fab" class="fab"></button>
+<dialog id="sheet"></dialog>
+<div id="toasts"></div>
+<input type="file" id="pick" multiple hidden accept="image/*,application/pdf">
+
+<script>
+// Crea l'ID su console.cloud.google.com (vedi README.md)
+const CLIENT_ID = '411645359203-60k0i357l20p1vj6iu07j7fiftveg4c6.apps.googleusercontent.com';
+const ROOT_NAME = 'Digama Diary';
+const DIARY_FILE = 'diario.json';
+const FOLDER = 'application/vnd.google-apps.folder';
+const FIELDS = 'id,name,mimeType,parents,modifiedTime';
+const API = 'https://www.googleapis.com';
+const COLORS = ['#002575', '#5392AB', '#7b5cd6', '#00897b', '#ef6c00', '#c2185b', '#6d4c41', '#1e88e5'];
+
+const ICONS = {
+  home: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
+  book: 'M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z',
+  calendar: 'M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z',
+  client: 'M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z',
+  machine: 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+  add: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+  sync: 'M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z',
+  file: 'M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z',
+  image: 'M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z',
+  download: 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',
+  open: 'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z',
+  trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
+  edit: 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
+  chevron: 'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
+  back: 'M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z',
+  search: 'M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+  upload: 'M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z',
+  clock: 'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z',
+  place: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
+};
+const ic = n => `<svg viewBox="0 0 24 24"><path d="${ICONS[n]}"/></svg>`;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const iso = d => d.toLocaleDateString('sv'); // AAAA-MM-GG
+const today = () => iso(new Date());
+const fileKey = id => new Request('drive-file/' + id);
+const fmtH = h => (Math.round(h * 10) / 10).toLocaleString('it');
+const sumH = list => list.reduce((s, e) => s + (e.hours || 0), 0);
+const longDate = d => new Date(d + 'T12:00').toLocaleDateString('it', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+// ---------- Stato ----------
+const S = { tab: 'home', path: [], filter: '', q: '', month: today().slice(0, 7), day: today() };
+let token = localStorage.token || null, busy = false, again = false, tokenClient;
+const cached = new Set();   // id dei documenti salvati sul dispositivo
+const thumbs = new Map();   // anteprime immagini già caricate
+
+// Tutto si salva prima sul dispositivo; la sincronizzazione porta le modifiche su Drive.
+// Elementi creati senza connessione hanno id "local-…" e pending:true finché non arrivano su Drive.
+const read = k => JSON.parse(localStorage[k] || '[]');
+const write = (k, v) => localStorage[k] = JSON.stringify(v);
+const items = () => read('items');           // cartelle e file
+const saveItems = v => write('items', v);
+const loadEntries = () => read('entries');   // voci del diario
+const saveEntries = v => write('entries', v);
+const ops = () => read('ops');               // rinomine ed eliminazioni da inviare a Drive
+const saveOps = v => write('ops', v);
+if (!localStorage.folderId) localStorage.folderId = 'local-root';
+const root = () => localStorage.folderId;
+const isLocal = id => !!id?.startsWith('local-');
+const newId = () => 'local-' + crypto.randomUUID();
+
+const isFolder = i => i.mimeType === FOLDER;
+const isDoc = i => !isFolder(i) && i.name !== DIARY_FILE;
+const inside = id => items().filter(i => i.parents?.includes(id));
+const foldersIn = id => inside(id).filter(isFolder).sort((a, b) => a.name.localeCompare(b.name));
+const docsIn = id => inside(id).filter(isDoc).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
+const clientsList = () => foldersIn(root());
+const machinesOf = id => id ? foldersIn(id) : [];
+const byId = id => items().find(i => i.id === id);
+const descendants = id => inside(id).flatMap(i => [i, ...(isFolder(i) ? descendants(i.id) : [])]);
+const activeEntries = () => loadEntries().filter(e => !e.deleted).sort((a, b) => b.date.localeCompare(a.date) || b.updated - a.updated);
+const weekStart = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); };
+const pathLabel = doc => { const p = []; let id = doc.parents?.[0]; while (id && id !== root()) { const f = byId(id); if (!f) break; p.unshift(f.name); id = f.parents?.[0]; } return p.join(' › ') || 'Generali'; };
+const clientColor = id => COLORS[Math.max(0, clientsList().findIndex(c => c.id === id)) % COLORS.length];
+const pendingCount = () => items().filter(i => i.pending).length + ops().length + (localStorage.diaryDirty ? 1 : 0);
+const tokenValid = () => !!token && Date.now() < +localStorage.tokenExp - 60000;
+
+// ---------- Interfaccia di base ----------
+function toast(msg, type = '') {
+  const t = Object.assign(document.createElement('div'), { className: 'toast ' + type, textContent: msg });
+  $('toasts').append(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 3200);
+}
+
+// Finestra a scomparsa: restituisce i campi compilati, oppure null se annullata.
+function sheet(title, body, okLabel = 'Salva', danger = false) {
+  const d = $('sheet');
+  d.innerHTML = `<form method="dialog"><h3>${title}</h3>${body}<div class="row end">
+    <button class="btn ghost" value="" formnovalidate>Annulla</button>
+    <button class="btn ${danger ? 'danger' : ''}" value="ok">${okLabel}</button></div></form>`;
+  d.returnValue = '';
+  d.showModal();
+  return new Promise(res => d.onclose = () => res(d.returnValue === 'ok' ? Object.fromEntries(new FormData(d.querySelector('form'))) : null));
+}
+const confirmSheet = (title, text) => sheet(title, `<p class="muted">${text}</p>`, 'Elimina', true);
+const fadeOut = el => el ? el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(40px) scale(.96)' }], { duration: 280, easing: 'ease-in' }).finished : null;
+
+function updateStatus() {
+  const n = pendingCount(), online = navigator.onLine;
+  const state = busy ? 'sincronizzazione…'
+    : !online ? (n ? `offline · ${n} modifiche in attesa` : 'offline')
+    : tokenValid() ? (n ? `${n} modifiche in attesa` : 'sincronizzato')
+    : n ? `${n} modifiche da inviare · tocca ↻` : 'tocca ↻ per sincronizzare';
+  $('who').textContent = (localStorage.who ? localStorage.who + ' · ' : '') + state;
+  const s = $('sync');
+  if (n) s.dataset.count = n; else delete s.dataset.count;
+  s.classList.toggle('attn', online && !tokenValid() && !busy);
+}
+
+// ---------- Viste ----------
+const empty = (icon, text) => `<div class="empty"><div class="bubble">${ic(icon)}</div>${text}</div>`;
+
+function entryCard(e, i) {
+  const d = new Date(e.date + 'T12:00'), c = byId(e.client), m = byId(e.machine);
+  return `<article class="card entry" style="--i:${i}">
+    <div class="datebadge"><b>${d.getDate()}</b><small>${d.toLocaleDateString('it', { month: 'short' })}</small></div>
+    <div class="grow">
+      <div class="row"><span class="muted grow">${d.toLocaleDateString('it', { weekday: 'long' })} ${d.getFullYear()}</span>
+        <button class="mini" data-act="edit-entry" data-id="${e.id}" title="Modifica">${ic('edit')}</button>
+        <button class="mini del" data-act="del-entry" data-id="${e.id}" title="Elimina">${ic('trash')}</button></div>
+      <p>${esc(e.text)}</p>
+      <div class="row">${c ? `<span class="tag">${ic('client')}${esc(c.name)}</span>` : ''}${m ? `<span class="tag">${ic('machine')}${esc(m.name)}</span>` : ''}${e.place ? `<span class="tag">${ic('place')}${esc(e.place)}</span>` : ''}${e.hours ? `<span class="tag">${ic('clock')}${fmtH(e.hours)} h</span>` : ''}</div>
+    </div></article>`;
+}
+
+function docRow(f, i, showPath = false) {
+  const img = f.mimeType.startsWith('image/'), pdf = f.mimeType === 'application/pdf';
+  const state = f.pending ? '<span class="dot wait"></span>da inviare · ' : cached.has(f.id) ? '<span class="dot"></span>offline · ' : '';
+  return `<div class="card doc" style="--i:${i}">
+    <div class="thumb ${pdf ? 'pdf' : ''}">${img && cached.has(f.id) ? `<img data-thumb="${f.id}" alt="">` : ic(img ? 'image' : 'file')}</div>
+    <div class="grow"><b>${esc(f.name)}</b><span class="muted">${state}${showPath ? esc(pathLabel(f)) + ' · ' : ''}${new Date(f.modifiedTime).toLocaleDateString('it')}</span></div>
+    <button class="mini" data-act="open-doc" data-id="${f.id}" title="Apri">${ic('open')}</button>
+    <button class="mini" data-act="dl-doc" data-id="${f.id}" title="Scarica">${ic('download')}</button>
+    <button class="mini del" data-act="del-doc" data-id="${f.id}" title="Elimina">${ic('trash')}</button>
+  </div>`;
+}
+
+function folderCard(f, i, act) {
+  const all = descendants(f.id), nDocs = all.filter(isDoc).length, nSub = all.filter(isFolder).length;
+  const hours = sumH(activeEntries().filter(e => e.client === f.id || e.machine === f.id));
+  return `<div class="card link folder" style="--i:${i}" data-act="${act}" data-id="${f.id}">
+    <div class="bubble" ${act === 'open-client' ? `style="background:${clientColor(f.id)}"` : ''}>${ic(act === 'open-client' ? 'client' : 'machine')}</div>
+    <div class="grow"><b>${esc(f.name)}</b><span class="muted">${act === 'open-client' ? nSub + ' macchine · ' : ''}${nDocs} documenti${hours ? ' · ' + fmtH(hours) + ' h' : ''}</span>
+      ${f.pending ? '<br><span class="tag wait">da inviare a Drive</span>' : ''}</div>
+    ${ic('chevron')}</div>`;
+}
+
+const docsList = (docs, showPath) => docs.length ? `<div class="list stagger">${docs.map((d, i) => docRow(d, i, showPath)).join('')}</div>` : empty('file', 'Nessun documento qui. Usa il pulsante in basso per caricarne.');
+
+function dayDetail() {
+  const list = activeEntries().filter(e => e.date === S.day);
+  const docs = items().filter(i => isDoc(i) && iso(new Date(i.modifiedTime)) === S.day);
+  return `<div class="detail-head"><div class="grow"><h3>${longDate(S.day)}</h3>
+      <span>${list.length ? `${list.length} attività · ${fmtH(sumH(list))} h` : 'Nessuna attività'}</span></div>
+      <button class="btn" data-act="new-entry-day">${ic('add')}Aggiungi</button></div>
+    ${list.length ? `<div class="list stagger">${list.map(entryCard).join('')}</div>` : empty('calendar', 'In questo giorno non hai registrato attività.')}
+    ${docs.length ? `<h2>Documenti caricati quel giorno</h2>${docsList(docs, true)}` : ''}`;
+}
+
+const VIEWS = {
+  home() {
+    const h = new Date().getHours(), entries = activeEntries(), ws = weekStart();
+    const docs = items().filter(isDoc).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
+    const stat = (icon, n, label) => `<div class="card stat"><div class="bubble">${ic(icon)}</div><div><b class="count" data-to="${n}">0</b><span class="muted">${label}</span></div></div>`;
+    return `<section class="hero"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${localStorage.who ? ', ' + esc(localStorage.who.split(' ')[0]) : ''}</h1>
+        <p>${longDate(today())}</p></section>
+      <div class="stats">${stat('clock', sumH(entries.filter(e => e.date >= ws)), 'ore questa settimana')}${stat('book', entries.length, 'attività nel diario')}${stat('client', clientsList().length, 'clienti')}${stat('file', docs.length, 'documenti')}</div>
+      <h2>Ultime attività</h2>
+      ${entries.length ? `<div class="list stagger">${entries.slice(0, 3).map(entryCard).join('')}</div>` : empty('book', 'Il diario è vuoto. Tocca + per scrivere la prima attività.')}
+      <h2>Documenti recenti</h2>
+      ${docs.length ? `<div class="list stagger">${docs.slice(0, 5).map((d, i) => docRow(d, i, true)).join('')}</div>` : empty('file', 'Nessun documento ancora.')}`;
+  },
+
+  diary() {
+    const all = activeEntries(), ws = weekStart();
+    const list = S.filter ? all.filter(e => e.client === S.filter) : all;
+    return `<div class="row">
+        <select class="select grow" data-filter><option value="">Tutti i clienti</option>${clientsList().map(c => `<option value="${c.id}" ${c.id === S.filter ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+        <span class="tag">${ic('clock')}Settimana ${fmtH(sumH(list.filter(e => e.date >= ws)))} h</span><span class="tag">Totale ${fmtH(sumH(list))} h</span></div>
+      <h2>${list.length} attività</h2>
+      ${list.length ? `<div class="list stagger">${list.map(entryCard).join('')}</div>` : empty('book', 'Nessuna attività. Tocca + per aggiungerne una.')}`;
+  },
+
+  calendar() {
+    const [y, m] = S.month.split('-').map(Number);
+    const offset = (new Date(y, m - 1, 1).getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
+    const month = activeEntries().filter(e => e.date.startsWith(S.month));
+    const byDay = {};
+    for (const e of month) (byDay[e.date] ||= []).push(e);
+    const visited = [...new Set(month.map(e => e.client).filter(byId))];
+    const cells = Array.from({ length: offset }, () => '<span></span>');
+    for (let d = 1; d <= days; d++) {
+      const date = `${S.month}-${String(d).padStart(2, '0')}`, list = byDay[date] || [];
+      const clients = [...new Set(list.map(e => e.client).filter(byId))];
+      const wd = (offset + d - 1) % 7;
+      cells.push(`<button class="day ${list.length ? 'has' : ''} ${date === today() ? 'today' : ''} ${date === S.day ? 'sel' : ''} ${wd > 4 ? 'weekend' : ''}" style="--i:${d}" data-act="day" data-id="${date}">
+        <b>${d}</b>${list.length ? `<small>${sumH(list) ? fmtH(sumH(list)) + ' h' : list.length + ' att.'}</small>` : ''}
+        <span class="dots">${clients.map(c => `<i style="background:${clientColor(c)}"></i>`).join('')}</span>
+        <span class="names">${clients.slice(0, 2).map(c => `<span style="background:${clientColor(c)}">${esc(byId(c).name)}</span>`).join('')}</span></button>`);
+    }
+    return `<div class="cal-head">
+        <button class="mini" data-act="month" data-id="-1" title="Mese precedente">${ic('back')}</button>
+        <h1>${new Date(y, m - 1, 1).toLocaleDateString('it', { month: 'long', year: 'numeric' })}</h1>
+        <button class="btn ghost" data-act="month" data-id="0">Oggi</button>
+        <button class="mini" data-act="month" data-id="1" title="Mese successivo">${ic('chevron')}</button></div>
+      <div class="card cal-wrap"><div class="cal-grid ${S.slide || ''}" id="cal-grid">
+        ${['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'].map(w => `<span class="wd">${w}</span>`).join('')}${cells.join('')}</div>
+        ${visited.length ? `<div class="legend">${visited.map(c => `<span><i style="background:${clientColor(c)}"></i>${esc(byId(c).name)}</span>`).join('')}</div>` : ''}</div>
+      <div class="cal-sum">
+        <div class="card"><b class="count" data-to="${sumH(month)}">0</b><span class="muted">ore nel mese</span></div>
+        <div class="card"><b class="count" data-to="${Object.keys(byDay).length}">0</b><span class="muted">giorni di lavoro</span></div>
+        <div class="card"><b class="count" data-to="${visited.length}">0</b><span class="muted">clienti</span></div></div>
+      <div id="day-detail" class="detail">${dayDetail()}</div>`;
+  },
+
+  clients() {
+    const [client, machine] = S.path.map(byId);
+    if (S.path.length && !client || S.path.length > 1 && !machine) { S.path = []; return VIEWS.clients(); }
+    const crumbs = `<div class="crumbs"><button data-act="crumb" data-id="0">Clienti</button>${client ? ic('chevron') + `<button data-act="crumb" data-id="1">${esc(client.name)}</button>` : ''}${machine ? ic('chevron') + `<button data-act="crumb" data-id="2">${esc(machine.name)}</button>` : ''}</div>`;
+
+    if (!client) return `${crumbs}
+      <label class="search">${ic('search')}<input data-search placeholder="Cerca documenti, clienti, macchine…" value="${esc(S.q)}"></label>
+      <div id="results">${VIEWS.clientsRoot()}</div>`;
+
+    const here = machine || client;
+    const acts = `<div class="row">${!machine ? `<button class="btn" data-act="new-folder">${ic('add')}Nuova macchina</button>` : ''}
+      <button class="btn ghost" data-act="upload">${ic('upload')}Carica</button>
+      <button class="btn ghost" data-act="rename" data-id="${here.id}">${ic('edit')}Rinomina</button>
+      <button class="btn danger" data-act="del-folder" data-id="${here.id}">${ic('trash')}Elimina</button></div>`;
+    const related = activeEntries().filter(e => machine ? e.machine === machine.id : e.client === client.id);
+    return `${crumbs}${acts}
+      ${!machine ? `<h2>Macchine</h2>${machinesOf(client.id).length ? `<div class="grid stagger">${machinesOf(client.id).map((m, i) => folderCard(m, i, 'open-machine')).join('')}</div>` : empty('machine', 'Nessuna macchina. Creane una per organizzare i documenti.')}` : ''}
+      <h2>Documenti</h2>${docsList(docsIn(here.id))}
+      <h2>Attività (${fmtH(sumH(related))} h)</h2>
+      ${related.length ? `<div class="list stagger">${related.slice(0, 10).map(entryCard).join('')}</div>` : empty('book', 'Nessuna attività collegata.')}`;
+  },
+
+  clientsRoot() {
+    const q = S.q.trim().toLowerCase();
+    if (q) {
+      const folders = items().filter(i => isFolder(i) && i.id !== root() && i.name.toLowerCase().includes(q));
+      const docs = items().filter(i => isDoc(i) && (i.name + ' ' + pathLabel(i)).toLowerCase().includes(q));
+      return `${folders.length ? `<h2>Clienti e macchine</h2><div class="grid stagger">${folders.map((f, i) => folderCard(f, i, f.parents?.includes(root()) ? 'open-client' : 'open-machine')).join('')}</div>` : ''}
+        <h2>Documenti</h2>${docs.length ? docsList(docs, true) : empty('search', 'Nessun risultato.')}`;
+    }
+    const clients = clientsList();
+    return `<div class="row" style="margin-top:14px"><button class="btn" data-act="new-folder">${ic('add')}Nuovo cliente</button>
+        <button class="btn ghost" data-act="upload">${ic('upload')}Carica in Generali</button></div>
+      <h2>Clienti</h2>${clients.length ? `<div class="grid stagger">${clients.map((c, i) => folderCard(c, i, 'open-client')).join('')}</div>` : empty('client', 'Nessun cliente. Tocca «Nuovo cliente» per iniziare.')}
+      <h2>Documenti generali</h2>${docsList(docsIn(root()))}`;
+  },
+};
+
+function render(animate = true) {
+  const main = $('main');
+  main.innerHTML = VIEWS[S.tab]();
+  main.className = '';
+  if (animate) { void main.offsetWidth; main.className = 'enter'; } else main.className = 'still';
+  S.slide = '';
+  document.querySelectorAll('.tabbar button').forEach((b, i) => {
+    b.classList.toggle('active', b.dataset.tab === S.tab);
+    if (b.dataset.tab === S.tab) document.querySelector('.indicator').style.setProperty('--i', i);
+  });
+  const fabIcon = S.tab === 'clients' ? 'upload' : 'add';
+  if ($('fab').dataset.icon !== fabIcon) {
+    $('fab').innerHTML = ic(fabIcon); $('fab').dataset.icon = fabIcon; $('fab').title = fabIcon === 'add' ? 'Nuova attività' : 'Carica documenti';
+    $('fab').classList.remove('swap'); void $('fab').offsetWidth; $('fab').classList.add('swap');
+  }
+  updateStatus();
+  afterRender();
+}
+
+// Aggiorna la vista dopo una sincronizzazione, senza disturbare chi sta scrivendo nella ricerca.
+const refresh = () => { if (!$('main').contains(document.activeElement)) render(false); else updateStatus(); };
+
+function afterRender() {
+  for (const el of document.querySelectorAll('.count')) {
+    const to = +el.dataset.to, t0 = performance.now();
+    const step = t => { const p = Math.min(1, (t - t0) / 900); el.textContent = fmtH(to * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  for (const img of document.querySelectorAll('img[data-thumb]')) {
+    const id = img.dataset.thumb;
+    if (thumbs.has(id)) { img.src = thumbs.get(id); continue; }
+    caches.match(fileKey(id)).then(r => r && r.blob()).then(b => { if (b) { thumbs.set(id, URL.createObjectURL(b)); img.src = thumbs.get(id); } });
+  }
+  // Scorri a destra/sinistra sul calendario per cambiare mese
+  const grid = $('cal-grid');
+  if (grid) {
+    let x0 = null;
+    grid.ontouchstart = e => x0 = e.touches[0].clientX;
+    grid.ontouchend = e => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) ACTIONS.month(dx < 0 ? 1 : -1); };
+  }
+}
+
+// ---------- Modifiche locali (funzionano anche offline) ----------
+function changed() { render(false); autoSync(); }
+
+function createFolder(name, parent) {
+  saveItems([...items(), { id: newId(), name, mimeType: FOLDER, parents: [parent], modifiedTime: new Date().toISOString(), pending: true }]);
+}
+function renameItem(id, name) {
+  saveItems(items().map(i => i.id === id ? { ...i, name } : i));
+  if (!isLocal(id)) saveOps([...ops().filter(o => !(o.type === 'rename' && o.id === id)), { type: 'rename', id, name }]);
+}
+async function trashItem(id) {
+  const gone = [id, ...descendants(id).map(i => i.id)];
+  saveItems(items().filter(i => !gone.includes(i.id)));
+  if (!isLocal(id)) saveOps([...ops().filter(o => o.id !== id), { type: 'trash', id }]);
+  const cache = await caches.open('files');
+  for (const g of gone) { cache.delete(fileKey(g)); cached.delete(g); }
+}
+async function addFiles(files, parent) {
+  const cache = await caches.open('files'), list = items();
+  for (const f of files) {
+    const id = newId();
+    await cache.put(fileKey(id), new Response(f, { headers: { 'Content-Type': f.type } }));
+    cached.add(id);
+    list.push({ id, name: f.name, mimeType: f.type || 'application/octet-stream', parents: [parent], modifiedTime: new Date().toISOString(), pending: true });
+  }
+  saveItems(list);
+}
+
+// ---------- Google Drive ----------
+async function api(path, opts = {}) {
+  const r = await fetch(API + path, { ...opts, headers: { ...opts.headers, Authorization: 'Bearer ' + token } });
+  if (r.status === 401) { token = null; localStorage.removeItem('token'); throw new Error('Accesso a Google scaduto: tocca ↻ per riconnetterti.'); }
+  if (!r.ok) throw new Error('Errore Google Drive ' + r.status);
+  return r;
+}
+const enc = encodeURIComponent;
+const json = (method, body) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+function login() {
+  if (!navigator.onLine || !window.google) return toast('Sei offline: le modifiche restano sul dispositivo e partono appena torni online.');
+  tokenClient ??= google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID,
+    // drive.file: l'app vede solo i file che ha creato lei, non il resto del tuo Drive
+    scope: 'https://www.googleapis.com/auth/drive.file',
+    prompt: '', // dopo il primo consenso la finestra di Google si chiude da sola
+    callback: r => {
+      if (r.error) return toast('Accesso annullato', 'err');
+      token = localStorage.token = r.access_token;
+      localStorage.tokenExp = Date.now() + r.expires_in * 1000;
+      sync(true);
+    },
+  });
+  tokenClient.requestAccessToken();
+}
+
+async function upload(name, blob, parent) {
+  const form = new FormData();
+  form.append('metadata', new Blob([JSON.stringify({ name, parents: [parent] })], { type: 'application/json' }));
+  form.append('file', blob);
+  return (await api(`/upload/drive/v3/files?uploadType=multipart&fields=${FIELDS}`, { method: 'POST', body: form })).json();
+}
+
+async function listAll() {
+  const out = []; let page = '';
+  do {
+    const r = await (await api(`/drive/v3/files?q=${enc('trashed=false')}&pageSize=1000&fields=nextPageToken,files(${FIELDS})${page ? '&pageToken=' + page : ''}`)).json();
+    out.push(...r.files); page = r.nextPageToken;
+  } while (page);
+  return out;
+}
+
+// Quando un elemento creato offline arriva su Drive, il suo id provvisorio va sostituito ovunque.
+function replaceId(a, b) {
+  saveItems(items().map(i => ({ ...i, id: i.id === a ? b : i.id, parents: i.parents?.map(p => p === a ? b : p) })));
+  saveEntries(loadEntries().map(e => e.client === a || e.machine === a
+    ? { ...e, client: e.client === a ? b : e.client, machine: e.machine === a ? b : e.machine, updated: Date.now() } : e));
+  S.path = S.path.map(p => p === a ? b : p);
+  if (S.filter === a) S.filter = b;
+  if (root() === a) localStorage.folderId = b;
+  if (cached.delete(a)) cached.add(b);
+  if (thumbs.has(a)) thumbs.set(b, thumbs.get(a));
+}
+
+// Invia a Drive tutto ciò che è stato fatto sul dispositivo. Restituisce quante modifiche ha inviato.
+async function pushPending() {
+  let n = 0;
+  if (isLocal(root())) {
+    const found = (await (await api(`/drive/v3/files?q=${enc(`name='${ROOT_NAME}' and mimeType='${FOLDER}' and trashed=false`)}&fields=files(id)`)).json()).files[0];
+    replaceId(root(), found ? found.id : (await (await api('/drive/v3/files', json('POST', { name: ROOT_NAME, mimeType: FOLDER }))).json()).id);
+  }
+  // Prima le cartelle padre, poi i figli: si prende sempre un elemento il cui padre è già su Drive.
+  let next;
+  while ((next = items().find(i => i.pending && !isLocal(i.parents[0])))) {
+    let meta;
+    if (isFolder(next)) {
+      meta = await (await api(`/drive/v3/files?fields=${FIELDS}`, json('POST', { name: next.name, mimeType: FOLDER, parents: next.parents }))).json();
+    } else {
+      const cache = await caches.open('files'), blob = await (await cache.match(fileKey(next.id))).blob();
+      meta = await upload(next.name, blob, next.parents[0]);
+      await cache.put(fileKey(meta.id), new Response(blob, { headers: { 'Content-Type': next.mimeType } }));
+      await cache.delete(fileKey(next.id));
+    }
+    replaceId(next.id, meta.id);
+    saveItems(items().map(i => i.id === meta.id ? meta : i));
+    n++;
+  }
+  for (const o of ops()) {
+    try { await api(`/drive/v3/files/${o.id}`, json('PATCH', o.type === 'trash' ? { trashed: true } : { name: o.name })); }
+    catch (e) { if (!e.message.endsWith('404')) throw e; } // già eliminato altrove
+    saveOps(ops().slice(1));
+    n++;
+  }
+  return n;
+}
+
+// Ogni voce: { id, date, text, hours, place, client, machine, updated, deleted? }.
+// Le voci eliminate restano con "deleted", così l'eliminazione arriva anche sull'altro dispositivo.
+// ponytail: le voci eliminate non vengono mai ripulite; irrilevante sotto qualche migliaio di voci.
+function merge(a, b) {
+  const m = new Map();
+  for (const e of [...a, ...b]) if (!m.has(e.id) || e.updated > m.get(e.id).updated) m.set(e.id, e);
+  return [...m.values()];
+}
+
+async function syncDiary() {
+  // Si azzera subito: una modifica fatta mentre sincronizzi lo rimette a "1" e verrà inviata al giro dopo.
+  const dirty = localStorage.diaryDirty;
+  localStorage.diaryDirty = '';
+  try { await pushDiary(dirty); } catch (e) { localStorage.diaryDirty = '1'; throw e; }
+}
+async function pushDiary(dirty) {
+  const found = (await (await api(`/drive/v3/files?q=${enc(`name='${DIARY_FILE}' and '${root()}' in parents and trashed=false`)}&fields=files(id)`)).json()).files[0];
+  const remote = found ? await (await api(`/drive/v3/files/${found.id}?alt=media`)).json() : [];
+  const merged = merge(loadEntries(), remote);
+  saveEntries(merged);
+  if (found && !dirty && merged.length === remote.length) return;
+  const blob = new Blob([JSON.stringify(merged)], { type: 'application/json' });
+  if (found) await api(`/upload/drive/v3/files/${found.id}?uploadType=media`, { method: 'PATCH', body: blob });
+  else await upload(DIARY_FILE, blob, root());
+}
+
+// Sincronizzazione completa: invia le modifiche locali, scarica quelle fatte sugli altri dispositivi
+// e salva sul dispositivo i documenti nuovi, così funzionano offline.
+// ponytail: salva tutti i documenti offline; se l'archivio diventa enorme, aggiungere "salva solo questo".
+async function sync(manual = false) {
+  if (busy) { again = true; return; }
+  busy = true; $('sync').classList.add('spin'); updateStatus();
+  try {
+    if (!localStorage.who) localStorage.who = (await (await api('/drive/v3/about?fields=user(displayName)')).json()).user.displayName;
+    const sent = await pushPending();
+    await syncDiary();
+    saveItems([...(await listAll()), ...items().filter(i => i.pending)]);
+    refresh();
+    const cache = await caches.open('files');
+    let got = 0;
+    for (const f of items().filter(i => isDoc(i) && !i.pending && !cached.has(i.id))) {
+      await cache.put(fileKey(f.id), new Response(await (await api(`/drive/v3/files/${f.id}?alt=media`)).blob(), { headers: { 'Content-Type': f.mimeType } }));
+      cached.add(f.id); got++;
+    }
+    if (got) refresh();
+    if (manual || sent || got) toast(['Sincronizzato ✓', sent && `${sent} modifiche inviate`, got && `${got} documenti scaricati`].filter(Boolean).join(' · '), 'ok');
+  } catch (e) { toast(e.message, 'err'); }
+  finally {
+    busy = false; $('sync').classList.remove('spin'); updateStatus();
+    if (again) { again = false; sync(); }
+  }
+}
+
+// Sincronizza da sola quando può: dopo ogni modifica, al ritorno online, alla riapertura e ogni 5 minuti.
+// Se l'accesso a Google (valido circa un'ora) è scaduto, il pulsante ↻ lampeggia: basta un tocco.
+let autoTimer;
+function autoSync() {
+  updateStatus();
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => { if (navigator.onLine && tokenValid()) sync(); }, 800);
+}
+
+// Apre il documento dalla memoria del dispositivo; se manca, lo riscarica da Drive e lo salva di nuovo.
+async function docUrl(id) {
+  const r = await caches.match(fileKey(id));
+  if (r) return URL.createObjectURL(await r.blob());
+  const f = byId(id);
+  if (!f.pending && navigator.onLine && tokenValid()) {
+    try {
+      toast('Scarico ' + f.name + ' da Drive…');
+      const blob = await (await api(`/drive/v3/files/${id}?alt=media`)).blob();
+      await (await caches.open('files')).put(fileKey(id), new Response(blob, { headers: { 'Content-Type': f.mimeType } }));
+      cached.add(id);
+      return URL.createObjectURL(blob);
+    } catch (e) { return toast(e.message, 'err'); }
+  }
+  toast(navigator.onLine ? 'Documento non ancora sul dispositivo: tocca ↻ per scaricarlo da Drive.' : 'Documento non ancora sul dispositivo: serve internet per scaricarlo.', 'err');
+}
+
+// ---------- Diario ----------
+async function editEntry(id, date) {
+  const old = loadEntries().find(x => x.id === id);
+  const e = old || { date: date || today(), hours: '', text: '', place: '', client: S.tab === 'clients' ? S.path[0] : S.filter, machine: S.path[1] };
+  const opts = (list, sel) => list.map(f => `<option value="${f.id}" ${f.id === sel ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
+  const places = [...new Set(loadEntries().map(x => x.place).filter(Boolean))];
+  const p = sheet(old ? 'Modifica attività' : 'Nuova attività', `
+    <div class="row2"><label>Data<input type="date" name="date" value="${e.date}" required></label>
+      <label>Ore<input type="number" name="hours" min="0" step="0.5" inputmode="decimal" value="${e.hours || ''}" placeholder="es. 4"></label></div>
+    <div class="row2"><label>Cliente<select name="client"><option value="">—</option>${opts(clientsList(), e.client)}</select></label>
+      <label>Macchina<select name="machine"></select></label></div>
+    <label>Luogo<input name="place" list="places" value="${esc(e.place)}" placeholder="es. Stabilimento cliente, Napoli"></label>
+    <datalist id="places">${places.map(pl => `<option value="${esc(pl)}">`).join('')}</datalist>
+    <label>Descrizione<textarea name="text" required placeholder="Cosa hai fatto?">${esc(e.text)}</textarea></label>`);
+  const f = $('sheet').querySelector('form');
+  const fill = sel => f.machine.innerHTML = '<option value="">—</option>' + opts(machinesOf(f.client.value), sel);
+  fill(e.machine);
+  f.client.onchange = () => fill();
+  const v = await p;
+  if (!v) return;
+  const entry = { ...e, id: e.id || crypto.randomUUID(), date: v.date, hours: parseFloat(v.hours) || 0, client: v.client, machine: v.machine,
+    place: v.place.trim(), text: v.text.trim(), updated: Date.now() };
+  saveEntries([...loadEntries().filter(x => x.id !== entry.id), entry]);
+  localStorage.diaryDirty = '1';
+  S.day = entry.date;
+  toast(old ? 'Attività aggiornata' : 'Attività salvata', 'ok');
+  changed();
+}
+
+// ---------- Azioni ----------
+const ACTIONS = {
+  'edit-entry': id => editEntry(id),
+  'new-entry-day': () => editEntry(null, S.day),
+  async 'del-entry'(id, el) {
+    if (!await confirmSheet('Eliminare questa attività?', 'L\'attività verrà rimossa dal diario su tutti i dispositivi.')) return;
+    await fadeOut(el.closest('.card'));
+    saveEntries(loadEntries().map(x => x.id === id ? { ...x, deleted: true, updated: Date.now() } : x));
+    localStorage.diaryDirty = '1';
+    changed();
+  },
+  day(date, el) {
+    S.day = date;
+    document.querySelectorAll('.day.sel').forEach(d => d.classList.remove('sel'));
+    el.classList.add('sel');
+    const box = $('day-detail');
+    box.innerHTML = dayDetail();
+    box.classList.remove('detail'); void box.offsetWidth; box.classList.add('detail');
+    afterRender();
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  },
+  month(delta) {
+    delta = +delta;
+    const [y, m] = S.month.split('-').map(Number), d = new Date(y, m - 1 + delta, 1);
+    const target = delta ? iso(d).slice(0, 7) : today().slice(0, 7);
+    if (!delta) S.day = today();
+    S.slide = target > S.month ? 'from-right' : target < S.month ? 'from-left' : '';
+    S.month = target;
+    render(false);
+  },
+  'open-client': id => { S.path = [id]; S.q = ''; render(); },
+  'open-machine': id => { S.path = [byId(id).parents[0], id]; S.q = ''; render(); },
+  crumb: n => { S.path = S.path.slice(0, +n); render(); },
+  upload: () => $('pick').click(),
+  async 'new-folder'() {
+    const isClient = !S.path.length;
+    const v = await sheet(isClient ? 'Nuovo cliente' : 'Nuova macchina', `<label>Nome<input name="name" required autofocus placeholder="${isClient ? 'es. Rossi S.p.A.' : 'es. Cella robot ABB IRB 6700'}"></label>`, 'Crea');
+    if (!v) return;
+    createFolder(v.name.trim(), S.path[0] || root());
+    toast(`${isClient ? 'Cliente' : 'Macchina'} creato ✓`, 'ok');
+    changed();
+  },
+  async rename(id) {
+    const v = await sheet('Rinomina', `<label>Nome<input name="name" required value="${esc(byId(id).name)}"></label>`);
+    if (!v) return;
+    renameItem(id, v.name.trim());
+    changed();
+  },
+  async 'del-folder'(id) {
+    if (!await confirmSheet(`Eliminare «${esc(byId(id).name)}»?`, 'La cartella, le macchine e i documenti al suo interno finiranno nel Cestino di Google Drive (recuperabili per 30 giorni).')) return;
+    await trashItem(id);
+    S.path = S.path.slice(0, S.path.indexOf(id));
+    toast('Eliminato', 'ok');
+    render(); autoSync();
+  },
+  async 'open-doc'(id) { const u = await docUrl(id); if (u) window.open(u, '_blank'); },
+  async 'dl-doc'(id) { const u = await docUrl(id); if (u) Object.assign(document.createElement('a'), { href: u, download: byId(id).name }).click(); },
+  async 'del-doc'(id, el) {
+    if (!await confirmSheet(`Eliminare «${esc(byId(id).name)}»?`, 'Il documento finirà nel Cestino di Google Drive (recuperabile per 30 giorni).')) return;
+    await fadeOut(el.closest('.card'));
+    await trashItem(id);
+    toast('Documento eliminato', 'ok');
+    changed();
+  },
+};
+
+async function uploadFiles(files) {
+  if (!files.length) return;
+  await addFiles(files, S.tab === 'clients' && S.path.length ? S.path.at(-1) : root());
+  toast(`${files.length} documenti aggiunti`, 'ok');
+  changed();
+}
+
+$('main').onclick = e => { const b = e.target.closest('[data-act]'); if (b) ACTIONS[b.dataset.act](b.dataset.id, b); };
+$('main').onchange = e => { if (e.target.matches('[data-filter]')) { S.filter = e.target.value; render(false); } };
+$('main').oninput = e => { if (e.target.matches('[data-search]')) { S.q = e.target.value; $('results').innerHTML = VIEWS.clientsRoot(); afterRender(); } };
+const TABS = { home: ['home', 'Home'], diary: ['book', 'Diario'], calendar: ['calendar', 'Calendario'], clients: ['client', 'Clienti'] };
+document.querySelectorAll('.tabbar button').forEach(b => {
+  b.innerHTML = ic(TABS[b.dataset.tab][0]) + TABS[b.dataset.tab][1];
+  b.onclick = () => { if (S.tab === b.dataset.tab && S.tab === 'clients') S.path = []; S.tab = b.dataset.tab; render(); scrollTo({ top: 0, behavior: 'smooth' }); };
+});
+$('fab').onclick = () => S.tab === 'clients' ? ACTIONS.upload() : editEntry(null, S.tab === 'calendar' ? S.day : today());
+$('sync').innerHTML = ic('sync');
+$('sync').onclick = () => tokenValid() ? sync(true) : login();
+$('pick').onchange = e => { const f = [...e.target.files]; e.target.value = ''; uploadFiles(f); };
+
+// Trascina e rilascia file dal PC
+let dragDepth = 0;
+addEventListener('dragenter', e => { if (e.dataTransfer.types.includes('Files')) { dragDepth++; document.body.classList.add('drag'); } });
+addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('drag'); } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; document.body.classList.remove('drag'); uploadFiles([...e.dataTransfer.files]); });
+
+addEventListener('online', () => { toast('Di nuovo online: sincronizzo…', 'ok'); autoSync(); });
+addEventListener('offline', () => { toast('Sei offline: continua pure, le modifiche partono al ritorno della connessione'); updateStatus(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
+setInterval(autoSync, 5 * 60 * 1000);
+
+(async () => {
+  // Chiede al browser di non cancellare mai i dati dell'app per liberare spazio.
+  navigator.storage?.persist?.();
+  (await (await caches.open('files')).keys()).forEach(r => cached.add(r.url.split('/').pop()));
+  render();
+  autoSync();
+})();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
