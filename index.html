@@ -234,6 +234,24 @@
   .strip em { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 3 83 / .55); color: #fff; font-style: normal; font-weight: 700; }
 
 
+  .chat { display: grid; gap: 10px; padding: 4px 0 8px; }
+  .msg { max-width: 88%; padding: 10px 14px; border-radius: 16px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; animation: fadeUp .3s var(--ease) both; }
+  .msg.me { justify-self: end; background: var(--navy); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.ai { justify-self: start; background: var(--card); box-shadow: var(--shadow); border-bottom-left-radius: 4px; }
+  .msg.err { justify-self: start; background: #fdecec; color: var(--danger); }
+  .typing { display: flex; gap: 5px; } .typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--sky); animation: blink 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .tips { flex-wrap: wrap; overflow: visible; }
+  .ask { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: flex-end; gap: 4px; margin-top: 12px;
+    padding: 6px 6px 6px 14px; border-radius: 22px; background: var(--card); box-shadow: 0 6px 24px rgb(0 37 117 / .18); border: 2px solid transparent; }
+  .ask:focus-within { border-color: var(--sky); }
+  .ask textarea { flex: 1; min-width: 0; border: 0; outline: 0; resize: none; padding: 9px 0; background: none; max-height: 160px; }
+  .ask .send { background: var(--navy); color: #fff; border-radius: 50%; }
+  .rec { color: #fff !important; background: var(--danger) !important; animation: ring 1.4s infinite; }
+  .btn.busy { opacity: .6; pointer-events: none; } .btn.busy svg { animation: spin 1s linear infinite; }
+  .ai-note { font-size: .75rem; text-align: center; margin-top: 10px; }
+  @media (min-width: 900px) { .ask { bottom: 16px; } }
   .notes { padding: 6px 12px; }
   .note { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .note .grow { cursor: pointer; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.35; }
@@ -418,7 +436,8 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v3.2</span>
+  <span class="ver" title="Versione dell'app">v3.3</span>
+  <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
 <nav class="tabbar">
@@ -457,6 +476,9 @@ const ICONS = {
   client: 'M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z',
   machine: 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
   add: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+  spark: 'M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z',
+  send: 'M2.01 21 23 12 2.01 3 2 10l15 2-15 2z',
+  mic: 'M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z',
   check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
   sync: 'M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z',
   file: 'M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z',
@@ -510,7 +532,7 @@ const docDay = d => d.day || iso(new Date(d.modifiedTime)); // giorno a cui appa
 
 // ---------- Stato ----------
 const TAB_ORDER = ['home', 'diary', 'calendar', 'clients', 'manuals'];
-const S = { mcat: '', mq: '', tab: 'home', path: [], log: null, logDay: null, logMachine: '', filter: '', q: '', month: today().slice(0, 7), day: today() };
+const S = { chat: [], mcat: '', mq: '', tab: 'home', path: [], log: null, logDay: null, logMachine: '', filter: '', q: '', month: today().slice(0, 7), day: today() };
 let busy = false, again = false, progress = '', lastError = '';
 const cached = new Set();   // id dei documenti salvati sul dispositivo
 const thumbs = new Map();   // anteprime immagini già caricate
@@ -663,6 +685,20 @@ const VIEWS = {
       <h2>Documenti recenti${docs.length > 5 ? more('clients', 'Vedi tutti') : ''}</h2>
       ${docs.length ? `<div class="list stagger">${docs.slice(0, 5).map((d, i) => docRow(d, i, true)).join('')}</div>` : empty('file', 'Nessun documento ancora.')}
 `;
+  },
+
+  // Assistente IA: risponde sui dati del diario (il modello e la chiave stanno nello script Google).
+  assistant() {
+    const ready = configured() && localStorage.ai;
+    const tips = ['Quali note sono ancora da fare?', 'Quante ore ho lavorato questo mese, per cliente?', 'Riassumi le attività dell\'ultima settimana', 'Su quali macchine ci sono PLC Siemens?', 'Differenza tra PROFINET e PROFIBUS?', 'Scrivimi una mail al cliente per fissare un intervento'];
+    return `<div class="page-head"><div class="grow"><h1>Assistente</h1><span class="muted">${esc(localStorage.aiModel || 'Kimi K3.1 Pro')} · chiedi qualsiasi cosa, conosce anche il tuo diario</span></div>
+        ${S.chat.length ? `<button class="mini" data-act="chat-clear" title="Nuova conversazione">${ic('trash')}</button>` : ''}</div>
+      ${ready ? '' : `<div class="card"><b>Assistente non ancora attivo</b><p class="muted">${configured() ? 'Serve la chiave del servizio IA nello script Google: segui il README, sezione «Assistente IA». Poi tocca ⚙ → Sincronizza ora.' : 'Prima collega Google Drive dalle Impostazioni ⚙.'}</p></div>`}
+      <div id="chat" class="chat">${chatHtml()}</div>
+      ${S.chat.length ? '' : `<div class="chips tips">${tips.map(t => `<button class="chip" data-act="ask" data-id="${esc(t)}">${esc(t)}</button>`).join('')}</div>`}
+      <form class="ask" id="ask"><textarea name="q" rows="1" placeholder="Chiedi qualsiasi cosa…" enterkeyhint="send"></textarea>
+        ${SR ? `<button type="button" class="mini" data-mic title="Detta">${ic('mic')}</button>` : ''}<button class="mini send" title="Invia">${ic('send')}</button></form>
+      <p class="muted ai-note">Le risposte possono contenere errori: per i dati tecnici critici verifica sempre sul manuale. IP e password dei componenti non vengono inviati.</p>`;
   },
 
   // Impostazioni: collegamento a Google Drive, altri dispositivi, informazioni sull'app.
@@ -871,7 +907,7 @@ function render(anim = true) {
     if (b.dataset.tab === S.tab) document.querySelector('.indicator').style.setProperty('--i', i);
   });
   document.querySelector('.indicator').style.opacity = TAB_ORDER.includes(S.tab) ? 1 : 0;
-  $('fab').style.display = S.tab === 'settings' ? 'none' : '';
+  $('fab').style.display = S.tab === 'settings' || S.tab === 'assistant' ? 'none' : '';
   const fabIcon = S.tab === 'manuals' || S.tab === 'clients' && (!S.log || S.logDay) ? 'upload' : 'add';
   if ($('fab').dataset.icon !== fabIcon) {
     $('fab').innerHTML = ic(fabIcon); $('fab').dataset.icon = fabIcon; $('fab').title = fabIcon === 'add' ? 'Nuova attività' : 'Carica documenti';
@@ -1005,8 +1041,8 @@ async function link(url, key) {
   const prev = { scriptUrl: localStorage.scriptUrl, scriptKey: localStorage.scriptKey };
   localStorage.scriptUrl = url.trim(); localStorage.scriptKey = key.trim();
   try {
-    const { user } = await call('hello');
-    localStorage.who = user;
+    const { user, ai } = await call('hello');
+    localStorage.who = user; localStorage.ai = ai ? '1' : '';
     toast('Google Drive collegato ✓', 'ok');
     sync(true);
   } catch (e) {
@@ -1036,8 +1072,8 @@ function replaceId(a, b) {
 // Invia a Drive tutto ciò che è stato fatto sul dispositivo. Restituisce quante modifiche ha inviato.
 async function pushPending() {
   let n = 0;
-  const { root: rid, user } = await call('hello');
-  localStorage.who = user;
+  const { root: rid, user, ai } = await call('hello');
+  localStorage.who = user; localStorage.ai = ai ? '1' : '';
   if (root() !== rid) replaceId(root(), rid);
   // Prima le cartelle padre, poi i figli: si prende sempre un elemento il cui padre è già su Drive.
   let next;
@@ -1188,12 +1224,24 @@ async function editEntry(id, date, from) {
       <label>Macchina<select name="machine"></select></label></div>
     <label>Luogo<input name="place" list="places" value="${esc(e.place)}" placeholder="es. Stabilimento cliente, Napoli"></label>
     <datalist id="places">${places.map(pl => `<option value="${esc(pl)}">`).join('')}</datalist>
-    <label>Descrizione<textarea name="text" required placeholder="Cosa hai fatto?">${esc(e.text)}</textarea></label>`);
+    <label>Descrizione<textarea name="text" required placeholder="Cosa hai fatto? Puoi anche dettare: «oggi 6 ore da Bianchi sulla cella 1, aggiornato il PLC…»">${esc(e.text)}</textarea></label>
+    <div class="row">${SR ? `<button type="button" class="btn ghost" data-mic>${ic('mic')}Detta</button>` : ''}
+      ${configured() && localStorage.ai ? `<button type="button" class="btn ghost" data-fill>${ic('spark')}Compila con l'assistente</button>` : ''}</div>`);
   const f = $('sheet').querySelector('form');
   const fill = sel => f.machine.innerHTML = '<option value="">—</option>' + machineTree(f.client.value).map(m => `<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${esc(mLabel(m))}</option>`).join('');
   fill(e.machine);
   f.client.onchange = () => fill();
+  const mic = f.querySelector('[data-mic]'), fillBtn = f.querySelector('[data-fill]');
+  if (mic) mic.onclick = () => dictate(mic, f.text);
+  if (fillBtn) fillBtn.onclick = async () => {
+    if (!f.text.value.trim()) return toast('Scrivi o detta prima cosa hai fatto', 'err');
+    mic?.rec?.stop();
+    fillBtn.disabled = true; fillBtn.classList.add('busy');
+    try { await aiFill(f, fill); toast('Controlla i campi e salva', 'ok'); } catch (err) { toast(err.message, 'err'); }
+    fillBtn.disabled = false; fillBtn.classList.remove('busy');
+  };
   const v = await p;
+  mic?.rec?.stop();
   if (!v) return;
   const entry = { ...e, id: e.id || crypto.randomUUID(), date: v.date, hours: parseFloat(v.hours) || 0, client: v.client, machine: v.machine,
     place: v.place.trim(), text: v.text.trim(), updated: Date.now() };
@@ -1277,6 +1325,96 @@ async function moveManual(id) {
   changed();
 }
 
+// ---------- Assistente IA ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+// Dettatura con il riconoscimento vocale del browser: il testo si aggiunge al campo.
+function dictate(btn, field) {
+  if (btn.rec) return btn.rec.stop();
+  const rec = btn.rec = new SR(), start = field.value ? field.value.trimEnd() + ' ' : '';
+  rec.lang = 'it-IT'; rec.interimResults = true; rec.continuous = true;
+  rec.onresult = e => { field.value = start + [...e.results].map(r => r[0].transcript).join(' ').trim(); field.dispatchEvent(new Event('input')); };
+  rec.onerror = e => { if (e.error !== 'aborted' && e.error !== 'no-speech') toast('Dettatura: ' + (e.error === 'not-allowed' ? 'consenti l\'uso del microfono' : e.error), 'err'); };
+  rec.onend = () => { btn.rec = null; btn.classList.remove('rec'); };
+  btn.classList.add('rec');
+  rec.start();
+}
+
+// Cosa sa l'assistente: clienti, macchine, componenti (senza IP e password), note, attività e nomi dei documenti.
+function aiContext() {
+  const name = id => byId(id)?.name || '';
+  const where = id => byId(id) ? name(chain(id)[0]) + (chain(id).length > 1 ? ' › ' + mLabel(byId(id)) : '') : '';
+  const L = [`Sei l'assistente di Digama Diary, il diario di lavoro di ${localStorage.who || 'un tecnico'}, programmatore PLC che integra celle di pallettizzazione con robot KUKA e ABB.
+Oggi è ${longDate(today())} (${today()}). Rispondi in italiano, in modo chiaro e pratico, con elenchi quando servono.
+Puoi rispondere a domande su qualsiasi argomento, non solo sul lavoro: usa le tue conoscenze.
+Quando la domanda riguarda il suo lavoro (clienti, macchine, componenti, note, attività, ore, documenti) usa i dati qui sotto e, se un dato non c'è, dillo senza inventare.
+Per i dati tecnici critici (parametri, sicurezza, codici di allarme) ricorda di verificare sul manuale.`];
+  L.push('', '## Clienti e macchine');
+  for (const c of clientsList()) L.push(`- ${c.name}: ${machineTree(c.id).map(mLabel).join('; ') || 'nessuna macchina'}`);
+  const all = loadEntries().filter(e => !e.deleted && (!e.machine || byId(e.machine)));
+  L.push('', '## Componenti delle macchine (IP e password esclusi)');
+  for (const c of all.filter(e => e.kind === 'comp')) L.push(`- ${where(c.machine)}: ${COMP_TYPES[c.type] || c.type} «${c.name}»${c.model ? ', ' + c.model : ''}${c.fw ? ', firmware/software ' + c.fw : ''}`);
+  L.push('', '## Note delle macchine ([x] = fatta)');
+  for (const n of all.filter(e => e.kind === 'note')) L.push(`- [${n.done ? 'x' : ' '}] ${where(n.machine)}: ${n.text}`);
+  L.push('', '## Attività (dalla più recente)');
+  let size = L.join('\n').length;
+  for (const e of activeEntries()) {
+    const line = `- ${e.date} · ${name(e.client) || 'nessun cliente'}${e.machine && byId(e.machine) ? ' › ' + mLabel(byId(e.machine)) : ''} · ${fmtH(e.hours || 0)} h${e.place ? ' · ' + e.place : ''}: ${e.text}`;
+    if ((size += line.length) > 150000) { L.push('- … attività più vecchie omesse'); break; } // ponytail: taglio semplice, basta per anni di diario
+    L.push(line);
+  }
+  L.push('', '## Documenti e manuali');
+  for (const d of items().filter(isDoc).slice(0, 400)) L.push(`- ${d.name} (${pathLabel(d)})`);
+  return L.join('\n');
+}
+
+// Testo semplice con **grassetto** ed elenchi: il resto resta testo, niente HTML dal modello.
+const mdLite = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#{1,4} (.+)$/gm, '<b>$1</b>').replace(/^[-*] /gm, '• ');
+const chatHtml = () => S.chat.map(m => m.pending ? '<div class="msg ai typing"><i></i><i></i><i></i></div>'
+  : `<div class="msg ${m.role === 'user' ? 'me' : m.role === 'error' ? 'err' : 'ai'}">${m.role === 'user' ? esc(m.content) : mdLite(m.content)}</div>`).join('');
+function drawChat() {
+  const c = $('chat'); if (!c) return;
+  c.innerHTML = chatHtml();
+  document.querySelector('.tips')?.remove();
+  scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+}
+
+async function ai(messages) {
+  if (!configured()) throw new Error('Collega prima Google Drive dalle Impostazioni');
+  if (!navigator.onLine) throw new Error('Serve internet per l\'assistente');
+  const r = await call('ai', { messages });
+  localStorage.aiModel = r.model.split('/').pop();
+  return r.text;
+}
+
+async function ask(q) {
+  q = q.trim();
+  if (!q || S.chat.some(m => m.pending)) return;
+  S.chat.push({ role: 'user', content: q }, { role: 'assistant', pending: true });
+  drawChat();
+  const history = S.chat.filter(m => !m.pending && m.role !== 'error').slice(-12);
+  let reply;
+  try { reply = { role: 'assistant', content: await ai([{ role: 'system', content: aiContext() }, ...history]) }; }
+  catch (e) { reply = { role: 'error', content: e.message }; }
+  S.chat.splice(S.chat.findIndex(m => m.pending), 1, reply);
+  drawChat();
+}
+
+// Dal testo dettato l'assistente ricava data, ore, cliente, macchina, luogo e descrizione.
+async function aiFill(f, fill) {
+  const machines = clientsList().map(c => `- cliente id ${c.id}: ${c.name}\n${machineTree(c.id).map(m => `  - macchina id ${m.id}: ${mLabel(m)}`).join('\n')}`).join('\n');
+  const text = await ai([{ role: 'system', content: `Ricavi i dati di un'attività di lavoro dal testo dettato da un programmatore PLC. Oggi è ${today()} (${longDate(today())}).
+Rispondi SOLO con un oggetto JSON: {"date":"AAAA-MM-GG","hours":numero o null,"client":"id o vuoto","machine":"id o vuoto","place":"luogo o vuoto","text":"descrizione"}.
+La descrizione: italiano chiaro e professionale, stessi fatti del testo, niente di inventato. Usa solo questi id:\n${machines}` },
+    { role: 'user', content: f.text.value }]);
+  const j = JSON.parse(text.match(/\{[\s\S]*\}/)?.[0] || 'null');
+  if (!j) throw new Error('L\'assistente non ha capito il testo');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(j.date)) f.date.value = j.date;
+  if (j.hours) f.hours.value = j.hours;
+  if (byId(j.client)) { f.client.value = j.client; fill(byId(j.machine) ? j.machine : ''); }
+  if (j.place) f.place.value = j.place;
+  if (j.text) f.text.value = j.text;
+}
+
 // ---------- Note della macchina, da spuntare quando sono fatte ----------
 // Salvate nel diario come voci { kind: 'note', machine, text, done }: si sincronizzano come le attività.
 const notesOf = id => loadEntries().filter(e => e.kind === 'note' && e.machine === id && !e.deleted)
@@ -1344,6 +1482,8 @@ async function editComp(machine, id, copy) {
 const ACTIONS = {
   connect: () => connect(),
   'new-comp': id => editComp(id),
+  ask: q => ask(q),
+  'chat-clear': () => { S.chat = []; render(false); },
   'note-done': id => { const n = loadEntries().find(e => e.id === id); saveNote({ ...n, done: !n.done }); },
   async 'edit-note'(id) {
     const n = loadEntries().find(e => e.id === id);
@@ -1488,6 +1628,7 @@ async function uploadFiles(files) {
 
 $('main').onclick = e => { const b = e.target.closest('[data-act]'); if (b) ACTIONS[b.dataset.act](b.dataset.id, b); };
 $('main').onsubmit = e => {
+  if (e.target.id === 'ask') { e.preventDefault(); const t = e.target.q; ask(t.value); t.value = ''; t.style.height = ''; return; }
   if (!e.target.matches('.note-add')) return;
   e.preventDefault();
   const text = e.target.text.value.trim();
@@ -1496,7 +1637,10 @@ $('main').onsubmit = e => {
   document.querySelector('.note-add input')?.focus();
 };
 $('main').onchange = e => { if (e.target.matches('[data-filter]')) { S.filter = e.target.value; render(false); } };
+$('main').onkeydown = e => { if (e.target.name === 'q' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.target.form.requestSubmit(); } };
+$('main').addEventListener('click', e => { const b = e.target.closest('#ask [data-mic]'); if (b) dictate(b, $('ask').q); });
 $('main').oninput = e => {
+  if (e.target.name === 'q') { e.target.style.height = ''; e.target.style.height = Math.min(e.target.scrollHeight, 160) + 'px'; }
   if (e.target.matches('[data-search]')) { S.q = e.target.value; $('results').innerHTML = VIEWS.clientsRoot(); afterRender(); }
   if (e.target.matches('[data-msearch]')) { S.mq = e.target.value; $('mresults').innerHTML = VIEWS.manualsList(); afterRender(); }
 };
@@ -1589,6 +1733,11 @@ addEventListener('keydown', e => {
 });
 $('home-link').onclick = e => { e.preventDefault(); if (!$('viewer').hidden) closeViewer(); document.querySelector('.tabbar [data-tab=home]').click(); };
 $('settings').innerHTML = ic('gear');
+$('ai-btn').innerHTML = ic('spark');
+$('ai-btn').onclick = () => {
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  S.log = S.logDay = null; S.tab = 'assistant'; render('fwd'); scrollTo(0, document.body.scrollHeight);
+};
 $('settings').onclick = () => {
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   S.log = S.logDay = null; S.tab = 'settings'; render('fwd'); scrollTo(0, 0);

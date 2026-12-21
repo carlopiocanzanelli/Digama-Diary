@@ -28,6 +28,11 @@ const response = (code, body = '', headers = {}) => ({
 const UrlFetchApp = {
   fetch(url, o) {
     assert.match(o.headers.Authorization, /^Bearer /);
+    if (url.includes('/chat/completions')) { // finto servizio IA
+      lastAi = { url, auth: o.headers.Authorization, body: JSON.parse(o.payload) };
+      if (o.headers.Authorization === 'Bearer sbagliata') return response(401, JSON.stringify({ error: { message: 'Invalid API key' } }));
+      return response(200, JSON.stringify({ choices: [{ message: { content: '<think>ragiono</think>Risposta: ' + lastAi.body.messages.at(-1).content } }] }));
+    }
     if (o.method === 'post') {
       const meta = JSON.parse(o.payload), id = 'S' + ++n;
       sessions.set(id, { meta, mime: o.headers['X-Upload-Content-Type'], total: +o.headers['X-Upload-Content-Length'], parts: [] });
@@ -125,4 +130,23 @@ assert.match(post('download', { id: outside.id }).error, /non trovato/);
 assert.match(post('trash', { id: outside.id, folder: false }).error, /non trovato/);
 assert.match(post('createFolder', { name: 'x', parent: myDrive.id }).error, /non trovato/);
 assert.match(post('uploadStart', { name: 'x', parent: myDrive.id, mimeType: 'text/plain', size: 1 }).error, /non trovato/);
+// assistente IA: chiave solo nello script, errori chiari, servizio e modello cambiabili
+let lastAi;
+assert.equal(ok('hello').ai, false);
+assert.match(post('ai', { messages: [{ role: 'user', content: 'ciao' }] }).error, /non configurato/);
+props.set('AI_KEY', 'nvapi-segreta');
+assert.equal(ok('hello').ai, true);
+const ans = ok('ai', { messages: [{ role: 'system', content: 'sei utile' }, { role: 'user', content: 'ciao' }, { role: 'tool', content: 'x' }] });
+assert.equal(ans.text, 'Risposta: ciao');
+assert.equal(lastAi.url, 'https://integrate.api.nvidia.com/v1/chat/completions');
+assert.equal(lastAi.body.model, 'moonshotai/kimi-k3.1-pro');
+assert.equal(lastAi.body.messages.length, 2);
+assert.equal(lastAi.auth, 'Bearer nvapi-segreta');
+props.set('AI_URL', 'https://openrouter.ai/api/v1/chat/completions'); props.set('AI_MODEL', 'altro/modello');
+ok('ai', { messages: [{ role: 'user', content: 'x' }] });
+assert.equal(lastAi.url, 'https://openrouter.ai/api/v1/chat/completions'); assert.equal(lastAi.body.model, 'altro/modello');
+props.set('AI_KEY', 'sbagliata');
+assert.match(post('ai', { messages: [{ role: 'user', content: 'x' }] }).error, /Assistente \(401\): Invalid API key/);
+assert.match(post('ai', { messages: [] }).error, /non valida/);
+assert.match(post('ai', { messages: [{ role: 'user', content: 'x' }] }, 'chiave-errata').error, /Chiave segreta/);
 console.log('Tutti i controlli dello script Google sono passati.');

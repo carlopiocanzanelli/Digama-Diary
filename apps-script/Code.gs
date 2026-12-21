@@ -34,8 +34,35 @@ function doPost(e) {
   return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
 }
 
+// Assistente IA: qualsiasi servizio con API in stile OpenAI (/chat/completions).
+// Le impostazioni stanno nelle Proprietà dello script, mai nell'app: AI_KEY (obbligatoria), AI_URL e AI_MODEL (facoltative).
+// Per cambiare servizio o modello basta cambiare AI_URL e AI_MODEL, senza toccare il codice.
+const AI_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
+const AI_MODEL = 'moonshotai/kimi-k3.1-pro';
+
 const ACTIONS = {
-  hello: () => ({ root: rootFolder().getId(), user: userName() }),
+  hello: () => ({ root: rootFolder().getId(), user: userName(), ai: !!props.getProperty('AI_KEY') }),
+  ai: r => {
+    const key = props.getProperty('AI_KEY');
+    if (!key) throw new Error('Assistente non configurato: manca AI_KEY nelle Proprietà dello script');
+    const messages = (r.messages || []).filter(m => ['system', 'user', 'assistant'].includes(m.role) && typeof m.content === 'string');
+    if (!messages.length || JSON.stringify(messages).length > 400000) throw new Error('Richiesta all\'assistente non valida o troppo lunga');
+    const model = props.getProperty('AI_MODEL') || AI_MODEL;
+    const res = UrlFetchApp.fetch(props.getProperty('AI_URL') || AI_URL, {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + key },
+      payload: JSON.stringify({ model, messages, max_tokens: 4000, temperature: 0.3 }),
+    });
+    let body = {};
+    try { body = JSON.parse(res.getContentText()); } catch (e) { /* risposta non JSON */ }
+    if (res.getResponseCode() >= 300) {
+      const err = body.error, msg = (err && (err.message || err)) || body.detail || body.title || '';
+      throw new Error('Assistente (' + res.getResponseCode() + '): ' + (String(msg).slice(0, 300) || 'servizio non raggiungibile'));
+    }
+    const text = body.choices && body.choices[0] && body.choices[0].message && body.choices[0].message.content;
+    if (!text) throw new Error('L\'assistente non ha dato risposta');
+    return { text: String(text).replace(/<think>[\s\S]*?<\/think>/g, '').trim(), model };
+  },
   list: () => { const out = []; walk(rootFolder(), out, true); return out; },
   createFolder: r => { const p = getItem(r.parent, true); return meta(p.createFolder(r.name), p.getId(), true); },
   // Caricamento a pezzi (upload "resumable" di Drive): uploadStart apre la sessione, uploadChunk invia ogni pezzo.

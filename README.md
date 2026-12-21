@@ -60,6 +60,24 @@ in **Impostazioni progetto → Proprietà script**, esegui di nuovo **setup** e 
 l'autorizzazione (per esempio "connettersi a un servizio esterno", che serve per i file a pezzi), concedila: lo script
 parla solo con Google Drive.
 
+## Assistente IA (✨ in alto)
+
+Risponde a domande su qualsiasi argomento e conosce il tuo diario: clienti, macchine, componenti, note, attività e nomi dei documenti. Nel modulo attività c'è anche **Detta** (riconoscimento vocale del browser) e **Compila con l'assistente**, che ricava data, ore, cliente, macchina e luogo dal testo dettato.
+
+- Modello predefinito: **Kimi K3.1 Pro** (open source, ai primi posti delle classifiche dei modelli aperti a dicembre 2026), tramite il catalogo API di NVIDIA.
+- La chiave del servizio sta **solo nello script Google** (Proprietà dello script), mai nell'app né su GitHub.
+- All'assistente **non** vengono inviati gli indirizzi IP né le note dei componenti (dove possono esserci password).
+- Le domande e i dati del diario passano dal servizio scelto: leggi i suoi termini d'uso.
+
+Attivazione:
+1. Crea un account su [build.nvidia.com](https://build.nvidia.com), apri il modello Kimi K3.1 Pro e genera una chiave API (inizia con `nvapi-`).
+2. Nello script Google incolla il nuovo `apps-script/Code.gs` e salva.
+3. ⚙ **Impostazioni progetto** → **Proprietà dello script** → **Aggiungi proprietà**: nome `AI_KEY`, valore la chiave.
+4. **Esegui il deployment** → **Gestisci deployment** → matita → **Nuova versione** → **Esegui il deployment** (indirizzo e chiave dell'app restano uguali).
+5. Nell'app: ⚙ → **Sincronizza ora**.
+
+Per cambiare servizio o modello (per esempio se finisce la prova gratuita) basta aggiungere nelle Proprietà dello script `AI_URL` (indirizzo `/chat/completions` di un servizio in stile OpenAI) e `AI_MODEL`, con la relativa `AI_KEY`. Il codice non cambia.
+
 ## Video
 
 I video di robot in `media/` sono gratuiti per uso commerciale, senza obbligo di citazione:
