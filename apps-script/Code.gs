@@ -75,6 +75,8 @@ const ACTIONS = {
   },
   rename: r => { getItem(r.id, r.folder).setName(r.name); return true; },
   trash: r => { getItem(r.id, r.folder).setTrashed(true); return true; },
+  // Sposta un file in un'altra cartella (sempre dentro Digama Diary).
+  move: r => { getItem(r.id, false).moveTo(getItem(r.to, true)); return true; },
   // Unisce il diario ricevuto con quello su Drive (vince la modifica più recente di ogni voce) e lo salva.
   diary: r => {
     const lock = LockService.getScriptLock();

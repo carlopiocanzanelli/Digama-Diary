@@ -16,7 +16,7 @@ function node(name, parent, folder, extra = {}) {
     createFolder: nm => node(nm, x.id, true),
     createFile: (nm, text, mime) => node(nm, x.id, false, { bytes: Buffer.from(text), mime }),
     getBlob: () => ({ getDataAsString: () => x.bytes.toString() }),
-    setContent: t => (x.bytes = Buffer.from(t)), getOwner: () => ({ getName: () => 'Carlo Test' }),
+    setContent: t => (x.bytes = Buffer.from(t)), moveTo: f => (x.parent = f.id), getOwner: () => ({ getName: () => 'Carlo Test' }),
   });
   store.set(x.id, x);
   return x;
@@ -102,13 +102,21 @@ assert.equal(pdf.day, '');
 assert.equal(download(upload(Buffer.alloc(0), 'vuoto.txt', m.id, '').id).length, 0);
 assert.match(post('uploadChunk', { session: 'https://example.com/x', start: 0, total: 1, data: 'AA==' }).error, /non valida/);
 
+// spostare un file in un'altra cartella, mai fuori da Digama Diary
+const man = ok('createFolder', { name: 'Manuali', parent: root }), abb = ok('createFolder', { name: 'ABB', parent: man.id });
+const manual = upload(Buffer.from('%PDF manuale'), 'IRC5.pdf', man.id, '');
+ok('move', { id: manual.id, to: abb.id });
+assert.equal(store.get(manual.id).parent, abb.id);
+assert.match(post('move', { id: manual.id, to: myDrive.id }).error, /non trovato/);
+store.get(manual.id).trashed = true;
+
 // diario: unione, vince la modifica più recente
 ok('diary', { entries: [{ id: 'e1', text: 'vecchio', updated: 1 }] });
 const merged = ok('diary', { entries: [{ id: 'e1', text: 'nuovo', updated: 2 }, { id: 'e2', text: 'altro', updated: 1 }] });
 assert.deepEqual(merged.map(e => e.text), ['nuovo', 'altro']);
 // elenco: niente diario.json, niente cestino
 ok('rename', { id: c.id, folder: true, name: 'Bianchi Srl' });
-assert.deepEqual(ok('list').map(x => x.name).sort(), ['Bianchi Srl', 'Cella', 'a.pdf', 'collaudo.mp4', 'vuoto.txt']);
+assert.deepEqual(ok('list').map(x => x.name).sort(), ['ABB', 'Bianchi Srl', 'Cella', 'Manuali', 'a.pdf', 'collaudo.mp4', 'vuoto.txt']);
 ok('trash', { id: pdf.id, folder: false });
 assert.ok(!ok('list').some(x => x.name === 'a.pdf'));
 // sicurezza: nulla fuori dalla cartella Digama Diary

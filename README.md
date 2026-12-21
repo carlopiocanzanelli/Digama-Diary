@@ -15,6 +15,10 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
   I file caricati dalla pagina di un giorno restano assegnati a quel giorno. Nel log di un cliente puoi filtrare per macchina.
 - **File grandi**: i file viaggiano a pezzi da 8 MB, quindi passano anche i video. Foto e PDF vengono salvati sul dispositivo
   per l'uso offline; i video si scaricano solo quando li apri, poi restano sul dispositivo.
+- **Scheda macchina**: robot, matricola, controllore, software, IP, referente e note, sincronizzata su tutti i dispositivi.
+- **Manuali**: sezione con categorie (sottocartelle di `Manuali` su Drive), ricerca e uso offline. Dal menu ⋯ di un manuale
+  puoi spostarlo in un'altra categoria o collegarlo a una o più macchine; dalla pagina di una macchina, «Collega» sceglie
+  i manuali. I collegamenti viaggiano con il diario.
 - **Ricerca** tra documenti, clienti e macchine. **Dal PC** puoi trascinare i file nella finestra per caricarli.
 - **Offline** puoi fare tutto: le modifiche restano sul dispositivo e il numero arancione sul pulsante ↻ indica quante aspettano di essere inviate.
 - **Sincronizzazione automatica**: parte da sola dopo ogni modifica, al ritorno di internet, quando riapri l'app e ogni 3 minuti. Il pulsante ↻ serve solo se vuoi sincronizzare subito.

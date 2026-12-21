@@ -214,6 +214,12 @@
   .spec dd { margin: 2px 0 0; font-weight: 500; overflow-wrap: anywhere; white-space: pre-wrap; }
   .spec a { color: var(--navy); }
 
+  .check { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--line); font-weight: 400; }
+  .check input { width: 20px; height: 20px; accent-color: var(--navy); flex: none; }
+  .check-group { display: block; margin: 14px 0 2px; color: var(--navy); }
+  .menu { display: grid; gap: 8px; margin: 8px 0; }
+  .menu .btn { justify-content: flex-start; }
+
   /* Pagina del giorno */
   .day-hero { padding: 20px; border-radius: var(--radius); color: #fff; margin-top: 12px;
     background: linear-gradient(135deg, var(--deep), var(--navy) 55%, var(--sky)); box-shadow: var(--shadow); }
@@ -349,7 +355,7 @@
     <svg viewBox="0 0 40 40"><rect x="2" y="12" width="12" height="16" rx="2" fill="#5392AB"/><path d="M16 6h8a14 14 0 0 1 0 28h-8z" fill="#fff"/></svg>
     <div class="grow"><b>DIGAMA DIARY</b><small id="who"></small></div>
   </div>
-  <span class="ver" title="Versione dell'app">v1.6</span>
+  <span class="ver" title="Versione dell'app">v1.7</span>
   <button id="sync" class="icon-btn" title="Sincronizza ora"></button>
 </header>
 <nav class="tabbar">
@@ -400,6 +406,9 @@ const ICONS = {
   place: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
   history: 'M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
   play: 'M8 5v14l11-7z',
+  more: 'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
+  link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
+  move: 'M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 12v-3h-4v-4h4V8l5 5-5 5z',
   manual: 'M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z',
   copy: 'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z',
   info: 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
@@ -479,10 +488,10 @@ function sheet(title, body, okLabel = 'Salva', danger = false) {
   const d = $('sheet');
   d.innerHTML = `<form method="dialog"><h3>${title}</h3>${body}<div class="row end">
     <button class="btn ghost" value="" formnovalidate>Annulla</button>
-    <button class="btn ${danger ? 'danger' : ''}" value="ok">${okLabel}</button></div></form>`;
+    ${okLabel ? `<button class="btn ${danger ? 'danger' : ''}" value="ok">${okLabel}</button>` : ''}</div></form>`;
   d.returnValue = '';
   d.showModal();
-  return new Promise(res => d.onclose = () => res(d.returnValue === 'ok' ? Object.fromEntries(new FormData(d.querySelector('form'))) : null));
+  return new Promise(res => d.onclose = () => res(d.returnValue === 'ok' ? Object.fromEntries(new FormData(d.querySelector('form'))) : d.returnValue || null));
 }
 const confirmSheet = (title, text) => sheet(title, `<p class="muted">${text}</p>`, 'Elimina', true);
 const fadeOut = el => el ? el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(40px) scale(.96)' }], { duration: 280, easing: 'ease-in' }).finished : null;
@@ -521,15 +530,17 @@ function entryCard(e, i) {
     </div></article>`;
 }
 
-function docRow(f, i, showPath = false, canDelete = true) {
+function docRow(f, i, showPath = false, canDelete = true, manual = false) {
+  const links = manual ? linkedMachines(f.id).length : 0;
   const img = f.mimeType.startsWith('image/'), pdf = f.mimeType === 'application/pdf';
   const state = f.pending ? '<span class="dot wait"></span>da inviare · ' : cached.has(f.id) ? '<span class="dot"></span>offline · ' : '';
   return `<div class="card doc" style="--i:${i}">
     <div class="thumb ${pdf ? 'pdf' : ''}">${img && cached.has(f.id) ? `<img data-thumb="${f.id}" alt="">` : ic(img ? 'image' : isVideo(f) ? 'video' : 'file')}</div>
-    <div class="grow"><b>${esc(f.name)}</b><span class="muted">${state}${showPath ? esc(pathLabel(f)) + ' · ' : ''}${new Date(f.modifiedTime).toLocaleDateString('it')}</span></div>
+    <div class="grow"><b>${esc(f.name)}</b><span class="muted">${state}${showPath ? esc(pathLabel(f)) + ' · ' : ''}${new Date(f.modifiedTime).toLocaleDateString('it')}${links ? ` · ${ic('link').replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px"')} ${links} ${links === 1 ? 'macchina' : 'macchine'}` : ''}</span></div>
     <button class="mini" data-act="open-doc" data-id="${f.id}" title="Apri">${ic('open')}</button>
     <button class="mini" data-act="dl-doc" data-id="${f.id}" title="Scarica">${ic('download')}</button>
-    ${canDelete ? `<button class="mini del" data-act="del-doc" data-id="${f.id}" title="Elimina">${ic('trash')}</button>` : ''}
+    ${manual ? `<button class="mini" data-act="manual-menu" data-id="${f.id}" title="Altro">${ic('more')}</button>`
+      : canDelete ? `<button class="mini del" data-act="del-doc" data-id="${f.id}" title="Elimina">${ic('trash')}</button>` : ''}
   </div>`;
 }
 
@@ -636,7 +647,7 @@ const VIEWS = {
     return `${crumbs}${acts}
       <div class="card link log-card" data-act="open-log" data-id="${here.id}"><div class="bubble">${ic('history')}</div>
         <div class="grow"><b>Log attività</b><span class="muted">${related.length ? `${related.length} attività · ${fmtH(sumH(related))} h · ultima il ${new Date(related[0].date + 'T12:00').toLocaleDateString('it')}` : 'Ancora nessuna attività registrata'}</span></div>${ic('chevron')}</div>
-      ${machine ? specCard(machine) : ''}
+      ${machine ? specCard(machine) + machineManuals(machine) : ''}
       ${!machine ? `<h2>Macchine</h2>${machinesOf(client.id).length ? `<div class="grid stagger">${machinesOf(client.id).map((m, i) => folderCard(m, i, 'open-machine')).join('')}</div>` : empty('machine', 'Nessuna macchina. Creane una per organizzare i documenti.')}` : ''}
       <h2>Documenti</h2>${docsList(docsIn(here.id))}`;
   },
@@ -675,7 +686,7 @@ const VIEWS = {
     const list = (m ? descendants(S.mcat || m.id) : []).filter(i => isDoc(i) && i.name.toLowerCase().includes(q))
       .sort((a, b) => a.name.localeCompare(b.name));
     if (!list.length) return empty('manual', q ? 'Nessun manuale trovato.' : 'Nessun manuale. Tocca «Carica manuali» o trascina i PDF qui.');
-    return `<h2>${list.length} ${list.length === 1 ? 'manuale' : 'manuali'}</h2>${docsList(list, !S.mcat)}`;
+    return `<h2>${list.length} ${list.length === 1 ? 'manuale' : 'manuali'}</h2><div class="list stagger">${list.map((d, i) => docRow(d, i, !S.mcat, true, true)).join('')}</div>`;
   },
 
   // Log: pagina a parte con la cronologia, un riquadro per ogni giorno. Toccando un giorno si apre la sua pagina.
@@ -874,8 +885,10 @@ async function link(url, key) {
 // Quando un elemento creato offline arriva su Drive, il suo id provvisorio va sostituito ovunque.
 function replaceId(a, b) {
   saveItems(items().map(i => ({ ...i, id: i.id === a ? b : i.id, parents: i.parents?.map(p => p === a ? b : p) })));
-  saveEntries(loadEntries().map(e => e.client === a || e.machine === a
-    ? { ...e, client: e.client === a ? b : e.client, machine: e.machine === a ? b : e.machine, updated: Date.now() } : e));
+  saveEntries(loadEntries().map(e => e.client === a || e.machine === a || e.manual === a || e.machines?.includes(a)
+    ? { ...e, client: e.client === a ? b : e.client, machine: e.machine === a ? b : e.machine,
+        ...(e.kind === 'mlink' && { manual: e.manual === a ? b : e.manual, machines: e.machines.map(x => x === a ? b : x) }), updated: Date.now() } : e));
+  saveOps(ops().map(o => o.to === a ? { ...o, to: b } : o));
   S.path = S.path.map(p => p === a ? b : p);
   if (S.log === a) S.log = b;
   if (S.logMachine === a) S.logMachine = b;
@@ -910,7 +923,10 @@ async function pushPending() {
     n++;
   }
   for (const o of ops()) {
-    try { await call(o.type, o); } catch (e) { if (!e.message.includes('non trovato')) throw e; } // già eliminato altrove
+    try { await call(o.type, o); } catch (e) {
+      if (e.message.includes('Azione sconosciuta')) throw new Error('Per spostare i manuali aggiorna lo script Google (vedi README): lo spostamento resta in attesa.');
+      if (!e.message.includes('non trovato')) throw e; // già eliminato altrove
+    }
     saveOps(ops().slice(1));
     n++;
   }
@@ -1055,6 +1071,72 @@ function manualsId() {
   return manualsFolder().id;
 }
 
+// ---------- Manuali: sposta e collega alle macchine ----------
+const manualsList = () => { const m = manualsFolder(); return m ? descendants(m.id).filter(isDoc).sort((a, b) => a.name.localeCompare(b.name)) : []; };
+// Collegamenti salvati nel diario come { kind: 'mlink', manual, machines: [...] }: un manuale può servire a più macchine.
+const linkOf = id => loadEntries().find(e => e.kind === 'mlink' && e.manual === id && !e.deleted);
+const linkedMachines = id => (linkOf(id)?.machines || []).filter(byId);
+const manualsOf = machineId => manualsList().filter(d => linkedMachines(d.id).includes(machineId));
+function setLinks(manual, machines) {
+  const old = linkOf(manual);
+  saveEntries([...loadEntries().filter(x => x !== old),
+    { id: old?.id || crypto.randomUUID(), kind: 'mlink', manual, machines, date: '', updated: Date.now() }]);
+  localStorage.diaryDirty = '1';
+}
+
+function machineManuals(m) {
+  const list = manualsOf(m.id);
+  return `<div class="row" style="margin-top:18px"><h2 class="grow" style="margin:0">Manuali collegati</h2>
+      <button class="btn ghost" data-act="link-manuals" data-id="${m.id}">${ic('link')}Collega</button></div>
+    ${list.length ? `<div class="list stagger" style="margin-top:10px">${list.map((d, i) => docRow(d, i, true, false)).join('')}</div>`
+      : `<p class="muted">Nessun manuale collegato a questa macchina.</p>`}`;
+}
+
+const checks = (name, list, sel) => list.map(x => `<label class="check"><input type="checkbox" name="${name}" value="${x.id}" ${sel.includes(x.id) ? 'checked' : ''}>${x.label}</label>`).join('');
+const pickedFrom = form => [...form.querySelectorAll('input[type=checkbox]:checked')].map(x => x.value);
+
+// Dal manuale: scegli a quali macchine collegarlo.
+async function linkManual(id) {
+  const groups = clientsList().map(c => ({ c, ms: machinesOf(c.id) })).filter(g => g.ms.length);
+  const sel = linkedMachines(id);
+  const p = sheet('Collega a macchine', groups.length ? `<p class="muted">${esc(byId(id).name)}</p>
+    ${groups.map(g => `<b class="check-group">${esc(g.c.name)}</b>${checks('m', g.ms.map(m => ({ id: m.id, label: esc(m.name) })), sel)}`).join('')}`
+    : '<p class="muted">Non ci sono ancora macchine: creale nella sezione Clienti.</p>');
+  const form = $('sheet').querySelector('form');
+  if (!await p) return;
+  setLinks(id, pickedFrom(form));
+  toast('Collegamenti salvati', 'ok');
+  changed();
+}
+
+// Dalla macchina: scegli quali manuali collegarle.
+async function linkToMachine(machineId) {
+  const all = manualsList();
+  const p = sheet('Manuali per ' + esc(byId(machineId).name), all.length
+    ? checks('d', all.map(d => ({ id: d.id, label: esc(d.name) + `<small class="muted"> · ${esc(pathLabel(d))}</small>` })), manualsOf(machineId).map(d => d.id))
+    : '<p class="muted">Non ci sono ancora manuali: caricali nella sezione Manuali.</p>');
+  const form = $('sheet').querySelector('form');
+  if (!await p) return;
+  const picked = pickedFrom(form);
+  for (const d of all) {
+    const cur = linkedMachines(d.id), want = picked.includes(d.id);
+    if (want !== cur.includes(machineId)) setLinks(d.id, want ? [...cur, machineId] : cur.filter(x => x !== machineId));
+  }
+  toast('Collegamenti salvati', 'ok');
+  changed();
+}
+
+async function moveManual(id) {
+  const m = manualsFolder(), f = byId(id), targets = [m, ...foldersIn(m.id)];
+  const v = await sheet('Sposta', `<p class="muted">${esc(f.name)}</p>
+    <label>Categoria<select name="to">${targets.map(t => `<option value="${t.id}" ${t.id === f.parents[0] ? 'selected' : ''}>${t === m ? 'Nessuna categoria' : esc(t.name)}</option>`).join('')}</select></label>`, 'Sposta');
+  if (!v || v.to === f.parents[0]) return;
+  saveItems(items().map(i => i.id === id ? { ...i, parents: [v.to] } : i));
+  if (!isLocal(id)) saveOps([...ops().filter(o => !(o.type === 'move' && o.id === id)), { type: 'move', id, to: v.to }]);
+  toast('Spostato in ' + (v.to === m.id ? 'Manuali' : byId(v.to).name), 'ok');
+  changed();
+}
+
 // ---------- Scheda macchina ----------
 // Salvata nel diario come voce { kind: 'spec', machine }: si sincronizza come le attività, senza cambiare lo script.
 // date: '' perché le versioni precedenti dell'app ordinano tutte le voci per data.
@@ -1113,6 +1195,16 @@ const ACTIONS = {
   'dup-entry': id => editEntry(null, null, loadEntries().find(x => x.id === id)),
   'edit-spec': id => editSpec(id),
   mcat: id => { S.mcat = id; render(false); },
+  'link-manuals': id => linkToMachine(id),
+  async 'manual-menu'(id) {
+    const a = await sheet(esc(byId(id).name), `<div class="menu">
+      <button class="btn ghost" value="link">${ic('link')}Collega a macchine</button>
+      <button class="btn ghost" value="move">${ic('move')}Sposta in un'altra categoria</button>
+      <button class="btn danger" value="del">${ic('trash')}Elimina</button></div>`, null);
+    if (a === 'link') linkManual(id);
+    if (a === 'move') moveManual(id);
+    if (a === 'del') ACTIONS['del-doc'](id, document.querySelector(`[data-act=manual-menu][data-id="${id}"]`)?.closest('.doc'));
+  },
   async 'new-mcat'() {
     const v = await sheet('Nuova categoria', `<label>Nome<input name="name" required autofocus placeholder="es. ABB, KUKA, Sicurezza"></label>`, 'Crea');
     if (!v) return;
