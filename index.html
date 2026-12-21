@@ -206,6 +206,14 @@
   .strip .play svg { width: 14px; height: 14px; }
   .strip em { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 3 83 / .55); color: #fff; font-style: normal; font-weight: 700; }
 
+  .spec { margin-top: 12px; }
+  .spec b svg { width: 18px; height: 18px; vertical-align: -3px; color: var(--sky); }
+  .spec dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px 14px; margin: 10px 0 0; }
+  .spec dl .wide { grid-column: 1 / -1; }
+  .spec dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .spec dd { margin: 2px 0 0; font-weight: 500; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .spec a { color: var(--navy); }
+
   /* Pagina del giorno */
   .day-hero { padding: 20px; border-radius: var(--radius); color: #fff; margin-top: 12px;
     background: linear-gradient(135deg, var(--deep), var(--navy) 55%, var(--sky)); box-shadow: var(--shadow); }
@@ -341,7 +349,7 @@
     <svg viewBox="0 0 40 40"><rect x="2" y="12" width="12" height="16" rx="2" fill="#5392AB"/><path d="M16 6h8a14 14 0 0 1 0 28h-8z" fill="#fff"/></svg>
     <div class="grow"><b>DIGAMA DIARY</b><small id="who"></small></div>
   </div>
-  <span class="ver" title="Versione dell'app">v1.4</span>
+  <span class="ver" title="Versione dell'app">v1.5</span>
   <button id="sync" class="icon-btn" title="Sincronizza ora"></button>
 </header>
 <nav class="tabbar">
@@ -391,6 +399,8 @@ const ICONS = {
   place: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
   history: 'M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
   play: 'M8 5v14l11-7z',
+  copy: 'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z',
+  info: 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
   close: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
   video: 'M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z',
   newwin: 'M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z',
@@ -446,7 +456,7 @@ const machinesOf = id => id ? foldersIn(id) : [];
 const byId = id => items().find(i => i.id === id);
 const isClient = f => !!f?.parents?.includes(root());
 const descendants = id => inside(id).flatMap(i => [i, ...(isFolder(i) ? descendants(i.id) : [])]);
-const activeEntries = () => loadEntries().filter(e => !e.deleted).sort((a, b) => b.date.localeCompare(a.date) || b.updated - a.updated);
+const activeEntries = () => loadEntries().filter(e => !e.deleted && !e.kind).sort((a, b) => b.date.localeCompare(a.date) || b.updated - a.updated);
 const weekStart = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); };
 const pathLabel = doc => { const p = []; let id = doc.parents?.[0]; while (id && id !== root()) { const f = byId(id); if (!f) break; p.unshift(f.name); id = f.parents?.[0]; } return p.join(' › ') || 'Generali'; };
 const clientColor = id => COLORS[Math.max(0, clientsList().findIndex(c => c.id === id)) % COLORS.length];
@@ -499,6 +509,7 @@ function entryCard(e, i) {
     <div class="datebadge"><b>${d.getDate()}</b><small>${d.toLocaleDateString('it', { month: 'short' })}</small></div>
     <div class="grow">
       <div class="row"><span class="muted grow">${d.toLocaleDateString('it', { weekday: 'long' })} ${d.getFullYear()}</span>
+        <button class="mini" data-act="dup-entry" data-id="${e.id}" title="Duplica con la data di oggi">${ic('copy')}</button>
         <button class="mini" data-act="edit-entry" data-id="${e.id}" title="Modifica">${ic('edit')}</button>
         <button class="mini del" data-act="del-entry" data-id="${e.id}" title="Elimina">${ic('trash')}</button></div>
       <p>${esc(e.text)}</p>
@@ -621,6 +632,7 @@ const VIEWS = {
     return `${crumbs}${acts}
       <div class="card link log-card" data-act="open-log" data-id="${here.id}"><div class="bubble">${ic('history')}</div>
         <div class="grow"><b>Log attività</b><span class="muted">${related.length ? `${related.length} attività · ${fmtH(sumH(related))} h · ultima il ${new Date(related[0].date + 'T12:00').toLocaleDateString('it')}` : 'Ancora nessuna attività registrata'}</span></div>${ic('chevron')}</div>
+      ${machine ? specCard(machine) : ''}
       ${!machine ? `<h2>Macchine</h2>${machinesOf(client.id).length ? `<div class="grid stagger">${machinesOf(client.id).map((m, i) => folderCard(m, i, 'open-machine')).join('')}</div>` : empty('machine', 'Nessuna macchina. Creane una per organizzare i documenti.')}` : ''}
       <h2>Documenti</h2>${docsList(docsIn(here.id))}`;
   },
@@ -981,12 +993,14 @@ function context() {
   return { client: S.path[0], machine: S.path[1] };
 }
 
-async function editEntry(id, date) {
+// from: attività da duplicare (stessi dati, nuova data)
+async function editEntry(id, date, from) {
   const old = loadEntries().find(x => x.id === id);
-  const e = old || { date: date || today(), hours: '', text: '', place: '', ...context() };
+  const e = old || (from ? { date: today(), hours: from.hours, text: from.text, place: from.place, client: from.client, machine: from.machine }
+    : { date: date || today(), hours: '', text: '', place: '', ...context() });
   const opts = (list, sel) => list.map(f => `<option value="${f.id}" ${f.id === sel ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
   const places = [...new Set(loadEntries().map(x => x.place).filter(Boolean))];
-  const p = sheet(old ? 'Modifica attività' : 'Nuova attività', `
+  const p = sheet(old ? 'Modifica attività' : from ? 'Duplica attività' : 'Nuova attività', `
     <div class="row2"><label>Data<input type="date" name="date" value="${e.date}" required></label>
       <label>Ore<input type="number" name="hours" min="0" step="0.5" inputmode="decimal" value="${e.hours || ''}" placeholder="es. 4"></label></div>
     <div class="row2"><label>Cliente<select name="client"><option value="">—</option>${opts(clientsList(), e.client)}</select></label>
@@ -1009,6 +1023,48 @@ async function editEntry(id, date) {
   changed();
 }
 
+// ---------- Scheda macchina ----------
+// Salvata nel diario come voce { kind: 'spec', machine }: si sincronizza come le attività, senza cambiare lo script.
+// date: '' perché le versioni precedenti dell'app ordinano tutte le voci per data.
+const SPEC = [
+  ['robot', 'Robot', 'es. ABB IRB 6700-200/2.60'], ['serial', 'Matricola robot', ''],
+  ['controller', 'Controllore', ''], ['software', 'Versione software', 'es. RobotWare 6.15 / KSS 8.7'],
+  ['ip', 'Indirizzo IP', 'es. 192.168.125.1'], ['contact', 'Referente del cliente', 'Nome'],
+  ['phone', 'Telefono referente', ''], ['notes', 'Note', 'Tool, payload, opzioni, password HMI…'],
+];
+const CONTROLLERS = ['ABB IRC5', 'ABB IRC5 Compact', 'ABB OmniCore', 'KUKA KR C4', 'KUKA KR C4 compact', 'KUKA KR C5', 'KUKA KR C5 micro', 'Altro'];
+const specOf = id => loadEntries().find(e => e.kind === 'spec' && e.machine === id && !e.deleted);
+
+function specCard(m) {
+  const s = specOf(m.id), rows = SPEC.filter(([k]) => s?.[k]);
+  if (!rows.length) return `<div class="card link log-card" data-act="edit-spec" data-id="${m.id}"><div class="bubble">${ic('info')}</div>
+    <div class="grow"><b>Scheda macchina</b><span class="muted">Aggiungi robot, matricola, controllore, IP, referente…</span></div>${ic('add')}</div>`;
+  const val = (k, v) => k === 'phone' ? `<a href="tel:${esc(v.replace(/\s/g, ''))}">${esc(v)}</a>` : esc(v);
+  return `<section class="card spec reveal"><div class="row"><b class="grow">${ic('info')} Scheda macchina</b>
+      <button class="mini" data-act="edit-spec" data-id="${m.id}" title="Modifica">${ic('edit')}</button></div>
+    <dl>${rows.map(([k, label]) => `<div class="${k === 'notes' ? 'wide' : ''}"><dt>${label}</dt><dd>${val(k, s[k])}</dd></div>`).join('')}</dl></section>`;
+}
+
+async function editSpec(id) {
+  const s = specOf(id) || {};
+  const field = ([k, label, ph]) => k === 'controller'
+    ? `<label>${label}<input name="${k}" list="controllers" value="${esc(s[k] || '')}" placeholder="Scegli o scrivi"></label>`
+    : k === 'notes' ? `<label>${label}<textarea name="${k}" placeholder="${ph}">${esc(s[k] || '')}</textarea></label>`
+    : `<label>${label}<input name="${k}" ${k === 'phone' ? 'type="tel"' : ''} ${k === 'ip' ? 'inputmode="decimal"' : ''} value="${esc(s[k] || '')}" placeholder="${ph}"></label>`;
+  const pairs = SPEC.slice(0, 7);
+  const v = await sheet('Scheda · ' + esc(byId(id).name), `
+    ${[[0, 1], [2, 3], [4, 4], [5, 6]].map(([a, b]) => a === b ? field(pairs[a]) : `<div class="row2">${field(pairs[a])}${field(pairs[b])}</div>`).join('')}
+    ${field(SPEC[7])}
+    <datalist id="controllers">${CONTROLLERS.map(c => `<option value="${c}">`).join('')}</datalist>`);
+  if (!v) return;
+  const spec = { id: s.id || crypto.randomUUID(), kind: 'spec', machine: id, date: '', updated: Date.now() };
+  for (const [k] of SPEC) spec[k] = v[k].trim();
+  saveEntries([...loadEntries().filter(x => x.id !== spec.id), spec]);
+  localStorage.diaryDirty = '1';
+  toast('Scheda macchina salvata', 'ok');
+  changed();
+}
+
 // ---------- Azioni ----------
 const ACTIONS = {
   connect: () => connect(),
@@ -1022,6 +1078,8 @@ const ACTIONS = {
     toast('Link copiato: incollalo in un messaggio a te stesso', 'ok');
   },
   'edit-entry': id => editEntry(id),
+  'dup-entry': id => editEntry(null, null, loadEntries().find(x => x.id === id)),
+  'edit-spec': id => editSpec(id),
   'new-entry-day': () => editEntry(null, S.day),
   async 'del-entry'(id, el) {
     if (!await confirmSheet('Eliminare questa attività?', 'L\'attività verrà rimossa dal diario su tutti i dispositivi.')) return;
