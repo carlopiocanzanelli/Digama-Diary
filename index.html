@@ -32,6 +32,7 @@
   button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
   h2 { font-size: 1rem; color: var(--navy); margin: 28px 0 12px; letter-spacing: .02em; text-transform: uppercase;
     display: flex; align-items: center; gap: 8px; }
+  h2 .more { margin-left: auto; font-size: .82rem; color: var(--sky); text-transform: none; letter-spacing: 0; }
   h2::before { content: ""; width: 6px; height: 18px; border-radius: 3px; background: linear-gradient(var(--orange), var(--sky)); flex: none; }
 
   /* Barra superiore: si compatta scorrendo */
@@ -403,7 +404,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v2.5</span>
+  <span class="ver" title="Versione dell'app">v2.6</span>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
 <nav class="tabbar">
@@ -625,15 +626,16 @@ const VIEWS = {
     const h = new Date().getHours(), entries = activeEntries(), ws = weekStart();
     const week = sumH(entries.filter(e => e.date >= ws));
     const docs = items().filter(isDoc).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
+    const more = (tab, label) => `<button class="more" data-act="go-tab" data-id="${tab}">${label}</button>`;
     const stat = (icon, n, label, tab) => `<div class="card link stat" data-act="go-tab" data-id="${tab}"><div class="bubble">${ic(icon)}</div><div><b class="count" data-to="${n}">0</b><span class="muted">${label}</span></div></div>`;
     return `<section class="hero vid" data-video="robot-bianco"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${localStorage.who ? ', ' + esc(localStorage.who.split(' ')[0]) : ''} <span class="wave">👋</span></h1>
         <p>${longDate(today())}</p></section>
       <div class="stats">${stat('clock', week, 'ore questa settimana', 'calendar')}${stat('book', entries.length, 'attività nel diario', 'diary')}${stat('client', clientsList().length, 'clienti', 'clients')}${stat('file', docs.length, 'documenti', 'clients')}</div>
       <div class="card goal"><div class="row"><b class="grow">Settimana</b><span class="muted">${fmtH(week)} / ${WEEK_GOAL} h</span></div>
         <div class="bar"><i data-pct="${Math.min(100, week / WEEK_GOAL * 100)}"></i></div></div>
-      <h2>Ultime attività</h2>
+      <h2>Ultime attività${entries.length > 3 ? more('diary', 'Vedi tutte') : ''}</h2>
       ${entries.length ? `<div class="list stagger">${entries.slice(0, 3).map(entryCard).join('')}</div>` : empty('book', 'Il diario è vuoto. Tocca + per scrivere la prima attività.')}
-      <h2>Documenti recenti</h2>
+      <h2>Documenti recenti${docs.length > 5 ? more('clients', 'Vedi tutti') : ''}</h2>
       ${docs.length ? `<div class="list stagger">${docs.slice(0, 5).map((d, i) => docRow(d, i, true)).join('')}</div>` : empty('file', 'Nessun documento ancora.')}
 `;
   },
@@ -656,7 +658,8 @@ const VIEWS = {
   diary() {
     const all = activeEntries(), ws = weekStart();
     const list = S.filter ? all.filter(e => e.client === S.filter) : all;
-    return `<div class="row">
+    return `<div class="page-head"><div class="grow"><h1>Diario</h1></div></div>
+      <div class="row">
         <select class="select grow" data-filter><option value="">Tutti i clienti</option>${clientsList().map(c => `<option value="${c.id}" ${c.id === S.filter ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
         <span class="tag">${ic('clock')}Settimana ${fmtH(sumH(list.filter(e => e.date >= ws)))} h</span><span class="tag">Totale ${fmtH(sumH(list))} h</span></div>
       <h2>${list.length} attività</h2>
@@ -737,16 +740,15 @@ const VIEWS = {
       <div class="chips" style="margin-top:12px"><button class="chip ${S.mcat ? '' : 'on'}" data-act="mcat" data-id="">Tutti</button>
         ${cats.map(c => `<button class="chip ${c.id === S.mcat ? 'on' : ''}" data-act="mcat" data-id="${c.id}">${esc(c.name)}</button>`).join('')}
         <button class="chip" data-act="new-mcat">${ic('add')} Categoria</button></div>
-      <div class="row" style="margin-top:12px"><button class="btn" data-act="upload">${ic('upload')}Carica manuali${S.mcat ? ' in ' + esc(byId(S.mcat).name) : ''}</button>
-        ${S.mcat ? `<button class="btn ghost" data-act="rename" data-id="${S.mcat}">${ic('edit')}Rinomina</button>
-          <button class="btn danger" data-act="del-folder" data-id="${S.mcat}">${ic('trash')}Elimina categoria</button>` : ''}</div>
+      ${S.mcat ? `<div class="row" style="margin-top:12px"><button class="btn ghost" data-act="rename" data-id="${S.mcat}">${ic('edit')}Rinomina categoria</button>
+          <button class="btn danger" data-act="del-folder" data-id="${S.mcat}">${ic('trash')}Elimina categoria</button></div>` : ''}
       <div id="mresults">${VIEWS.manualsList()}</div>`;
   },
   manualsList() {
     const m = manualsFolder(), q = S.mq.trim().toLowerCase();
     const list = (m ? descendants(S.mcat || m.id) : []).filter(i => isDoc(i) && i.name.toLowerCase().includes(q))
       .sort((a, b) => a.name.localeCompare(b.name));
-    if (!list.length) return empty('manual', q ? 'Nessun manuale trovato.' : 'Nessun manuale. Tocca «Carica manuali» o trascina i PDF qui.');
+    if (!list.length) return empty('manual', q ? 'Nessun manuale trovato.' : 'Nessun manuale. Caricali con il pulsante blu in basso a destra o trascina i PDF qui.');
     return `<h2>${list.length} ${list.length === 1 ? 'manuale' : 'manuali'}</h2><div class="list stagger">${list.map((d, i) => docRow(d, i, !S.mcat, true, true)).join('')}</div>`;
   },
 
