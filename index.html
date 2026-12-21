@@ -16,12 +16,23 @@
     --danger: #c62828; --ok: #2e7d32; --warn: #ef6c00;
     --radius: 18px; --shadow: 0 6px 24px rgb(0 37 117 / .09);
     --ease: cubic-bezier(.2, .8, .2, 1);
+    /* Colori di accento: ogni area ha il suo */
+    --amber: #f59e0b; --teal: #0ea5a4; --violet: #6d28d9; --rose: #e11d48; --orange: #f97316;
   }
+  /* Sfondo con aloni colorati che si muovono piano */
+  body::before { content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none;
+    background: radial-gradient(40% 35% at 15% 20%, rgb(83 146 171 / .18), transparent 70%),
+      radial-gradient(35% 30% at 85% 30%, rgb(249 115 22 / .10), transparent 70%),
+      radial-gradient(40% 35% at 60% 90%, rgb(109 40 217 / .08), transparent 70%);
+    animation: drift 30s ease-in-out infinite alternate; }
+  @keyframes drift { to { transform: translate(4%, -3%) rotate(4deg); } }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
   svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
   button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
-  h2 { font-size: 1rem; color: var(--navy); margin: 28px 0 12px; letter-spacing: .02em; text-transform: uppercase; }
+  h2 { font-size: 1rem; color: var(--navy); margin: 28px 0 12px; letter-spacing: .02em; text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px; }
+  h2::before { content: ""; width: 6px; height: 18px; border-radius: 3px; background: linear-gradient(var(--orange), var(--sky)); flex: none; }
 
   /* Barra superiore: si compatta scorrendo */
   .appbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
@@ -54,7 +65,9 @@
     border-top: 1px solid var(--line); }
   .tabbar button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px;
     font-size: .72rem; color: var(--muted); transition: color .3s; border-radius: 14px; }
-  .tabbar button.active { color: var(--navy); font-weight: 600; }
+  .tabbar button.active { color: var(--tc, var(--navy)); font-weight: 600; }
+  .tabbar [data-tab=diary] { --tc: var(--teal); } .tabbar [data-tab=calendar] { --tc: var(--violet); }
+  .tabbar [data-tab=clients] { --tc: var(--orange); } .tabbar [data-tab=manuals] { --tc: var(--rose); }
   .tabbar button.active svg { animation: pop .4s var(--ease); }
   .tabbar .indicator { position: absolute; z-index: 0; top: 8px; left: 8px; height: calc(100% - 16px - env(safe-area-inset-bottom));
     width: calc((100% - 16px) / 5); border-radius: 14px; background: var(--sky-soft);
@@ -109,7 +122,7 @@
   .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
   .chip { flex: none; padding: 8px 14px; border-radius: 99px; background: var(--card); color: var(--navy); box-shadow: var(--shadow);
     font-size: .85rem; font-weight: 500; transition: background .25s, color .25s, transform .2s; }
-  .chip.on { background: var(--navy); color: #fff; transform: scale(1.04); }
+  .chip.on { background: linear-gradient(135deg, var(--navy), var(--sky)); color: #fff; transform: scale(1.04); box-shadow: 0 6px 16px -6px var(--navy); }
 
   .hero { padding: 22px; border-radius: var(--radius); color: #fff; position: relative; overflow: hidden;
     background: linear-gradient(135deg, var(--navy), var(--sky)); box-shadow: var(--shadow); }
@@ -118,6 +131,13 @@
   .hero::before { content: ""; position: absolute; left: -30px; bottom: -60px; width: 140px; height: 140px; border-radius: 50%;
     background: rgb(255 255 255 / .07); animation: float 10s ease-in-out infinite reverse; }
   @keyframes float { 50% { transform: rotate(35deg) translateY(16px); } }
+  /* Video di robot dietro le intestazioni, colorato con il blu Digama */
+  .hero.vid { min-height: 170px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .hero.vid > * { position: relative; z-index: 2; }
+  .hero.vid::before, .hero.vid::after { z-index: 1; }
+  .hero > video.bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1s; }
+  .hero > video.bg.on { opacity: 1; }
+  .hero > .tint { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgb(0 37 117 / .12), rgb(0 37 117 / .3) 45%, rgb(0 3 83 / .88)), linear-gradient(90deg, rgb(0 3 83 / .35), transparent 60%); }
   .hero h1 { margin: 0 0 4px; font-size: 1.5rem; } .hero p { margin: 0; opacity: .85; text-transform: capitalize; }
   .wave { display: inline-block; animation: wave 1.6s ease-in-out 2; transform-origin: 70% 70%; }
   @keyframes wave { 15%, 45% { transform: rotate(14deg); } 30% { transform: rotate(-8deg); } 60% { transform: none; } }
@@ -125,11 +145,18 @@
   .stats { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); margin-top: 16px; }
   @media (min-width: 700px) { .stats { grid-template-columns: repeat(4, 1fr); } }
   .stat { display: flex; align-items: center; gap: 12px; }
-  .stat .bubble { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--sky-soft); color: var(--navy); }
+  .stat .bubble { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: #fff;
+    background: linear-gradient(135deg, var(--c1, var(--sky)), var(--c2, var(--navy))); box-shadow: 0 6px 16px -4px var(--c1, var(--sky));
+    animation: bob 4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * .4s); }
+  .stat:nth-child(1) .bubble { --c1: var(--amber); --c2: var(--orange); --i: 0; }
+  .stat:nth-child(2) .bubble { --c1: #2dd4bf; --c2: var(--teal); --i: 1; }
+  .stat:nth-child(3) .bubble { --c1: #a78bfa; --c2: var(--violet); --i: 2; }
+  .stat:nth-child(4) .bubble { --c1: #fb7185; --c2: var(--rose); --i: 3; }
+  @keyframes bob { 50% { transform: translateY(-4px) rotate(-4deg); } }
   .stat b { display: block; font-size: 1.5rem; color: var(--deep); }
   .goal { margin-top: 12px; }
   .bar { height: 10px; border-radius: 5px; background: var(--sky-soft); overflow: hidden; margin-top: 8px; }
-  .bar i { display: block; height: 100%; width: 0; border-radius: 5px; background: linear-gradient(90deg, var(--sky), var(--navy));
+  .bar i { display: block; height: 100%; width: 0; border-radius: 5px; background: linear-gradient(90deg, var(--amber), var(--orange) 40%, var(--sky) 75%, var(--navy));
     transition: width 1.2s var(--ease); }
 
   .entry { display: grid; grid-template-columns: 58px 1fr; gap: 14px; }
@@ -343,6 +370,26 @@
     .fab { bottom: 32px; right: 32px; }
     .tl-month { top: 140px; }
   }
+  /* Intro all'apertura */
+  #intro { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; color: #fff; overflow: hidden;
+    background: var(--deep); transition: opacity .6s, visibility .6s; }
+  #intro[hidden] { display: none; }
+  #intro.out { opacity: 0; visibility: hidden; }
+  #intro video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .45; animation: kenburns 4s ease-out both; }
+  #intro::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgb(0 37 117 / .2), rgb(0 3 83 / .9) 70%); }
+  #intro .logo { position: relative; z-index: 1; text-align: center; }
+  #intro svg { width: 96px; height: 96px; animation: logoIn 1s var(--ease) both; filter: drop-shadow(0 10px 30px rgb(83 146 171 / .6)); }
+  #intro b { display: block; margin-top: 14px; font-size: 1.6rem; letter-spacing: .3em; animation: fadeUp .8s .35s var(--ease) both; }
+  #intro small { display: block; margin-top: 6px; opacity: .75; letter-spacing: .15em; animation: fadeUp .8s .6s var(--ease) both; }
+  #intro i { display: block; width: 0; height: 3px; margin: 18px auto 0; border-radius: 2px; background: linear-gradient(90deg, var(--orange), var(--sky));
+    animation: grow 1.6s .5s var(--ease) forwards; }
+  @keyframes logoIn { from { opacity: 0; transform: scale(.4) rotate(-20deg); } }
+  @keyframes kenburns { from { transform: scale(1.15); } }
+  @keyframes grow { to { width: 160px; } }
+
+  /* Coriandoli quando salvi un'attività */
+  .confetti { position: fixed; z-index: 45; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; top: 0; left: 0; }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
     .reveal { opacity: 1; transform: none; }
@@ -355,7 +402,7 @@
     <svg viewBox="0 0 40 40"><rect x="2" y="12" width="12" height="16" rx="2" fill="#5392AB"/><path d="M16 6h8a14 14 0 0 1 0 28h-8z" fill="#fff"/></svg>
     <div class="grow"><b>DIGAMA DIARY</b><small id="who"></small></div>
   </div>
-  <span class="ver" title="Versione dell'app">v1.7</span>
+  <span class="ver" title="Versione dell'app">v1.8</span>
   <button id="sync" class="icon-btn" title="Sincronizza ora"></button>
 </header>
 <nav class="tabbar">
@@ -366,6 +413,9 @@
   <button data-tab="clients"></button>
   <button data-tab="manuals"></button>
 </nav>
+<div id="intro" hidden><div class="logo">
+  <svg viewBox="0 0 40 40"><rect x="2" y="12" width="12" height="16" rx="2" fill="#5392AB"/><path d="M16 6h8a14 14 0 0 1 0 28h-8z" fill="#fff"/></svg>
+  <b>DIGAMA DIARY</b><small>DIARIO DI LAVORO</small><i></i></div></div>
 <main id="main"></main>
 <button id="fab" class="fab"></button>
 <dialog id="sheet"></dialog>
@@ -572,7 +622,7 @@ const VIEWS = {
     const week = sumH(entries.filter(e => e.date >= ws));
     const docs = items().filter(isDoc).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
     const stat = (icon, n, label) => `<div class="card stat"><div class="bubble">${ic(icon)}</div><div><b class="count" data-to="${n}">0</b><span class="muted">${label}</span></div></div>`;
-    return `<section class="hero"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${localStorage.who ? ', ' + esc(localStorage.who.split(' ')[0]) : ''} <span class="wave">👋</span></h1>
+    return `<section class="hero vid" data-video="robot-bianco"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${localStorage.who ? ', ' + esc(localStorage.who.split(' ')[0]) : ''} <span class="wave">👋</span></h1>
         <p>${longDate(today())}</p></section>
       <div class="stats">${stat('clock', week, 'ore questa settimana')}${stat('book', entries.length, 'attività nel diario')}${stat('client', clientsList().length, 'clienti')}${stat('file', docs.length, 'documenti')}</div>
       <div class="card goal"><div class="row"><b class="grow">Settimana</b><span class="muted">${fmtH(week)} / ${WEEK_GOAL} h</span></div>
@@ -635,7 +685,8 @@ const VIEWS = {
     if (S.path.length && !client || S.path.length > 1 && !machine) { S.path = []; return VIEWS.clients(); }
     const crumbs = `<div class="crumbs"><button data-act="crumb" data-id="0">Clienti</button>${client ? ic('chevron') + `<button data-act="crumb" data-id="1">${esc(client.name)}</button>` : ''}${machine ? ic('chevron') + `<button data-act="crumb" data-id="2">${esc(machine.name)}</button>` : ''}</div>`;
 
-    if (!client) return `${crumbs}
+    if (!client) return `<div class="hero vid" data-video="braccio-primo-piano"><h1>Clienti</h1><span>${clientsList().length} clienti · ${clientsList().reduce((n, c) => n + machinesOf(c.id).length, 0)} macchine</span></div>
+      ${crumbs}
       <label class="search">${ic('search')}<input data-search placeholder="Cerca documenti, clienti, macchine…" value="${esc(S.q)}"></label>
       <div id="results">${VIEWS.clientsRoot()}</div>`;
 
@@ -671,7 +722,7 @@ const VIEWS = {
   manuals() {
     const m = manualsFolder(), cats = m ? foldersIn(m.id) : [];
     if (!cats.some(c => c.id === S.mcat)) S.mcat = '';
-    return `<div class="hero"><h1>Manuali</h1><span>Sempre con te, anche senza connessione</span></div>
+    return `<div class="hero vid" data-video="braccio-intero"><h1>Manuali</h1><span>Sempre con te, anche senza connessione</span></div>
       <label class="search" style="margin-top:14px">${ic('search')}<input data-msearch placeholder="Cerca un manuale…" value="${esc(S.mq)}"></label>
       <div class="chips" style="margin-top:12px"><button class="chip ${S.mcat ? '' : 'on'}" data-act="mcat" data-id="">Tutti</button>
         ${cats.map(c => `<button class="chip ${c.id === S.mcat ? 'on' : ''}" data-act="mcat" data-id="${c.id}">${esc(c.name)}</button>`).join('')}
@@ -795,7 +846,50 @@ const refresh = () => { if (!$('main').contains(document.activeElement)) render(
 
 const revealer = new IntersectionObserver(list => list.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); revealer.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
 
+// ---------- Video e intro ----------
+// Niente video se il sistema chiede meno animazioni o se è attivo il risparmio dati.
+const lowMotion = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
+const videos = {};
+function heroVideos() {
+  if (lowMotion) return;
+  for (const h of document.querySelectorAll('.hero[data-video]')) {
+    const name = h.dataset.video;
+    const v = videos[name] ||= Object.assign(document.createElement('video'), { className: 'bg', muted: true, loop: true, playsInline: true, autoplay: true, src: `media/${name}.mp4` });
+    if (v.parentNode === h) continue; // già al suo posto (es. dopo una ricerca)
+    v.oncanplay = () => v.classList.add('on');
+    if (v.readyState >= 3) v.classList.add('on');
+    h.prepend(v, Object.assign(document.createElement('div'), { className: 'tint' }));
+    v.play().catch(() => {});
+  }
+}
+// Intro: una volta per sessione, si salta toccando lo schermo.
+function intro() {
+  if (lowMotion || sessionStorage.introDone) return;
+  sessionStorage.introDone = '1';
+  const el = $('intro');
+  el.prepend(Object.assign(document.createElement('video'), { muted: true, playsInline: true, autoplay: true, src: 'media/braccio-primo-piano.mp4' }));
+  el.hidden = false;
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 700); };
+  el.onclick = close;
+  setTimeout(close, 2600);
+}
+function confetti() {
+  if (lowMotion) return;
+  const colors = ['#f97316', '#f59e0b', '#5392AB', '#002575', '#0ea5a4', '#e11d48', '#6d28d9'];
+  for (let i = 0; i < 70; i++) {
+    const c = Object.assign(document.createElement('i'), { className: 'confetti' });
+    c.style.background = colors[i % colors.length];
+    document.body.append(c);
+    const x = innerWidth / 2, y = innerHeight * .35, a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 260;
+    c.animate([
+      { transform: `translate(${x}px, ${y}px) rotate(0)`, opacity: 1 },
+      { transform: `translate(${x + Math.cos(a) * d}px, ${y + Math.sin(a) * d * .6 + 260}px) rotate(${Math.random() * 720}deg)`, opacity: 0 },
+    ], { duration: 1100 + Math.random() * 700, easing: 'cubic-bezier(.2,.7,.4,1)' }).finished.then(() => c.remove());
+  }
+}
+
 function afterRender() {
+  heroVideos();
   for (const el of document.querySelectorAll('.count')) {
     const to = +el.dataset.to, t0 = performance.now();
     const step = t => { const p = Math.min(1, (t - t0) / 900); el.textContent = fmtH(to * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(step); };
@@ -1062,6 +1156,7 @@ async function editEntry(id, date, from) {
   localStorage.diaryDirty = '1';
   S.day = entry.date;
   toast(old ? 'Attività aggiornata' : 'Attività salvata', 'ok');
+  if (!old) confetti();
   changed();
 }
 
@@ -1420,6 +1515,7 @@ setInterval(autoSync, 3 * 60 * 1000);
 (async () => {
   navigator.storage?.persist?.(); // chiede al browser di non cancellare mai i dati dell'app
   (await (await caches.open('files')).keys()).forEach(r => cached.add(r.url.split('/').pop()));
+  intro();
   render();
   if (!await connectFromLink()) { route(); autoSync(); } // aperta da un link di collegamento o da una pagina del Log
 })();

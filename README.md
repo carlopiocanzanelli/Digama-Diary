@@ -60,6 +60,16 @@ in **Impostazioni progetto → Proprietà script**, esegui di nuovo **setup** e 
 l'autorizzazione (per esempio "connettersi a un servizio esterno", che serve per i file a pezzi), concedila: lo script
 parla solo con Google Drive.
 
+## Video
+
+I video di robot in `media/` sono gratuiti per uso commerciale, senza obbligo di citazione:
+- `robot-bianco.mp4`: Mixkit, «Robot working in a production line» (licenza Mixkit Free)
+- `braccio-primo-piano.mp4`: Pexels 32386523, Usman AbdulrasheedGambo (licenza Pexels)
+- `braccio-intero.mp4`: Pexels 32386518, Usman AbdulrasheedGambo (licenza Pexels)
+
+Per usare video vostri basta sostituire i file mantenendo gli stessi nomi (MP4, meglio sotto i 5 MB).
+Non vengono salvati per l'uso offline: senza connessione si vede lo sfondo colorato.
+
 ## Installare l'app sul telefono
 - **Android (Chrome)**: apri l'indirizzo dell'app, poi menu ⋮ → **Aggiungi a schermata Home**.
 - **iPhone (Safari)**: apri l'indirizzo, poi **Condividi** → **Aggiungi alla schermata Home**.
