@@ -28,6 +28,7 @@
   @keyframes drift { to { transform: translate(4%, -3%) rotate(4deg); } }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+  html, body { overflow-x: clip; } /* le animazioni che entrano di lato non devono allargare la pagina sul telefono */
   svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
   button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
   h2 { font-size: 1rem; color: var(--navy); margin: 28px 0 12px; letter-spacing: .02em; text-transform: uppercase;
@@ -417,7 +418,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v2.8</span>
+  <span class="ver" title="Versione dell'app">v2.9</span>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
 <nav class="tabbar">
