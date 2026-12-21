@@ -184,9 +184,9 @@
 
   .page-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
   .page-head h1 { margin: 0; font-size: 1.35rem; color: var(--deep); overflow-wrap: anywhere; }
-  .log-q { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 8px; vertical-align: 3px; border-radius: 50%;
-    background: var(--navy); color: #fff; font-size: .8rem; font-weight: 700; transition: transform .2s var(--ease), background .2s; }
-  .log-q:hover { background: var(--sky); transform: scale(1.12); }
+  .log-q { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 3px 9px 3px 6px; vertical-align: 4px; border-radius: 99px;
+    background: var(--navy); color: #fff; font-size: .75rem; font-weight: 600; line-height: 1; white-space: nowrap; transition: background .2s, transform .2s var(--ease); }
+  .log-q:hover { background: var(--sky); } .log-q:active { transform: scale(.94); }
   .log-q svg { width: 15px; height: 15px; }
   .add-card { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 76px; color: var(--navy); font-weight: 500;
     background: transparent; box-shadow: none; border: 2px dashed rgb(0 37 117 / .2); }
@@ -407,7 +407,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v3.0</span>
+  <span class="ver" title="Versione dell'app">v3.1</span>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
 <nav class="tabbar">
@@ -722,7 +722,7 @@ const VIEWS = {
     const here = machine || client, related = entriesOf(here), docs = docsIn(here.id), machines = machinesOf(client.id);
     // Intestazione: indietro, nome, e un solo menu ⋯ per le azioni meno frequenti.
     const head = `<div class="page-head"><button class="mini" data-act="crumb" data-id="${S.path.length - 1}" title="Indietro">${ic('back')}</button>
-      <div class="grow"><h1>${esc(here.name)}<button class="log-q" data-act="open-log" data-id="${here.id}" title="Log attività" aria-label="Log attività">${ic('history')}</button></h1><span class="muted">${machine ? (parent.id === client.id ? 'Macchina di ' : 'Parte di ' + esc(parent.name) + ' · ') + esc(client.name)
+      <div class="grow"><h1>${esc(here.name)}<button class="log-q" data-act="open-log" data-id="${here.id}" title="Log attività" aria-label="Log attività">${ic('clock')}Log</button></h1><span class="muted">${machine ? (parent.id === client.id ? 'Macchina di ' : 'Parte di ' + esc(parent.name) + ' · ') + esc(client.name)
         : `${machines.length} ${machines.length === 1 ? 'macchina' : 'macchine'}${related.length ? ' · ' + fmtH(sumH(related)) + ' h' : ''}`}</span></div>
       <button class="mini" data-act="folder-menu" data-id="${here.id}" title="Altro">${ic('more')}</button></div>`;
     return `${head}
