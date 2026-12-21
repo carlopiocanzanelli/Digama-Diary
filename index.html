@@ -244,6 +244,19 @@
   .spec dd { margin: 2px 0 0; font-weight: 500; overflow-wrap: anywhere; white-space: pre-wrap; }
   .spec a { color: var(--navy); }
 
+  .comps { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-items: start; }
+  .comp .row { flex-wrap: nowrap; gap: 4px; }
+  .comp .bubble { display: grid; place-items: center; width: 40px; height: 40px; margin-right: 6px; border-radius: 12px; background: var(--sky-soft); color: var(--navy); flex: none; }
+  .comp b { display: block; overflow-wrap: anywhere; } .comp small { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
+  .comp .mini { width: 32px; height: 32px; } .comp .mini svg { width: 18px; height: 18px; }
+  .ip { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 6px 12px; border-radius: 10px; background: var(--bg);
+    font: 600 1.05rem ui-monospace, Consolas, monospace; color: var(--deep); }
+  .ip small { font-weight: 400; color: var(--muted); font-size: .8rem; } .ip svg { width: 16px; height: 16px; color: var(--sky); }
+  .ip:active { transform: scale(.96); }
+  .comp dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 10px 0 0; }
+  .comp dl:empty { display: none; } .comp dl .wide { grid-column: 1 / -1; }
+  .comp dt { font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .comp dd { margin: 2px 0 0; font-size: .9rem; font-weight: 500; overflow-wrap: anywhere; white-space: pre-wrap; }
   .check { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--line); font-weight: 400; }
   .check input { width: 20px; height: 20px; accent-color: var(--navy); flex: none; }
   .check-group { display: block; margin: 14px 0 2px; color: var(--navy); }
@@ -404,7 +417,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v2.7</span>
+  <span class="ver" title="Versione dell'app">v2.8</span>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
 <nav class="tabbar">
@@ -463,6 +476,12 @@ const ICONS = {
   link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
   move: 'M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 12v-3h-4v-4h4V8l5 5-5 5z',
   manual: 'M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z',
+  robot: 'M20 9V7c0-1.1-.9-2-2-2h-3c0-1.66-1.34-3-3-3S9 3.34 9 5H6c-1.1 0-2 .9-2 2v2c-1.66 0-3 1.34-3 3s1.34 3 3 3v4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-4c1.66 0 3-1.34 3-3s-1.34-3-3-3zM7.5 11.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5S9.83 13 9 13s-1.5-.67-1.5-1.5zM16 17H8v-2h8v2zm-1-4c-.83 0-1.5-.67-1.5-1.5S14.17 10 15 10s1.5.67 1.5 1.5S15.83 13 15 13z',
+  chip: 'M15 9H9v6h6V9zm-2 4h-2v-2h2v2zm8-2V9h-2V7c0-1.1-.9-2-2-2h-2V3h-2v2h-2V3H9v2H7c-1.1 0-2 .9-2 2v2H3v2h2v2H3v2h2v2c0 1.1.9 2 2 2h2v2h2v-2h2v2h2v-2h2c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2zm-4 6H7V7h10v10z',
+  screen: 'M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H3V4h18v12z',
+  bolt: 'M7 2v11h3v9l7-12h-4l4-8z',
+  shield: 'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z',
+  lan: 'M17 16l-4-4V8.82C14.16 8.4 15 7.3 15 6c0-1.66-1.34-3-3-3S9 4.34 9 6c0 1.3.84 2.4 2 2.82V12l-4 4H3v5h5v-3.05l4-4.2 4 4.2V21h5v-5h-4z',
   copy: 'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z',
   info: 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
   close: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
@@ -601,7 +620,7 @@ function docRow(f, i, showPath = false, canDelete = true, manual = false) {
   </div>`;
 }
 
-const addCard = label => `<button class="card link add-card" data-act="new-folder">${ic('add')}${label}</button>`;
+const addCard = (label, act = 'new-folder', id = '') => `<button class="card link add-card" data-act="${act}" data-id="${id}">${ic('add')}${label}</button>`;
 
 function folderCard(f, i, act) {
   const all = descendants(f.id), nDocs = all.filter(isDoc).length, nSub = foldersIn(f.id).length;
@@ -717,9 +736,10 @@ const VIEWS = {
         : `${machines.length} ${machines.length === 1 ? 'macchina' : 'macchine'}${related.length ? ' · ' + fmtH(sumH(related)) + ' h' : ''}`}</span></div>
       <button class="mini" data-act="folder-menu" data-id="${here.id}" title="Altro">${ic('more')}</button></div>`;
     return `${head}
-      ${machine ? specCard(machine) + machineManuals(machine) : ''}
-      ${machine ? `<h2>Sottomacchine</h2><div class="grid stagger">${foldersIn(machine.id).map((m, i) => folderCard(m, i, 'open-machine')).join('')}${addCard('Nuova sottomacchina')}</div>` : ''}
+      ${machine ? specCard(machine) : ''}
+      ${machine ? compSection(machine) : ''}
       ${!machine ? `<h2>Macchine</h2><div class="grid stagger">${machines.map((m, i) => folderCard(m, i, 'open-machine')).join('')}${addCard('Nuova macchina')}</div>` : ''}
+      ${machine ? machineManuals(machine) : ''}
       ${docs.length ? `<h2>Documenti</h2>${docsList(docs)}` : ''}`;
   },
 
@@ -1268,6 +1288,47 @@ const SPEC = [
 const CONTROLLERS = ['ABB IRC5', 'ABB IRC5 Compact', 'ABB OmniCore', 'KUKA KR C4', 'KUKA KR C4 compact', 'KUKA KR C5', 'KUKA KR C5 micro', 'Altro'];
 const specOf = id => loadEntries().find(e => e.kind === 'spec' && e.machine === id && !e.deleted);
 
+// Componenti della macchina (robot, PLC, HMI…): tutti visibili nella pagina della macchina.
+const COMP_TYPES = { robot: 'Robot', plc: 'PLC', hmi: 'HMI', drive: 'Inverter / azionamento', safety: 'Sicurezza', net: 'Switch / rete', pc: 'PC / server', other: 'Altro' };
+const COMP_ICON = { robot: 'robot', plc: 'chip', hmi: 'screen', drive: 'bolt', safety: 'shield', net: 'lan', pc: 'screen', other: 'info' };
+const COMP_FIELDS = [['model', 'Marca e modello', 'es. Siemens S7-1515F / KUKA KR 180 R3200 PA'], ['ip', 'Indirizzo IP', 'es. 192.168.0.10'],
+  ['mask', 'Subnet mask', '255.255.255.0'], ['pn', 'Nome PROFINET', 'es. plc-cella1'], ['fw', 'Firmware / software', 'es. V2.9 / KSS 8.7 / RW 6.15'],
+  ['serial', 'Matricola', ''], ['notes', 'Note', 'Rack, slot, password, accessi remoti, posizione nel quadro…']];
+const compsOf = id => loadEntries().filter(e => e.kind === 'comp' && e.machine === id && !e.deleted)
+  .sort((a, b) => Object.keys(COMP_TYPES).indexOf(a.type) - Object.keys(COMP_TYPES).indexOf(b.type) || a.name.localeCompare(b.name));
+
+function compSection(m) {
+  const list = compsOf(m.id);
+  const dd = (k, v) => k === 'notes' ? `<div class="wide"><dt>Note</dt><dd>${esc(v)}</dd></div>` : `<div><dt>${COMP_FIELDS.find(f => f[0] === k)[1]}</dt><dd>${esc(v)}</dd></div>`;
+  return `<h2>Componenti</h2><div class="grid comps">${list.map(c => `<section class="card comp">
+      <div class="row"><div class="bubble">${ic(COMP_ICON[c.type] || 'info')}</div>
+        <div class="grow"><small class="muted">${COMP_TYPES[c.type] || 'Altro'}</small><b>${esc(c.name)}</b></div>
+        <button class="mini" data-act="edit-comp" data-id="${c.id}" title="Modifica">${ic('edit')}</button>
+        <button class="mini" data-act="dup-comp" data-id="${c.id}" title="Duplica">${ic('copy')}</button>
+        <button class="mini del" data-act="del-comp" data-id="${c.id}" title="Elimina">${ic('trash')}</button></div>
+      ${c.ip ? `<button class="ip" data-act="copy-ip" data-id="${esc(c.ip)}" title="Copia indirizzo IP">${esc(c.ip)}${c.mask ? `<small>/${esc(c.mask)}</small>` : ''}${ic('copy')}</button>` : ''}
+      <dl>${['model', 'pn', 'fw', 'serial', 'notes'].filter(k => c[k]).map(k => dd(k, c[k])).join('')}</dl></section>`).join('')}
+    ${addCard('Aggiungi componente', 'new-comp', m.id)}</div>`;
+}
+
+async function editComp(machine, id, copy) {
+  const c = loadEntries().find(e => e.id === id) || { type: 'robot' };
+  const field = ([k, label, ph]) => k === 'notes' ? `<label>${label}<textarea name="${k}" placeholder="${ph}">${esc(c[k] || '')}</textarea></label>`
+    : `<label>${label}<input name="${k}" ${k === 'ip' || k === 'mask' ? 'inputmode="decimal"' : ''} value="${esc(c[k] || '')}" placeholder="${ph}"></label>`;
+  const F = Object.fromEntries(COMP_FIELDS.map(f => [f[0], field(f)]));
+  const v = await sheet(id && !copy ? 'Modifica componente' : 'Nuovo componente', `
+    <div class="row2"><label>Tipo<select name="type">${Object.entries(COMP_TYPES).map(([k, l]) => `<option value="${k}" ${k === c.type ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Nome<input name="name" required value="${esc(c.name ? c.name + (copy ? ' (copia)' : '') : '')}" placeholder="es. Robot 1, PLC cella"></label></div>
+    ${F.model}<div class="row2">${F.ip}${F.mask}</div><div class="row2">${F.pn}${F.fw}</div>${F.serial}${F.notes}`, 'Salva');
+  if (!v) return;
+  const comp = { ...(copy ? {} : c), id: copy || !c.id ? crypto.randomUUID() : c.id, kind: 'comp', machine: copy || !c.machine ? machine || c.machine : c.machine, date: '', updated: Date.now() };
+  for (const k of ['type', 'name', ...COMP_FIELDS.map(f => f[0])]) comp[k] = v[k].trim();
+  saveEntries([...loadEntries().filter(x => x.id !== comp.id), comp]);
+  localStorage.diaryDirty = '1';
+  toast('Componente salvato', 'ok');
+  changed();
+}
+
 function specCard(m) {
   const s = specOf(m.id), rows = SPEC.filter(([k]) => s?.[k]);
   if (!rows.length) return `<div class="card link log-card" data-act="edit-spec" data-id="${m.id}"><div class="bubble">${ic('info')}</div>
@@ -1301,6 +1362,17 @@ async function editSpec(id) {
 // ---------- Azioni ----------
 const ACTIONS = {
   connect: () => connect(),
+  'new-comp': id => editComp(id),
+  'edit-comp': id => editComp(null, id),
+  'dup-comp': id => editComp(loadEntries().find(e => e.id === id).machine, id, true),
+  async 'del-comp'(id, el) {
+    if (!await confirmSheet('Eliminare questo componente?', 'Verrà rimosso su tutti i dispositivi.')) return;
+    await fadeOut(el.closest('.card'));
+    saveEntries(loadEntries().map(x => x.id === id ? { ...x, deleted: true, updated: Date.now() } : x));
+    localStorage.diaryDirty = '1';
+    changed();
+  },
+  'copy-ip': ip => navigator.clipboard.writeText(ip).then(() => toast('IP ' + ip + ' copiato', 'ok')),
   'go-tab': tab => document.querySelector(`.tabbar [data-tab=${tab}]`).click(),
   'sync-now': () => sync(true),
   'replay-intro': () => { delete sessionStorage.introDone; location.reload(); },
@@ -1382,8 +1454,7 @@ const ACTIONS = {
   crumb: n => { S.path = S.path.slice(0, +n); render('back'); },
   upload: () => $('pick').click(),
   async 'new-folder'() {
-    const [title, ph, done] = [['Nuovo cliente', 'es. Rossi S.p.A.', 'Cliente creato'], ['Nuova macchina', 'es. Linea di pallettizzazione 1', 'Macchina creata']][S.path.length]
-      || ['Nuova sottomacchina', 'es. Robot KUKA KR 180, Fasciatore, Nastro uscita', 'Sottomacchina creata'];
+    const [title, ph, done] = [['Nuovo cliente', 'es. Rossi S.p.A.', 'Cliente creato'], ['Nuova macchina', 'es. Cella di pallettizzazione 1', 'Macchina creata']][Math.min(S.path.length, 1)];
     const v = await sheet(title, `<label>Nome<input name="name" required autofocus placeholder="${ph}"></label>`, 'Crea');
     if (!v) return;
     createFolder(v.name.trim(), S.path.at(-1) || root());
