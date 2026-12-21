@@ -76,6 +76,8 @@ Attivazione:
 4. **Esegui il deployment** → **Gestisci deployment** → matita → **Nuova versione** → **Esegui il deployment** (indirizzo e chiave dell'app restano uguali).
 5. Nell'app: ⚙ → **Sincronizza ora**.
 
+Il modello ragiona poco (`low`) per rispondere in fretta: per risposte più accurate ma lente aggiungi la proprietà `AI_EFFORT` con valore `high` o `max`.
+
 Per cambiare servizio o modello (per esempio se finisce la prova gratuita) basta aggiungere nelle Proprietà dello script `AI_URL` (indirizzo `/chat/completions` di un servizio in stile OpenAI) e `AI_MODEL`, con la relativa `AI_KEY`. Il codice non cambia.
 
 ## Video

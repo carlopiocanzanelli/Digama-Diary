@@ -141,6 +141,7 @@ assert.equal(ans.text, 'Risposta: ciao');
 assert.equal(lastAi.url, 'https://integrate.api.nvidia.com/v1/chat/completions');
 assert.equal(lastAi.body.model, 'moonshotai/kimi-k3.1-pro');
 assert.equal(lastAi.body.messages.length, 2);
+assert.equal(lastAi.body.reasoning_effort, 'low');
 assert.equal(lastAi.auth, 'Bearer nvapi-segreta');
 props.set('AI_URL', 'https://openrouter.ai/api/v1/chat/completions'); props.set('AI_MODEL', 'altro/modello');
 ok('ai', { messages: [{ role: 'user', content: 'x' }] });
