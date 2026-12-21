@@ -70,6 +70,8 @@ Risponde a domande su qualsiasi argomento e conosce il tuo diario: clienti, macc
 - All'assistente **non** vengono inviati gli indirizzi IP né le note dei componenti (dove possono esserci password).
 - Le domande e i dati del diario passano dal servizio scelto: leggi i suoi termini d'uso.
 
+**Chiedi al manuale** (✨ accanto a ogni PDF): l'app estrae il testo del PDF sul dispositivo (una volta sola, con pdf.js) e manda all'assistente solo le pagine che servono; la risposta cita le pagine. Funziona con PDF di testo, non con quelli scansionati.
+
 Attivazione:
 1. Crea un account su [build.nvidia.com](https://build.nvidia.com) e genera una chiave API (inizia con `nvapi-`): vale per tutti i modelli del catalogo.
 2. Nello script Google incolla il nuovo `apps-script/Code.gs` e salva.

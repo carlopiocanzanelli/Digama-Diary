@@ -234,6 +234,9 @@
   .strip em { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 3 83 / .55); color: #fff; font-style: normal; font-weight: 700; }
 
 
+  .doc-chip { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 12px; }
+  .doc-chip .thumb { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: #fdecec; color: var(--danger); }
+  .doc-chip b, .doc-chip .muted { display: block; overflow-wrap: anywhere; }
   .chat { display: grid; gap: 10px; padding: 4px 0 8px; }
   .msg { max-width: 88%; padding: 10px 14px; border-radius: 16px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; animation: fadeUp .3s var(--ease) both; }
   .msg.me { justify-self: end; background: var(--navy); color: #fff; border-bottom-right-radius: 4px; }
@@ -436,7 +439,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v3.7</span>
+  <span class="ver" title="Versione dell'app">v3.8</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -637,8 +640,9 @@ function docRow(f, i, showPath = false, canDelete = true, manual = false) {
   return `<div class="card doc" style="--i:${i}">
     <div class="thumb ${pdf ? 'pdf' : ''}">${img && cached.has(f.id) ? `<img data-thumb="${f.id}" alt="">` : ic(img ? 'image' : isVideo(f) ? 'video' : 'file')}</div>
     <div class="grow"><b>${esc(f.name)}</b><span class="muted">${state}${showPath ? esc(pathLabel(f)) + ' · ' : ''}${new Date(f.modifiedTime).toLocaleDateString('it')}${links ? ` · ${ic('link').replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px"')} ${links} ${links === 1 ? 'macchina' : 'macchine'}` : ''}</span></div>
+    ${pdf && !f.pending && localStorage.ai ? `<button class="mini" data-act="ask-pdf" data-id="${f.id}" title="Chiedi al manuale">${ic('spark')}</button>` : ''}
     <button class="mini" data-act="open-doc" data-id="${f.id}" title="Apri">${ic('open')}</button>
-    <button class="mini" data-act="dl-doc" data-id="${f.id}" title="Scarica">${ic('download')}</button>
+    ${manual ? '' : `<button class="mini" data-act="dl-doc" data-id="${f.id}" title="Scarica">${ic('download')}</button>`}
     ${manual ? `<button class="mini" data-act="manual-menu" data-id="${f.id}" title="Altro">${ic('more')}</button>`
       : canDelete ? `<button class="mini del" data-act="del-doc" data-id="${f.id}" title="Elimina">${ic('trash')}</button>` : ''}
   </div>`;
@@ -690,6 +694,15 @@ const VIEWS = {
   // Assistente IA: risponde sui dati del diario (il modello e la chiave stanno nello script Google).
   assistant() {
     const ready = configured() && localStorage.ai;
+    const doc = byId(S.chatDoc);
+    if (doc) return `<div class="page-head"><button class="crumb" data-act="chat-doc-off" title="Indietro">${ic('back')}</button><div class="grow"><h1>Chiedi al manuale</h1><span class="muted">${esc(localStorage.aiModel || 'gpt-oss-120b')} · risponde leggendo il PDF e cita le pagine</span></div>
+        ${S.chat.length ? `<button class="mini" data-act="chat-clear" title="Nuova conversazione">${ic('trash')}</button>` : ''}</div>
+      <div class="card doc-chip"><div class="thumb pdf">${ic('file')}</div><div class="grow"><b>${esc(doc.name)}</b><span class="muted">${esc(pathLabel(doc))}</span></div><button class="mini" data-act="open-doc" data-id="${doc.id}" title="Apri">${ic('open')}</button></div>
+      <div id="chat" class="chat">${chatHtml()}</div>
+      ${S.chat.length ? '' : `<div class="chips tips">${['Quali sono i collegamenti elettrici?', 'Quali sono i dati tecnici principali?', 'Come si fa la manutenzione?'].map(t => `<button class="chip" data-act="ask" data-id="${esc(t)}">${esc(t)}</button>`).join('')}</div>`}
+      <form class="ask" id="ask"><textarea name="q" rows="1" placeholder="Chiedi qualcosa su questo manuale…" enterkeyhint="send"></textarea>
+        ${SR ? `<button type="button" class="mini" data-mic title="Detta">${ic('mic')}</button>` : ''}<button class="mini send" title="Invia">${ic('send')}</button></form>
+      <p class="muted ai-note">Risponde solo con ciò che trova nel manuale: controlla sempre la pagina citata. Funziona con i PDF di testo, non con quelli scansionati.</p>`;
     const tips = ['Quali note sono ancora da fare?', 'Quante ore ho lavorato questo mese, per cliente?', 'Riassumi le attività dell\'ultima settimana', 'Su quali macchine ci sono PLC Siemens?', 'Differenza tra PROFINET e PROFIBUS?', 'Scrivimi una mail al cliente per fissare un intervento'];
     return `<div class="page-head"><div class="grow"><h1>Assistente</h1><span class="muted">${esc(localStorage.aiModel || 'gpt-oss-120b')} · chiedi qualsiasi cosa, conosce anche il tuo diario</span></div>
         ${S.chat.length ? `<button class="mini" data-act="chat-clear" title="Nuova conversazione">${ic('trash')}</button>` : ''}</div>
@@ -1002,7 +1015,8 @@ async function trashItem(id) {
   saveItems(items().filter(i => !gone.includes(i.id)));
   if (!isLocal(id)) saveOps([...ops().filter(o => o.id !== id), { type: 'trash', id, folder: isFolder(item) }]);
   const cache = await caches.open('files');
-  for (const g of gone) { cache.delete(fileKey(g)); cached.delete(g); }
+  const texts = await caches.open('pdftext');
+  for (const g of gone) { cache.delete(fileKey(g)); texts.delete(fileKey(g)); cached.delete(g); }
 }
 async function addFiles(files, parent, day = '') {
   const cache = await caches.open('files'), list = items();
@@ -1373,7 +1387,7 @@ Regole sui dati tecnici di prodotti specifici (morsetti, cablaggi, codici, param
 }
 
 // Testo semplice con **grassetto** ed elenchi: il resto resta testo, niente HTML dal modello.
-const mdLite = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#{1,4} (.+)$/gm, '<b>$1</b>').replace(/^[-*] /gm, '• ');
+const mdLite = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*([^*\n]+)\*/g, '<i>$1</i>').replace(/^#{1,4} (.+)$/gm, '<b>$1</b>').replace(/^[-*] /gm, '• ');
 const chatHtml = () => S.chat.map(m => m.pending ? '<div class="msg ai typing"><i></i><i></i><i></i></div>'
   : `<div class="msg ${m.role === 'user' ? 'me' : m.role === 'error' ? 'err' : 'ai'}">${m.role === 'user' ? esc(m.content) : mdLite(m.content)}</div>`).join('');
 function drawChat() {
@@ -1398,10 +1412,47 @@ async function ask(q) {
   drawChat();
   const history = S.chat.filter(m => !m.pending && m.role !== 'error').slice(-12);
   let reply;
-  try { reply = { role: 'assistant', content: await ai([{ role: 'system', content: aiContext() }, ...history]) }; }
+  try { reply = { role: 'assistant', content: await ai([{ role: 'system', content: S.chatDoc ? await docContext(S.chatDoc, q) : aiContext() }, ...history]) }; }
   catch (e) { reply = { role: 'error', content: e.message }; }
   S.chat.splice(S.chat.findIndex(m => m.pending), 1, reply);
   drawChat();
+}
+
+// ---------- Chiedi al manuale: testo estratto dal PDF sul dispositivo, all'assistente vanno solo le pagine utili ----------
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/';
+const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// Testo di ogni pagina, estratto una volta sola e poi salvato sul dispositivo.
+async function pdfPages(id) {
+  const c = await caches.open('pdftext'), hit = await c.match(fileKey(id));
+  if (hit) return hit.json();
+  const url = await docUrl(id);
+  if (!url) throw new Error('Il manuale non è ancora sul dispositivo');
+  toast('Leggo il manuale per la prima volta…');
+  const pdfjs = await import(PDFJS + 'pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+  const doc = await pdfjs.getDocument({ url }).promise, pages = [];
+  for (let n = 1; n <= doc.numPages; n++) pages.push((await (await doc.getPage(n)).getTextContent()).items.map(i => i.str).join(' ').replace(/\s+/g, ' ').trim());
+  URL.revokeObjectURL(url);
+  if (pages.join('').length < doc.numPages * 40) throw new Error('Questo PDF sembra scansionato (solo immagini): non c\'è testo da leggere');
+  await c.put(fileKey(id), new Response(JSON.stringify(pages)));
+  return pages;
+}
+async function docContext(id, q) {
+  const f = byId(id), pages = await pdfPages(id);
+  // Il manuale può essere in un'altra lingua: l'assistente propone parole chiave anche tradotte.
+  const kw = await ai([{ role: 'user', content: `Parole chiave per trovare la risposta a questa domanda in un manuale tecnico che può essere in italiano, inglese, tedesco o francese. Dai 10-20 parole singole o sigle, con sinonimi e traduzioni, separate da virgole, senza altro testo.\nDomanda: ${q}` }]);
+  const words = [...new Set(norm(kw + ' ' + q).split(/[^a-z0-9]+/).filter(w => w.length > 2 || /\d/.test(w)))];
+  const ts = pages.map(norm);
+  const idf = words.map(w => { const df = ts.filter(t => t.includes(w)).length; return df ? Math.log(1 + ts.length / df) : 0; });
+  const ranked = ts.map((t, i) => ({ i, s: words.reduce((s, w, k) => s + (t.includes(w) ? idf[k] : 0), 0) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
+  const pick = [];
+  let size = 0;
+  for (const { i } of ranked) { const n = Math.min(pages[i].length, 3000); if (size + n > 10000) break; size += n; pick.push(i); } // ponytail: ~3.000 token per il limite gratuito di Groq
+  pick.sort((a, b) => a - b);
+  return `Sei l'assistente di un programmatore PLC. Rispondi in italiano usando SOLO gli estratti qui sotto del manuale «${f.name}» (${pages.length} pagine), anche se il manuale è in un'altra lingua.
+Indica sempre la pagina (p. N) da cui prendi ogni dato. Se gli estratti non contengono la risposta, dillo chiaramente e suggerisci cosa cercare nel manuale: non usare conoscenze esterne e non inventare nulla.
+
+` + (pick.length ? pick.map(i => `--- Pagina ${i + 1} ---\n${pages[i].slice(0, 3000)}`).join('\n\n') : '(Nessuna pagina del manuale contiene le parole cercate.)');
 }
 
 // Dal testo dettato l'assistente ricava data, ore, cliente, macchina, luogo e descrizione.
@@ -1488,6 +1539,8 @@ const ACTIONS = {
   connect: () => connect(),
   'new-comp': id => editComp(id),
   ask: q => ask(q),
+  'ask-pdf': id => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); S.chatDoc = id; S.chat = []; S.back = S.tab; S.log = S.logDay = null; S.tab = 'assistant'; render('fwd'); scrollTo(0, 0); },
+  'chat-doc-off': () => { S.chatDoc = ''; S.chat = []; S.tab = S.back || 'manuals'; render('back'); },
   'chat-clear': () => { S.chat = []; render(false); },
   'note-done': id => { const n = loadEntries().find(e => e.id === id); saveNote({ ...n, done: !n.done }); },
   async 'edit-note'(id) {
@@ -1533,9 +1586,11 @@ const ACTIONS = {
   },
   async 'manual-menu'(id) {
     const a = await sheet(esc(byId(id).name), `<div class="menu">
+      <button class="btn ghost" value="dl">${ic('download')}Scarica</button>
       <button class="btn ghost" value="link">${ic('link')}Collega a macchine</button>
       <button class="btn ghost" value="move">${ic('move')}Sposta in un'altra categoria</button>
       <button class="btn danger" value="del">${ic('trash')}Elimina</button></div>`, null);
+    if (a === 'dl') ACTIONS['dl-doc'](id);
     if (a === 'link') linkManual(id);
     if (a === 'move') moveManual(id);
     if (a === 'del') ACTIONS['del-doc'](id, document.querySelector(`[data-act=manual-menu][data-id="${id}"]`)?.closest('.doc'));
@@ -1741,6 +1796,7 @@ $('settings').innerHTML = ic('gear');
 $('ai-btn').innerHTML = ic('spark');
 $('ai-btn').onclick = () => {
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  if (S.chatDoc) { S.chatDoc = ''; S.chat = []; }
   S.log = S.logDay = null; S.tab = 'assistant'; render('fwd'); scrollTo(0, document.body.scrollHeight);
 };
 $('settings').onclick = () => {
