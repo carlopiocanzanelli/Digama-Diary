@@ -436,7 +436,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v3.6</span>
+  <span class="ver" title="Versione dell'app">v3.7</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -1347,7 +1347,12 @@ function aiContext() {
 Oggi è ${longDate(today())} (${today()}). Rispondi in italiano, in modo chiaro e pratico, con elenchi quando servono.
 Puoi rispondere a domande su qualsiasi argomento, non solo sul lavoro: usa le tue conoscenze.
 Quando la domanda riguarda il suo lavoro (clienti, macchine, componenti, note, attività, ore, documenti) usa i dati qui sotto e, se un dato non c'è, dillo senza inventare.
-Per i dati tecnici critici (parametri, sicurezza, codici di allarme) ricorda di verificare sul manuale.`];
+Regole sui dati tecnici di prodotti specifici (morsetti, cablaggi, codici, parametri, allarmi, modelli di una marca):
+- Non inventare mai: niente numeri di morsetti, codici, valori o modelli che non conosci con certezza. Meglio dire «non lo so con certezza» che una risposta sicura ma sbagliata.
+- Se non sei sicuro, dillo nella prima frase, poi spiega la regola generale o la norma che si applica (per esempio la numerazione dei contatti EN 60947-5-1) e indica dove verificare: targhetta, codice esatto del modello, scheda del catalogo o manuale del costruttore.
+- Se la domanda è ambigua (per esempio un nome di prodotto che può indicare cose diverse), chiedi il codice o il modello esatto invece di indovinare.
+- Non puoi navigare su internet né cercare documenti: non promettere di farlo. Non inventare codici o modelli nemmeno come esempio.
+- Su sicurezza ed emergenze ricorda sempre di verificare sul manuale prima di cablare.`];
   L.push('', '## Clienti e macchine');
   for (const c of clientsList()) L.push(`- ${c.name}: ${machineTree(c.id).map(mLabel).join('; ') || 'nessuna macchina'}`);
   const all = loadEntries().filter(e => !e.deleted && (!e.machine || byId(e.machine)));
