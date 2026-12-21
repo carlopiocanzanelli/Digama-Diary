@@ -436,7 +436,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v3.4</span>
+  <span class="ver" title="Versione dell'app">v3.5</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -691,7 +691,7 @@ const VIEWS = {
   assistant() {
     const ready = configured() && localStorage.ai;
     const tips = ['Quali note sono ancora da fare?', 'Quante ore ho lavorato questo mese, per cliente?', 'Riassumi le attività dell\'ultima settimana', 'Su quali macchine ci sono PLC Siemens?', 'Differenza tra PROFINET e PROFIBUS?', 'Scrivimi una mail al cliente per fissare un intervento'];
-    return `<div class="page-head"><div class="grow"><h1>Assistente</h1><span class="muted">${esc(localStorage.aiModel || 'DeepSeek V4 Flash')} · chiedi qualsiasi cosa, conosce anche il tuo diario</span></div>
+    return `<div class="page-head"><div class="grow"><h1>Assistente</h1><span class="muted">${esc(localStorage.aiModel || 'Qwen4 35B')} · chiedi qualsiasi cosa, conosce anche il tuo diario</span></div>
         ${S.chat.length ? `<button class="mini" data-act="chat-clear" title="Nuova conversazione">${ic('trash')}</button>` : ''}</div>
       ${ready ? '' : `<div class="card"><b>Assistente non ancora attivo</b><p class="muted">${configured() ? 'Serve la chiave del servizio IA nello script Google: segui il README, sezione «Assistente IA». Poi tocca ⚙ → Sincronizza ora.' : 'Prima collega Google Drive dalle Impostazioni ⚙.'}</p></div>`}
       <div id="chat" class="chat">${chatHtml()}</div>

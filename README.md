@@ -64,7 +64,7 @@ parla solo con Google Drive.
 
 Risponde a domande su qualsiasi argomento e conosce il tuo diario: clienti, macchine, componenti, note, attività e nomi dei documenti. Nel modulo attività c'è anche **Detta** (riconoscimento vocale del browser) e **Compila con l'assistente**, che ricava data, ore, cliente, macchina e luogo dal testo dettato.
 
-- Modello predefinito: **DeepSeek V4 Flash** (open source, rapido, senza fase di ragionamento), tramite il catalogo API di NVIDIA. Per risposte più curate ma lente: proprietà `AI_MODEL` = `moonshotai/kimi-k3.1-pro`.
+- Modello predefinito: **Qwen4 35B** (open source, rapido, senza fase di ragionamento), tramite il catalogo API di NVIDIA. Per risposte più curate ma lente: proprietà `AI_MODEL` = `moonshotai/kimi-k3.1-pro`.
 - La chiave del servizio sta **solo nello script Google** (Proprietà dello script), mai nell'app né su GitHub.
 - All'assistente **non** vengono inviati gli indirizzi IP né le note dei componenti (dove possono esserci password).
 - Le domande e i dati del diario passano dal servizio scelto: leggi i suoi termini d'uso.
