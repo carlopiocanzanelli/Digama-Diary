@@ -234,6 +234,17 @@
   .strip em { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 3 83 / .55); color: #fff; font-style: normal; font-weight: 700; }
 
 
+  .notes { padding: 6px 12px; }
+  .note { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .note .grow { cursor: pointer; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.35; }
+  .note.done .grow { color: var(--muted); text-decoration: line-through; }
+  .note .mini { width: 32px; height: 32px; opacity: .6; } .note .mini svg { width: 18px; height: 18px; }
+  .nchk { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 7px; border: 2px solid var(--sky); color: #fff; transition: background .2s, transform .15s; }
+  .nchk:active { transform: scale(.85); }
+  .done .nchk { background: var(--ok); border-color: var(--ok); } .nchk svg { width: 16px; height: 16px; }
+  .note-add { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
+  .note-add input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 10px 0; background: none; }
+  .folder b.todo { display: inline; color: var(--warn); font-weight: 600; }
   .comps { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-items: start; }
   .comp .row { flex-wrap: nowrap; gap: 4px; }
   .comp .bubble { display: grid; place-items: center; width: 40px; height: 40px; margin-right: 6px; border-radius: 12px; background: var(--sky-soft); color: var(--navy); flex: none; }
@@ -407,7 +418,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v3.1</span>
+  <span class="ver" title="Versione dell'app">v3.2</span>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
 <nav class="tabbar">
@@ -446,6 +457,7 @@ const ICONS = {
   client: 'M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z',
   machine: 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
   add: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+  check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
   sync: 'M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z',
   file: 'M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z',
   image: 'M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z',
@@ -614,10 +626,10 @@ const addCard = (label, act = 'new-folder', id = '') => `<button class="card lin
 
 function folderCard(f, i, act) {
   const all = descendants(f.id), nDocs = all.filter(isDoc).length, nSub = foldersIn(f.id).length;
-  const hours = sumH(entriesOf(f));
+  const hours = sumH(entriesOf(f)), todo = notesOf(f.id).filter(n => !n.done).length;
   return `<div class="card link folder" style="--i:${i}" data-act="${act}" data-id="${f.id}">
     <div class="bubble" ${act === 'open-client' ? `style="background:${clientColor(f.id)}"` : ''}>${ic(act === 'open-client' ? 'client' : 'machine')}</div>
-    <div class="grow"><b>${esc(f.name)}</b><span class="muted">${act === 'open-client' ? nSub + ' macchine · ' : nSub ? nSub + (nSub === 1 ? ' sottomacchina · ' : ' sottomacchine · ') : ''}${nDocs} documenti${hours ? ' · ' + fmtH(hours) + ' h' : ''}</span>
+    <div class="grow"><b>${esc(f.name)}</b><span class="muted">${act === 'open-client' ? nSub + ' macchine · ' : nSub ? nSub + (nSub === 1 ? ' sottomacchina · ' : ' sottomacchine · ') : ''}${nDocs} documenti${hours ? ' · ' + fmtH(hours) + ' h' : ''}${todo ? ` · <b class="todo">${todo} ${todo === 1 ? 'nota' : 'note'} da fare</b>` : ''}</span>
       ${f.pending ? '<br><span class="tag wait">da inviare a Drive</span>' : ''}</div>
     ${ic('chevron')}</div>`;
 }
@@ -726,7 +738,7 @@ const VIEWS = {
         : `${machines.length} ${machines.length === 1 ? 'macchina' : 'macchine'}${related.length ? ' · ' + fmtH(sumH(related)) + ' h' : ''}`}</span></div>
       <button class="mini" data-act="folder-menu" data-id="${here.id}" title="Altro">${ic('more')}</button></div>`;
     return `${head}
-      ${machine ? compSection(machine) : ''}
+      ${machine ? notesSection(machine) + compSection(machine) : ''}
       ${!machine ? `<h2>Macchine</h2><div class="grid stagger">${machines.map((m, i) => folderCard(m, i, 'open-machine')).join('')}${addCard('Nuova macchina')}</div>` : ''}
       ${machine ? machineManuals(machine) : ''}
       ${docs.length ? `<h2>Documenti</h2>${docsList(docs)}` : ''}`;
@@ -1265,6 +1277,26 @@ async function moveManual(id) {
   changed();
 }
 
+// ---------- Note della macchina, da spuntare quando sono fatte ----------
+// Salvate nel diario come voci { kind: 'note', machine, text, done }: si sincronizzano come le attività.
+const notesOf = id => loadEntries().filter(e => e.kind === 'note' && e.machine === id && !e.deleted)
+  .sort((a, b) => a.done - b.done || a.created - b.created);
+function notesSection(m) {
+  const list = notesOf(m.id), open = list.filter(n => !n.done).length;
+  return `<h2>Note${list.length ? `<span class="muted" style="text-transform:none;font-weight:400;margin-left:2px">· ${open ? open + ' da fare' : 'tutte fatte'}</span>` : ''}</h2>
+    <div class="card notes">${list.map(n => `<div class="note ${n.done ? 'done' : ''}">
+        <button class="nchk" data-act="note-done" data-id="${n.id}" role="checkbox" aria-checked="${!!n.done}" title="${n.done ? 'Segna da fare' : 'Segna come fatta'}">${n.done ? ic('check') : ''}</button>
+        <span class="grow" data-act="edit-note" data-id="${n.id}">${esc(n.text)}</span>
+        <button class="mini del" data-act="del-note" data-id="${n.id}" title="Elimina">${ic('trash')}</button></div>`).join('')}
+      <form class="note-add" data-machine="${m.id}"><input name="text" placeholder="Aggiungi una nota…" autocomplete="off" enterkeyhint="done">
+        <button class="mini" title="Aggiungi">${ic('add')}</button></form></div>`;
+}
+function saveNote(n) {
+  saveEntries([...loadEntries().filter(x => x.id !== n.id), { ...n, updated: Date.now() }]);
+  localStorage.diaryDirty = '1';
+  changed();
+}
+
 // ---------- Componenti della macchina (robot, PLC, HMI…), tutti visibili nella pagina della macchina ----------
 // Salvati nel diario come voci { kind: 'comp', machine }: si sincronizzano come le attività, senza cambiare lo script.
 // date: '' perché le versioni precedenti dell'app ordinano tutte le voci per data.
@@ -1312,6 +1344,13 @@ async function editComp(machine, id, copy) {
 const ACTIONS = {
   connect: () => connect(),
   'new-comp': id => editComp(id),
+  'note-done': id => { const n = loadEntries().find(e => e.id === id); saveNote({ ...n, done: !n.done }); },
+  async 'edit-note'(id) {
+    const n = loadEntries().find(e => e.id === id);
+    const v = await sheet('Modifica nota', `<label>Nota<textarea name="text" required>${esc(n.text)}</textarea></label>`, 'Salva');
+    if (v) saveNote({ ...n, text: v.text.trim() });
+  },
+  'del-note': id => saveNote({ ...loadEntries().find(e => e.id === id), deleted: true }),
   'edit-comp': id => editComp(null, id),
   'dup-comp': id => editComp(loadEntries().find(e => e.id === id).machine, id, true),
   async 'del-comp'(id, el) {
@@ -1448,6 +1487,14 @@ async function uploadFiles(files) {
 }
 
 $('main').onclick = e => { const b = e.target.closest('[data-act]'); if (b) ACTIONS[b.dataset.act](b.dataset.id, b); };
+$('main').onsubmit = e => {
+  if (!e.target.matches('.note-add')) return;
+  e.preventDefault();
+  const text = e.target.text.value.trim();
+  if (!text) return;
+  saveNote({ id: crypto.randomUUID(), kind: 'note', machine: e.target.dataset.machine, text, done: false, created: Date.now(), date: '' });
+  document.querySelector('.note-add input')?.focus();
+};
 $('main').onchange = e => { if (e.target.matches('[data-filter]')) { S.filter = e.target.value; render(false); } };
 $('main').oninput = e => {
   if (e.target.matches('[data-search]')) { S.q = e.target.value; $('results').innerHTML = VIEWS.clientsRoot(); afterRender(); }
