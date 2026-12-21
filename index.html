@@ -52,6 +52,8 @@
   .icon-btn { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; transition: background .2s, transform .2s var(--ease); }
   .icon-btn:hover { background: rgb(255 255 255 / .15); }
   .icon-btn:active { transform: scale(.9); }
+  @media (max-width: 420px) { .icon-btn { width: 38px; height: 38px; } .brand .logo { height: 26px; } }
+  #settings svg { transition: transform .6s var(--ease); } #settings:hover svg { transform: rotate(90deg); }
   .spin svg { animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(-360deg); } }
   #sync.done svg { animation: done .7s var(--ease); }
@@ -321,7 +323,7 @@
   .detail-head h3 { margin: 0; font-size: 1.15rem; text-transform: capitalize; }
   .detail-head .btn { background: rgb(255 255 255 / .2); }
 
-  .conn { display: flex; align-items: center; gap: 12px; margin-top: 28px; }
+  .conn { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
   .conn .bubble { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--sky-soft); color: var(--navy); }
 
   /* FAB */
@@ -404,8 +406,9 @@
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
     <small id="who"></small>
   </a>
-  <span class="ver" title="Versione dell'app">v2.0</span>
+  <span class="ver" title="Versione dell'app">v2.1</span>
   <button id="sync" class="icon-btn" title="Sincronizza ora"></button>
+  <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
 <nav class="tabbar">
   <span class="indicator"></span>
@@ -458,6 +461,7 @@ const ICONS = {
   place: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
   history: 'M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
   play: 'M8 5v14l11-7z',
+  gear: 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
   more: 'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
   link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
   move: 'M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 12v-3h-4v-4h4V8l5 5-5 5z',
@@ -635,10 +639,22 @@ const VIEWS = {
       ${entries.length ? `<div class="list stagger">${entries.slice(0, 3).map(entryCard).join('')}</div>` : empty('book', 'Il diario è vuoto. Tocca + per scrivere la prima attività.')}
       <h2>Documenti recenti</h2>
       ${docs.length ? `<div class="list stagger">${docs.slice(0, 5).map((d, i) => docRow(d, i, true)).join('')}</div>` : empty('file', 'Nessun documento ancora.')}
-      <div class="card link conn" data-act="connect"><div class="bubble">${ic('cloud')}</div>
-        <div class="grow"><b>Google Drive</b><br><span class="muted">${configured() ? 'Collegato · sincronizzazione automatica' : 'Non collegato · tocca per collegare'}</span></div>${ic('chevron')}</div>
-      ${configured() ? `<div class="card link conn" data-act="share-link"><div class="bubble">${ic('newwin')}</div>
-        <div class="grow"><b>Collega un altro dispositivo</b><br><span class="muted">Manda il link al telefono e aprilo: si collega da solo</span></div>${ic('chevron')}</div>` : ''}`;
+`;
+  },
+
+  // Impostazioni: collegamento a Google Drive, altri dispositivi, informazioni sull'app.
+  settings() {
+    const last = localStorage.lastSync ? new Date(+localStorage.lastSync).toLocaleString('it', { dateStyle: 'short', timeStyle: 'short' }) : '';
+    const row = (act, icon, title, sub, extra = '') => `<div class="card link conn" data-act="${act}"><div class="bubble">${ic(icon)}</div>
+      <div class="grow"><b>${title}</b><br><span class="muted">${sub}</span></div>${extra || ic('chevron')}</div>`;
+    return `<div class="page-head"><div class="grow"><h1>Impostazioni</h1></div></div>
+      <h2>Google Drive</h2>
+      ${row('connect', 'cloud', configured() ? 'Collegato' : 'Non collegato',
+        configured() ? `${localStorage.who ? esc(localStorage.who) + ' · ' : ''}sincronizzazione automatica${last ? '<br>Ultima sincronizzazione: ' + last : ''}` : 'Tocca per collegare lo script Google')}
+      ${configured() ? row('sync-now', 'sync', 'Sincronizza ora', pendingCount() ? `${pendingCount()} modifiche in attesa` : 'Tutto aggiornato') : ''}
+      ${configured() ? `<h2>Altri dispositivi</h2>${row('share-link', 'newwin', 'Collega un altro dispositivo', 'Manda il link al telefono e aprilo: si collega da solo')}` : ''}
+      <h2>App</h2>
+      ${row('replay-intro', 'play', 'Rivedi l\'animazione iniziale', 'Digama Diary ' + document.querySelector('.ver').textContent)}`;
   },
 
   diary() {
@@ -832,6 +848,8 @@ function render(anim = true) {
     b.classList.toggle('active', b.dataset.tab === S.tab);
     if (b.dataset.tab === S.tab) document.querySelector('.indicator').style.setProperty('--i', i);
   });
+  document.querySelector('.indicator').style.opacity = TAB_ORDER.includes(S.tab) ? 1 : 0;
+  $('fab').style.display = S.tab === 'settings' ? 'none' : '';
   const fabIcon = S.tab === 'manuals' || S.tab === 'clients' && (!S.log || S.logDay) ? 'upload' : 'add';
   if ($('fab').dataset.icon !== fabIcon) {
     $('fab').innerHTML = ic(fabIcon); $('fab').dataset.icon = fabIcon; $('fab').title = fabIcon === 'add' ? 'Nuova attività' : 'Carica documenti';
@@ -1277,6 +1295,8 @@ async function editSpec(id) {
 // ---------- Azioni ----------
 const ACTIONS = {
   connect: () => connect(),
+  'sync-now': () => sync(true),
+  'replay-intro': () => { delete sessionStorage.introDone; location.reload(); },
   async 'share-link'() {
     if (!await sheet('Collega un altro dispositivo', `<p class="muted">Ti preparo un link: aprilo sul telefono (o su un altro PC) e l'app si collega da sola a Google Drive.</p>
       <p class="muted"><b>Il link contiene la chiave segreta</b>: mandalo solo a te stesso (per esempio una mail a te o una nota) e cancellalo dopo averlo aperto.</p>
@@ -1495,6 +1515,11 @@ addEventListener('keydown', e => {
 });
 $('home-link').onclick = e => { e.preventDefault(); if (!$('viewer').hidden) closeViewer(); document.querySelector('.tabbar [data-tab=home]').click(); };
 $('sync').innerHTML = ic('sync');
+$('settings').innerHTML = ic('gear');
+$('settings').onclick = () => {
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  S.log = S.logDay = null; S.tab = 'settings'; render('fwd'); scrollTo(0, 0);
+};
 $('sync').onclick = () => sync(true);
 $('pick').onchange = e => { const f = [...e.target.files]; e.target.value = ''; uploadFiles(f); };
 
