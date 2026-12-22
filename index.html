@@ -217,7 +217,7 @@
   .search:focus-within { border-color: var(--sky); }
   .search input { flex: 1; border: 0; outline: 0; padding: 10px 0; font: inherit; background: none; }
   select, input, textarea { font: inherit; color: var(--text); }
-  .select { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+  .select { min-width: 140px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
 
   .empty { text-align: center; padding: 36px 16px; color: var(--muted); }
   .empty .bubble { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 12px; border-radius: 24px;
@@ -486,7 +486,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v4.6</span>
+  <span class="ver" title="Versione dell'app">v4.7</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -535,6 +535,7 @@ const ICONS = {
   check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
   sync: 'M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z',
   file: 'M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z',
+  person: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
   camera: 'M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-1.8a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z',
   image: 'M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z',
   download: 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',
@@ -590,7 +591,7 @@ const docDay = d => d.day || iso(new Date(d.modifiedTime)); // giorno a cui appa
 
 // ---------- Stato ----------
 const TAB_ORDER = ['home', 'diary', 'calendar', 'clients', 'manuals', 'tools'];
-const S = { tool: '', cq: '', clang: '', copyFrom: '', chat: [], mcat: '', mq: '', tab: 'home', path: [], log: null, logDay: null, logMachine: '', filter: '', q: '', month: today().slice(0, 7), day: today() };
+const S = { author: '', tool: '', cq: '', clang: '', copyFrom: '', chat: [], mcat: '', mq: '', tab: 'home', path: [], log: null, logDay: null, logMachine: '', filter: '', q: '', month: today().slice(0, 7), day: today() };
 let busy = false, again = false, progress = '', lastError = '';
 const cached = new Set();   // id dei documenti salvati sul dispositivo
 const thumbs = new Map();   // anteprime immagini già caricate
@@ -639,6 +640,10 @@ const weekStart = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDa
 const pathLabel = doc => { const p = []; let id = doc.parents?.[0]; while (id && id !== root()) { const f = byId(id); if (!f) break; p.unshift(f.name); id = f.parents?.[0]; } return p.join(' › ') || 'Generali'; };
 const clientColor = id => COLORS[Math.max(0, clientsList().findIndex(c => c.id === id)) % COLORS.length];
 const pendingCount = () => items().filter(i => i.pending).length + ops().length + (localStorage.diaryDirty ? 1 : 0);
+// Ogni dispositivo ha il nome di chi lo usa (localStorage.me): firma le nuove attività. "-" nel filtro = attività senza nome.
+const authors = () => [...new Set(activeEntries().map(e => e.author || ''))].sort((a, b) => !a - !b || a.localeCompare(b));
+const byAuthor = list => S.author && authors().includes(S.author === '-' ? '' : S.author) ? list.filter(e => (e.author || '-') === S.author) : list;
+const authorSelect = () => { const all = authors(); return all.length < 2 ? '' : `<select class="select grow" data-author title="Persona"><option value="">Tutte le persone</option>${all.map(a => `<option value="${esc(a || '-')}" ${(a || '-') === S.author ? 'selected' : ''}>${esc(a) || 'Senza nome'}</option>`).join('')}</select>`; };
 const entriesOf = f => activeEntries().filter(e => isClient(f) ? e.client === f.id : chain(e.machine).includes(f.id));
 
 // ---------- Interfaccia di base ----------
@@ -678,7 +683,7 @@ function updateStatus() {
 const empty = (icon, text) => `<div class="empty"><div class="bubble">${ic(icon)}</div>${text}</div>`;
 const tags = (e, skipClient) => {
   const c = byId(e.client), m = byId(e.machine);
-  return `${c && !skipClient ? `<span class="tag">${ic('client')}${esc(c.name)}</span>` : ''}${m ? `<span class="tag">${ic('machine')}${esc(mLabel(m))}</span>` : ''}${e.place ? `<span class="tag">${ic('place')}${esc(e.place)}</span>` : ''}${e.hours ? `<span class="tag">${ic('clock')}${fmtH(e.hours)} h</span>` : ''}`;
+  return `${c && !skipClient ? `<span class="tag">${ic('client')}${esc(c.name)}</span>` : ''}${m ? `<span class="tag">${ic('machine')}${esc(mLabel(m))}</span>` : ''}${e.place ? `<span class="tag">${ic('place')}${esc(e.place)}</span>` : ''}${e.hours ? `<span class="tag">${ic('clock')}${fmtH(e.hours)} h</span>` : ''}${e.author ? `<span class="tag">${ic('person')}${esc(e.author)}</span>` : ''}`;
 };
 
 function entryCard(e, i) {
@@ -723,7 +728,7 @@ function folderCard(f, i, act) {
 const docsList = (docs, showPath) => docs.length ? `<div class="list stagger">${docs.map((d, i) => docRow(d, i, showPath)).join('')}</div>` : empty('file', 'Nessun documento qui. Usa il pulsante in basso per caricarne.');
 
 function dayDetail() {
-  const list = activeEntries().filter(e => e.date === S.day);
+  const list = byAuthor(activeEntries()).filter(e => e.date === S.day);
   const docs = items().filter(i => isDoc(i) && docDay(i) === S.day);
   return `<div class="detail-head"><div class="grow"><h3>${longDate(S.day)}</h3>
       <span>${list.length ? `${list.length} attività · ${fmtH(sumH(list))} h` : 'Nessuna attività'}</span></div>
@@ -735,14 +740,14 @@ function dayDetail() {
 const VIEWS = {
   home() {
     const h = new Date().getHours(), entries = activeEntries(), ws = weekStart();
-    const week = sumH(entries.filter(e => e.date >= ws));
+    const me = localStorage.me, week = sumH(entries.filter(e => e.date >= ws && (!me || e.author === me))); // le 40 ore sono di una persona, non del gruppo
     const docs = items().filter(isDoc), seen = viewCounts();
     const top = docs.filter(d => seen[d.id]).sort((a, b) => seen[b.id] - seen[a.id] || a.name.localeCompare(b.name)).slice(0, 5);
     const more = (tab, label) => `<button class="more" data-act="go-tab" data-id="${tab}">${label}</button>`;
     const stat = (icon, n, label, tab) => `<div class="card link stat" data-act="go-tab" data-id="${tab}"><div class="bubble">${ic(icon)}</div><div><b class="count" data-to="${n}">0</b><span class="muted">${label}</span></div></div>`;
-    return `<section class="hero vid" data-video="robot-bianco"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${localStorage.who ? ', ' + esc(localStorage.who.split(' ')[0]) : ''} <span class="wave">👋</span></h1>
+    return `<section class="hero vid" data-video="robot-bianco"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${me || localStorage.who ? ', ' + esc((me || localStorage.who).split(' ')[0]) : ''} <span class="wave">👋</span></h1>
         <p>${longDate(today())}</p></section>
-      <div class="stats">${stat('clock', week, 'ore questa settimana', 'calendar')}${stat('book', entries.length, 'attività nel diario', 'diary')}${stat('client', clientsList().length, 'clienti', 'clients')}${stat('file', docs.length, 'documenti', 'manuals')}</div>
+      <div class="stats">${stat('clock', week, me ? 'tue ore questa settimana' : 'ore questa settimana', 'calendar')}${stat('book', entries.length, 'attività nel diario', 'diary')}${stat('client', clientsList().length, 'clienti', 'clients')}${stat('file', docs.length, 'documenti', 'manuals')}</div>
       <div class="card goal"><div class="row"><b class="grow">Settimana</b><span class="muted">${fmtH(week)} / ${WEEK_GOAL} h</span></div>
         <div class="bar"><i data-pct="${Math.min(100, week / WEEK_GOAL * 100)}"></i></div></div>
       <h2>Ultime attività${entries.length > 3 ? more('diary', 'Vedi tutte') : ''}</h2>
@@ -811,16 +816,18 @@ const VIEWS = {
         configured() ? `${localStorage.who ? esc(localStorage.who) + ' · ' : ''}sincronizzazione automatica${last ? '<br>Ultima sincronizzazione: ' + last : ''}` : 'Tocca per collegare lo script Google')}
       ${configured() ? row('sync-now', 'sync', 'Sincronizza ora', `<span id="sync-state">${syncState()}</span>`) : ''}
       ${configured() ? `<h2>Altri dispositivi</h2>${row('share-link', 'newwin', 'Collega un altro dispositivo', 'Manda il link al telefono e aprilo: si collega da solo')}` : ''}
+      <h2>Chi usa questo dispositivo</h2>
+      ${row('my-name', 'person', localStorage.me ? esc(localStorage.me) : 'Imposta il tuo nome', 'Firma le attività che scrivi da qui')}
       <h2>App</h2>
       ${row('replay-intro', 'play', 'Rivedi l\'animazione iniziale', 'Digama Diary ' + document.querySelector('.ver').textContent)}`;
   },
 
   diary() {
-    const all = activeEntries(), ws = weekStart();
+    const all = byAuthor(activeEntries()), ws = weekStart();
     const list = S.filter ? all.filter(e => e.client === S.filter) : all;
     return `<div class="page-head"><div class="grow"><h1>Diario</h1></div></div>
       <div class="row">
-        <select class="select grow" data-filter><option value="">Tutti i clienti</option>${clientsList().map(c => `<option value="${c.id}" ${c.id === S.filter ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+        <select class="select grow" data-filter><option value="">Tutti i clienti</option>${clientsList().map(c => `<option value="${c.id}" ${c.id === S.filter ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>${authorSelect()}
         <span class="tag">${ic('clock')}Settimana ${fmtH(sumH(list.filter(e => e.date >= ws)))} h</span><span class="tag">Totale ${fmtH(sumH(list))} h</span></div>
       <h2>${list.length} attività</h2>
       ${list.length ? `<div class="list stagger">${list.map(entryCard).join('')}</div>` : empty('book', 'Nessuna attività. Tocca + per aggiungerne una.')}`;
@@ -829,7 +836,7 @@ const VIEWS = {
   calendar() {
     const [y, m] = S.month.split('-').map(Number);
     const offset = (new Date(y, m - 1, 1).getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
-    const month = activeEntries().filter(e => e.date.startsWith(S.month));
+    const month = byAuthor(activeEntries()).filter(e => e.date.startsWith(S.month));
     const byDay = {};
     for (const e of month) (byDay[e.date] ||= []).push(e);
     const visited = [...new Set(month.map(e => e.client).filter(byId))];
@@ -848,6 +855,7 @@ const VIEWS = {
         <h1>${new Date(y, m - 1, 1).toLocaleDateString('it', { month: 'long', year: 'numeric' })}</h1>
         <button class="btn ghost" data-act="month" data-id="0">Oggi</button>
         <button class="mini" data-act="month" data-id="1" title="Mese successivo">${ic('chevron')}</button></div>
+      ${authorSelect() ? `<div class="row" style="margin-bottom:12px">${authorSelect()}</div>` : ''}
       <div class="card cal-wrap"><div class="cal-grid ${S.slide || ''}" id="cal-grid">
         ${['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'].map(w => `<span class="wd">${w}</span>`).join('')}${cells.join('')}</div>
         ${visited.length ? `<div class="legend">${visited.map(c => `<span><i style="background:${clientColor(c)}"></i>${esc(byId(c).name)}</span>`).join('')}</div>` : ''}</div>
@@ -1154,6 +1162,7 @@ async function link(url, key) {
     localStorage.who = user; localStorage.ai = ai ? '1' : '';
     toast('Google Drive collegato ✓', 'ok');
     sync(true);
+    if (!localStorage.me) askName();
   } catch (e) {
     for (const [k, val] of Object.entries(prev)) val ? localStorage[k] = val : localStorage.removeItem(k);
     toast(e.message, 'err');
@@ -1345,7 +1354,28 @@ function context() {
 }
 
 // from: attività da duplicare (stessi dati, nuova data)
+// Nome di chi usa il dispositivo. Può anche firmare le attività già scritte (la prima volta) o correggere quelle col nome vecchio.
+async function askName() {
+  const prev = localStorage.me || '', mine = e => !e.deleted && !e.kind && (e.author || '') === prev, n = loadEntries().filter(mine).length;
+  const v = await sheet('Come ti chiami?', `<p class="muted">Il nome comparirà sulle attività che scrivi da questo dispositivo.</p>
+    <label>Nome<input name="me" required maxlength="40" autofocus autocomplete="off" list="authors" value="${esc(prev)}" placeholder="es. Mario Rossi"></label>
+    <datalist id="authors">${authors().filter(Boolean).map(a => `<option value="${esc(a)}">`).join('')}</datalist>
+    ${n ? `<label class="check"><input type="checkbox" name="claim" ${prev ? 'checked' : ''}><span>${prev ? `Aggiorna anche le attività firmate «${esc(prev)}» (${n})` : `Le attività già scritte senza nome sono mie (${n})`}</span></label>` : ''}`);
+  const typed = v?.me?.trim().replace(/\s+/g, ' ');
+  if (!typed) return false;
+  const me = authors().find(a => a.toLowerCase() === typed.toLowerCase() && a !== prev) || typed; // stesso nome scritto diverso: non crea una seconda persona
+  if (v.claim && me !== prev) {
+    saveEntries(loadEntries().map(e => mine(e) ? { ...e, author: me, updated: Date.now() } : e));
+    localStorage.diaryDirty = '1';
+  }
+  localStorage.me = me;
+  toast('Ciao ' + me.split(' ')[0] + ' 👋', 'ok');
+  changed();
+  return true;
+}
+
 async function editEntry(id, date, from) {
+  if (!id && !localStorage.me && !await askName()) return;
   const old = loadEntries().find(x => x.id === id);
   const e = old || (from ? { date: today(), hours: from.hours, text: from.text, place: from.place, client: from.client, machine: from.machine }
     : { date: date || today(), hours: '', text: '', place: '', ...context() });
@@ -1377,7 +1407,7 @@ async function editEntry(id, date, from) {
   const v = await p;
   mic?.rec?.stop();
   if (!v) return;
-  const entry = { ...e, id: e.id || crypto.randomUUID(), date: v.date, hours: parseFloat(v.hours) || 0, client: v.client, machine: v.machine,
+  const entry = { ...e, author: old ? old.author : localStorage.me, id: e.id || crypto.randomUUID(), date: v.date, hours: parseFloat(v.hours) || 0, client: v.client, machine: v.machine,
     place: v.place.trim(), text: v.text.trim(), updated: Date.now() };
   saveEntries([...loadEntries().filter(x => x.id !== entry.id), entry]);
   localStorage.diaryDirty = '1';
@@ -1487,7 +1517,7 @@ function dictate(btn, field) {
 function aiContext() {
   const name = id => byId(id)?.name || '';
   const where = id => byId(id) ? name(chain(id)[0]) + (chain(id).length > 1 ? ' › ' + mLabel(byId(id)) : '') : '';
-  const L = [`Sei l'assistente di Digama Diary, il diario di lavoro di ${localStorage.who || 'un tecnico'}, programmatore PLC che integra celle di pallettizzazione con robot KUKA e ABB.
+  const L = [`Sei l'assistente di Digama Diary, il diario di lavoro condiviso di un gruppo di programmatori PLC che integrano celle di pallettizzazione con robot KUKA e ABB. Ti scrive ${localStorage.me || localStorage.who || 'un tecnico'}: «io» e «mie» si riferiscono alle attività firmate con questo nome.
 Oggi è ${longDate(today())} (${today()}). Rispondi in italiano, in modo chiaro e pratico, con elenchi quando servono.
 Puoi rispondere a domande su qualsiasi argomento, non solo sul lavoro: usa le tue conoscenze.
 Quando la domanda riguarda il suo lavoro (clienti, macchine, componenti, note, attività, ore, documenti) usa i dati qui sotto e, se un dato non c'è, dillo senza inventare.
@@ -1507,7 +1537,7 @@ Regole sui dati tecnici di prodotti specifici (morsetti, cablaggi, codici, param
   L.push('', '## Attività (dalla più recente)');
   let size = L.join('\n').length;
   for (const e of activeEntries()) {
-    const line = `- ${e.date} · ${name(e.client) || 'nessun cliente'}${e.machine && byId(e.machine) ? ' › ' + mLabel(byId(e.machine)) : ''} · ${fmtH(e.hours || 0)} h${e.place ? ' · ' + e.place : ''}: ${e.text}`;
+    const line = `- ${e.date} · ${name(e.client) || 'nessun cliente'}${e.machine && byId(e.machine) ? ' › ' + mLabel(byId(e.machine)) : ''} · ${fmtH(e.hours || 0)} h${e.author ? ' · di ' + e.author : ''}${e.place ? ' · ' + e.place : ''}: ${e.text}`;
     if ((size += line.length) > 12000) { L.push('- … attività più vecchie omesse'); break; } // ponytail: ~3.500 token per stare nel limite gratuito di Groq (8.000/min); alzare con un piano a pagamento
     L.push(line);
   }
@@ -1898,6 +1928,7 @@ const ACTIONS = {
   'comp-photo': (id, el) => openViewer(id, photosOf(el.dataset.comp).map(p => p.id), true),
   'copy-ip': ip => navigator.clipboard.writeText(ip).then(() => toast('IP ' + ip + ' copiato', 'ok')),
   'go-tab': tab => document.querySelector(`.tabbar [data-tab=${tab}]`).click(),
+  'my-name': () => askName(),
   'sync-now': () => sync(true),
   'replay-intro': () => { delete sessionStorage.introDone; location.reload(); },
   async 'share-link'() {
@@ -2045,6 +2076,7 @@ $('main').addEventListener('click', e => { const b = e.target.closest('#ask [dat
 $('main').onchange = e => {
   const t = e.target;
   if (t.matches('[data-filter]')) { S.filter = t.value; render(false); }
+  if (t.matches('[data-author]')) { S.author = t.value; render(false); }
   if (t.matches('#copy-form [name=from]')) { S.copyFrom = t.value; render(false); }
   if (t.matches('#copy-form [name=to]')) { const l = t.form.querySelector('[data-new]'), on = t.value === 'new'; l.hidden = !on; l.firstElementChild.disabled = !on; if (on) l.firstElementChild.focus(); }
 };

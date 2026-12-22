@@ -6,7 +6,7 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
 
 ## Cosa fa
 - **Home**: ore della settimana (con la barra fino a 40 h), attività, clienti, documenti, ultime attività e documenti che apri più spesso (contando PC e telefono insieme).
-- **Diario**: attività con data, ore, luogo, descrizione, cliente e macchina. Puoi filtrarle per cliente e vedere le ore della settimana e quelle totali.
+- **Diario**: attività con data, ore, luogo, descrizione, cliente e macchina. Ogni attività è firmata da chi l'ha scritta (il nome si imposta su ogni dispositivo, in Impostazioni). Puoi filtrarle per cliente e per persona e vedere le ore della settimana e quelle totali.
 - **Calendario**: vista del mese con le ore di ogni giorno e i clienti, ciascuno con il suo colore. Tocca un giorno per vederne il dettaglio.
 - **Clienti → Macchine**: ogni cliente ha le sue macchine. Clienti e macchine hanno file (foto, video e PDF) e un **Log attività**:
   una pagina a parte con la cronologia giorno per giorno. Tocca un giorno per aprire la sua pagina con attività, foto, video e
