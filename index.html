@@ -482,7 +482,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v5.2</span>
+  <span class="ver" title="Versione dell'app">v5.3</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -655,9 +655,13 @@ function toast(msg, type = '') {
 function sheet(title, body, okLabel = 'Salva', danger = false) {
   const d = $('sheet');
   d.innerHTML = `<form method="dialog"><h3>${title}</h3>${body}<div class="row end">
-    <button class="btn ghost" value="" formnovalidate>Annulla</button>
+    <button type="button" class="btn ghost" data-cancel>Annulla</button>
     ${okLabel ? `<button class="btn ${danger ? 'danger' : ''}" value="ok">${okLabel}</button>` : ''}</div></form>`;
   d.returnValue = '';
+  // «Annulla» non è un pulsante di invio: altrimenti il tasto Invio sceglierebbe lui, che è il primo, e non si salverebbe.
+  d.querySelector('[data-cancel]').onclick = () => d.close();
+  // Nei testi lunghi Invio va a capo: si salva con Ctrl+Invio.
+  d.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.matches('textarea')) { e.preventDefault(); d.querySelector('[value=ok]')?.click(); } };
   d.showModal();
   return new Promise(res => d.onclose = () => res(d.returnValue === 'ok' ? Object.fromEntries(new FormData(d.querySelector('form'))) : d.returnValue || null));
 }
