@@ -15,7 +15,7 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
   I file caricati dalla pagina di un giorno restano assegnati a quel giorno. Nel log di un cliente puoi filtrare per macchina.
 - **File grandi**: i file viaggiano a pezzi da 8 MB, quindi passano anche i video. Foto e PDF vengono salvati sul dispositivo
   per l'uso offline; i video si scaricano solo quando li apri, poi restano sul dispositivo.
-- **Componenti della macchina**: robot, PLC, HMI, inverter, sicurezze, switch… con IP (si copia con un tocco), subnet, nome PROFINET, firmware, matricola e note, tutti nella pagina della macchina e sincronizzati su tutti i dispositivi.
+- **Componenti della macchina**: robot, PLC, HMI, inverter, sicurezze, switch… con IP (si copia con un tocco), subnet, nome PROFINET, firmware, matricola, note e foto (scattate o dalla galleria, salvate nella cartella della macchina su Drive), tutti nella pagina della macchina e sincronizzati su tutti i dispositivi.
 - **Manuali**: sezione con categorie (sottocartelle di `Manuali` su Drive), ricerca e uso offline. Dal menu ⋯ di un manuale
   puoi spostarlo in una sottocartella (anche nuova) o collegarlo a una o più macchine; dalla pagina di una macchina, «Collega» sceglie
   i manuali. I collegamenti viaggiano con il diario.

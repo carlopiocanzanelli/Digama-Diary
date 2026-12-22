@@ -296,6 +296,10 @@
   .ip small { font-weight: 400; color: var(--muted); font-size: .8rem; } .ip svg { width: 16px; height: 16px; color: var(--sky); }
   .ip:active { transform: scale(.96); }
   .comp dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 10px 0 0; }
+  .photos { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); margin-top: 12px; }
+  .photos .media { width: 100%; padding: 0; border-radius: 12px; }
+  .photos .add { border: 2px dashed var(--sky); background: none; color: var(--sky); font-size: .72rem; font-weight: 600; align-content: center; gap: 2px; }
+  .v-top [hidden] { display: none; }
   .comp dl:empty { display: none; } .comp dl .wide { grid-column: 1 / -1; }
   .comp dt { font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
   .comp dd { margin: 2px 0 0; font-size: .9rem; font-weight: 500; overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -479,7 +483,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v4.3</span>
+  <span class="ver" title="Versione dell'app">v4.4</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -500,9 +504,10 @@
 <dialog id="sheet"></dialog>
 <div id="toasts"></div>
 <input type="file" id="pick" multiple hidden accept="image/*,video/*,application/pdf">
+<input type="file" id="pick-photo" multiple hidden accept="image/*">
 <div id="viewer" hidden>
   <div class="v-top"><b id="v-name"></b>
-    <button class="icon-btn" id="v-dl" title="Scarica"></button><button class="icon-btn" id="v-close" title="Chiudi"></button></div>
+    <button class="icon-btn" id="v-del" title="Elimina foto" hidden></button><button class="icon-btn" id="v-dl" title="Scarica"></button><button class="icon-btn" id="v-close" title="Chiudi"></button></div>
   <div class="v-stage" id="v-stage"></div>
   <div class="v-bottom" id="v-info"></div>
 </div>
@@ -856,7 +861,7 @@ const VIEWS = {
       <label class="search" style="margin-top:14px">${ic('search')}<input data-search placeholder="Cerca documenti, clienti, macchine…" value="${esc(S.q)}"></label>
       <div id="results">${VIEWS.clientsRoot()}</div>`;
 
-    const here = machine || client, related = entriesOf(here), docs = docsIn(here.id), machines = machinesOf(client.id);
+    const here = machine || client, related = entriesOf(here), inComp = new Set(photoLinks().map(e => e.file)), docs = docsIn(here.id).filter(d => !inComp.has(d.id)), machines = machinesOf(client.id);
     // Intestazione: indietro, nome, e un solo menu ⋯ per le azioni meno frequenti.
     const head = `<div class="page-head"><button class="mini" data-act="crumb" data-id="${S.path.length - 1}" title="Indietro">${ic('back')}</button>
       <div class="grow"><h1>${esc(here.name)}<button class="log-q" data-act="open-log" data-id="${here.id}" title="Log attività" aria-label="Log attività">${ic('clock')}Log</button></h1><span class="muted">${machine ? (parent.id === client.id ? 'Macchina di ' : 'Parte di ' + esc(parent.name) + ' · ') + esc(client.name)
@@ -1155,9 +1160,9 @@ const newIds = new Map(), liveId = id => newIds.get(id) || id; // per chi aveva 
 function replaceId(a, b) {
   newIds.set(a, b);
   saveItems(items().map(i => ({ ...i, id: i.id === a ? b : i.id, parents: i.parents?.map(p => p === a ? b : p) })));
-  saveEntries(loadEntries().map(e => e.kind === 'views' && e.counts[a] ? { ...e, counts: Object.fromEntries(Object.entries(e.counts).map(([k, n]) => [k === a ? b : k, n])), updated: Date.now() } : e.client === a || e.machine === a || e.manual === a || e.machines?.includes(a)
+  saveEntries(loadEntries().map(e => e.kind === 'views' && e.counts[a] ? { ...e, counts: Object.fromEntries(Object.entries(e.counts).map(([k, n]) => [k === a ? b : k, n])), updated: Date.now() } : e.client === a || e.machine === a || e.manual === a || e.file === a || e.machines?.includes(a)
     ? { ...e, client: e.client === a ? b : e.client, machine: e.machine === a ? b : e.machine,
-        ...(e.kind === 'mlink' && { manual: e.manual === a ? b : e.manual, machines: e.machines.map(x => x === a ? b : x) }), updated: Date.now() } : e));
+        ...(e.file === a && { file: b }), ...(e.kind === 'mlink' && { manual: e.manual === a ? b : e.manual, machines: e.machines.map(x => x === a ? b : x) }), updated: Date.now() } : e));
   saveOps(ops().map(o => o.to === a ? { ...o, to: b } : o));
   S.path = S.path.map(p => p === a ? b : p);
   if (S.log === a) S.log = b;
@@ -1636,7 +1641,25 @@ const COMP_FIELDS = [['model', 'Marca e modello', 'es. Siemens S7-1515F / KUKA K
 const compsOf = id => loadEntries().filter(e => e.kind === 'comp' && e.machine === id && !e.deleted)
   .sort((a, b) => Object.keys(COMP_TYPES).indexOf(a.type) - Object.keys(COMP_TYPES).indexOf(b.type) || a.name.localeCompare(b.name));
 
+// Foto dei componenti: i file stanno nella cartella della macchina; il legame è una voce { kind: 'cphoto', comp, file } per foto,
+// così due dispositivi possono aggiungerne insieme senza sovrascriversi.
+const photoLinks = () => { const live = new Set(loadEntries().filter(e => e.kind === 'comp' && !e.deleted).map(e => e.id)); return loadEntries().filter(e => e.kind === 'cphoto' && !e.deleted && live.has(e.comp)); };
+const photosOf = (comp, links = photoLinks()) => links.filter(e => e.comp === comp).sort((a, b) => a.created - b.created).map(e => byId(e.file)).filter(Boolean);
+async function addPhotos(comp, files) {
+  const c = loadEntries().find(e => e.id === comp && !e.deleted), machine = c && liveId(c.machine);
+  files = files.filter(f => f.type.startsWith('image/'));
+  if (!files.length || !byId(machine)) return toast('Nessuna foto aggiunta', 'err');
+  const named = files.map(f => new File([f], `${c.name} - ${f.name}`, { type: f.type }));
+  await addFiles(named, machine);
+  const now = Date.now();
+  saveEntries([...loadEntries(), ...items().slice(-named.length).map((f, i) => ({ id: crypto.randomUUID(), kind: 'cphoto', comp, file: f.id, created: now + i, date: '', updated: now }))]);
+  localStorage.diaryDirty = '1';
+  toast(named.length === 1 ? 'Foto aggiunta' : named.length + ' foto aggiunte', 'ok');
+  changed();
+}
+
 function compSection(m) {
+  const links = photoLinks();
   const list = compsOf(m.id);
   const dd = (k, v) => k === 'notes' ? `<div class="wide"><dt>Note</dt><dd>${esc(v)}</dd></div>` : `<div><dt>${COMP_FIELDS.find(f => f[0] === k)[1]}</dt><dd>${esc(v)}</dd></div>`;
   return `<h2>Componenti</h2><div class="grid comps">${list.map(c => `<section class="card comp">
@@ -1646,7 +1669,8 @@ function compSection(m) {
         <button class="mini" data-act="dup-comp" data-id="${c.id}" title="Duplica">${ic('copy')}</button>
         <button class="mini del" data-act="del-comp" data-id="${c.id}" title="Elimina">${ic('trash')}</button></div>
       ${c.ip ? `<button class="ip" data-act="copy-ip" data-id="${esc(c.ip)}" title="Copia indirizzo IP">${esc(c.ip)}${c.mask ? `<small>/${esc(c.mask)}</small>` : ''}${ic('copy')}</button>` : ''}
-      <dl>${['model', 'pn', 'fw', 'serial', 'notes'].filter(k => c[k]).map(k => dd(k, c[k])).join('')}</dl></section>`).join('')}
+      <dl>${['model', 'pn', 'fw', 'serial', 'notes'].filter(k => c[k]).map(k => dd(k, c[k])).join('')}</dl>
+      <div class="photos">${photosOf(c.id, links).map(p => `<button class="media" data-act="comp-photo" data-id="${p.id}" data-comp="${c.id}" title="${esc(p.name)}">${thumbHtml(p)}${p.pending ? '<span class="wait"></span>' : ''}</button>`).join('')}<button class="media add" data-act="add-photo" data-id="${c.id}" title="Aggiungi foto a ${esc(c.name)}">${ic('image')}Foto</button></div></section>`).join('')}
     ${addCard('Aggiungi componente', 'new-comp', m.id)}</div>`;
 }
 
@@ -1797,7 +1821,7 @@ function copyPanel() {
       <div class="row2"><label>Indirizzo IP<input data-f="ip" inputmode="decimal" value="${esc(c.ip || '')}"></label><label>Matricola<input data-f="serial" placeholder="${esc(c.serial ? 'era ' + c.serial : 'nuova')}"></label></div></div>`).join('') : '<span class="muted">Questa macchina non ha componenti.</span>'}
     ${man ? `<label class="check"><input type="checkbox" name="man" checked>Collega anche i manuali (${man})</label>` : ''}
     ${notes ? `<label class="check"><input type="checkbox" name="notes">Copia anche le note, da rifare (${notes})</label>` : ''}
-    <span class="muted">Documenti, attività, ore e sottomacchine restano sulla macchina di partenza.</span>
+    <span class="muted">Documenti, foto, attività, ore e sottomacchine restano sulla macchina di partenza.</span>
     <button class="btn" style="justify-content:center">${ic('copy')}Crea la copia</button>`}</form>`;
 }
 function copyMachine(form) {
@@ -1856,12 +1880,14 @@ const ACTIONS = {
   'edit-comp': id => editComp(null, id),
   'dup-comp': id => editComp(loadEntries().find(e => e.id === id).machine, id, true),
   async 'del-comp'(id, el) {
-    if (!await confirmSheet('Eliminare questo componente?', 'Verrà rimosso su tutti i dispositivi.')) return;
+    if (!await confirmSheet('Eliminare questo componente?', 'Verrà rimosso su tutti i dispositivi.' + (photosOf(id).length ? ' Le sue foto restano tra i documenti della macchina.' : ''))) return;
     await fadeOut(el.closest('.card'));
     saveEntries(loadEntries().map(x => x.id === id ? { ...x, deleted: true, updated: Date.now() } : x));
     localStorage.diaryDirty = '1';
     changed();
   },
+  'add-photo': id => { $('pick-photo').dataset.comp = id; $('pick-photo').click(); },
+  'comp-photo': (id, el) => openViewer(id, photosOf(el.dataset.comp).map(p => p.id), true),
   'copy-ip': ip => navigator.clipboard.writeText(ip).then(() => toast('IP ' + ip + ' copiato', 'ok')),
   'go-tab': tab => document.querySelector(`.tabbar [data-tab=${tab}]`).click(),
   'sync-now': () => sync(true),
@@ -2070,7 +2096,8 @@ addEventListener('hashchange', route);
 
 // ---------- Visualizzatore foto e video ----------
 const V = { list: [], i: 0 };
-function openViewer(id, list) {
+function openViewer(id, list, canDelete) {
+  $('v-del').hidden = !canDelete;
   V.list = list || [...document.querySelectorAll('[data-act=view]')].map(x => x.dataset.id);
   V.i = Math.max(0, V.list.indexOf(id));
   $('viewer').hidden = false;
@@ -2097,6 +2124,16 @@ async function showMedia() {
 }
 $('v-close').innerHTML = ic('close');
 $('v-dl').innerHTML = ic('download');
+$('v-del').innerHTML = ic('trash');
+$('v-del').onclick = async () => {
+  const id = V.list[V.i];
+  if (!await confirmSheet('Eliminare questa foto?', 'Finirà nel Cestino di Google Drive (recuperabile per 30 giorni).')) return;
+  if (byId(liveId(id))) await trashItem(liveId(id));
+  V.list = V.list.filter(x => x !== id); V.i = Math.min(V.i, V.list.length - 1);
+  toast('Foto eliminata', 'ok');
+  changed();
+  showMedia();
+};
 $('v-close').onclick = closeViewer;
 $('v-dl').onclick = () => ACTIONS['dl-doc'](V.list[V.i]);
 $('v-stage').onclick = e => { const b = e.target.closest('[data-v]'); if (b) stepViewer(+b.dataset.v); };
@@ -2104,7 +2141,7 @@ let vx = null;
 $('v-stage').ontouchstart = e => vx = e.touches[0].clientX;
 $('v-stage').ontouchend = e => { const dx = e.changedTouches[0].clientX - vx; if (Math.abs(dx) > 50) stepViewer(dx < 0 ? 1 : -1); };
 addEventListener('keydown', e => {
-  if ($('viewer').hidden) return;
+  if ($('viewer').hidden || $('sheet').open) return;
   if (e.key === 'Escape') closeViewer();
   if (e.key === 'ArrowRight') stepViewer(1);
   if (e.key === 'ArrowLeft') stepViewer(-1);
@@ -2121,6 +2158,7 @@ $('settings').onclick = () => {
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   S.log = S.logDay = null; S.tab = 'settings'; render('fwd'); scrollTo(0, 0);
 };
+$('pick-photo').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addPhotos(e.target.dataset.comp, f); };
 $('pick').onchange = e => { const f = [...e.target.files]; e.target.value = ''; uploadFiles(f); };
 
 // Effetto onda al tocco
