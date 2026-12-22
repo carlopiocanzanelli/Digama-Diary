@@ -399,7 +399,8 @@
   .panel input:focus, .panel select:focus { border-color: var(--sky); box-shadow: 0 0 0 4px var(--sky-soft); }
   .panel .main input { border-color: var(--sky); font-weight: 600; }
   .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  .panels { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: start; } .panels .panel { margin: 0; }
+  .panels { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: start; } .panels .fold { margin: 0; } .panels .panel { margin: 4px 0 16px; }
+  .panel [hidden] { display: none; }
   .res { display: grid; gap: 6px; margin: 0; } .res:empty { display: none; }
   .res div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--sky-soft); }
   .res dt { color: var(--muted); font-size: .85rem; flex: none; } .res dd { margin: 0; text-align: right; overflow-wrap: anywhere; font: 600 .9rem ui-monospace, Consolas, monospace; color: var(--deep); }
@@ -478,7 +479,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v4.2</span>
+  <span class="ver" title="Versione dell'app">v4.3</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -1727,20 +1728,20 @@ const resRows = rows => rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</d
 const resBad = t => `<div class="bad">${t}</div>`;
 const inp = (name, label, value = '', ph = '', mode = 'decimal') => `<label>${label}<input name="${name}" value="${value}" placeholder="${ph}" inputmode="${mode}" autocomplete="off" autocapitalize="off"></label>`;
 const calcPanels = () => `
-  <form class="card panel" data-calc="analog"><h3>Scalatura analogica</h3>
+  <details class="card fold"><summary>${ic('bolt')}<b class="grow">Scalatura analogica</b>${ic('chevron')}</summary><form class="panel" data-calc="analog">
     <div class="row3"><label>Segnale<select name="type">${Object.keys(SIGNALS).map(k => `<option>${k}</option>`).join('')}</select></label>${inp('lo', 'Valore min', '0', '', 'text')}${inp('hi', 'Valore max', '100', '', 'text')}</div>
     <div class="row3 main">${inp('sig', 'mA / V')}${inp('raw', 'Grezzo PLC', '', '0–27648', 'text')}${inp('val', 'Valore reale', '', '', 'text')}</div>
-    <span class="muted">Scrivi in una delle tre caselle: le altre si calcolano da sole. Grezzo Siemens S7: 0–27648.</span><dl class="res"></dl></form>
-  <form class="card panel" data-calc="bits"><h3>Bit, byte ed esadecimale</h3>
-    <div class="row2 main"><label>Formato<select name="base"><option value="10">Decimale</option><option value="16">Esadecimale</option><option value="2">Binario</option></select></label>${inp('n', 'Numero', '', 'es. 255 o 16#FF', 'text')}</div><dl class="res"></dl></form>
-  <form class="card panel" data-calc="encoder"><h3>Encoder: impulsi e millimetri</h3>
+    <span class="muted">Scrivi in una delle tre caselle: le altre si calcolano da sole. Grezzo Siemens S7: 0–27648.</span><dl class="res"></dl></form></details>
+  <details class="card fold"><summary>${ic('chip')}<b class="grow">Bit, byte ed esadecimale</b>${ic('chevron')}</summary><form class="panel" data-calc="bits">
+    <div class="row2 main"><label>Formato<select name="base"><option value="10">Decimale</option><option value="16">Esadecimale</option><option value="2">Binario</option></select></label>${inp('n', 'Numero', '', 'es. 255 o 16#FF', 'text')}</div><dl class="res"></dl></form></details>
+  <details class="card fold"><summary>${ic('gear')}<b class="grow">Encoder: impulsi e millimetri</b>${ic('chevron')}</summary><form class="panel" data-calc="encoder">
     <div class="row3">${inp('ppr', 'Impulsi/giro', '1024')}<label>Fronti<select name="quad"><option value="1">x1</option><option value="2">x2</option><option value="4" selected>x4</option></select></label>${inp('ratio', 'Riduzione', '1')}</div>
     <div class="row2"><label>Trasmissione<select name="mode"><option value="mm">mm per giro</option><option value="dia">Diametro puleggia (mm)</option></select></label>${inp('dev', 'Misura', '', 'es. 200')}</div>
     <div class="row3 main">${inp('pul', 'Impulsi', '', '', 'text')}${inp('mm', 'Millimetri', '', '', 'text')}${inp('speed', 'm/min')}</div>
-    <span class="muted">Riduzione = giri encoder per ogni giro della puleggia.</span><dl class="res"></dl></form>
-  <form class="card panel" data-calc="subnet"><h3>Subnet</h3>
+    <span class="muted">Riduzione = giri encoder per ogni giro della puleggia.</span><dl class="res"></dl></form></details>
+  <details class="card fold"><summary>${ic('lan')}<b class="grow">Subnet</b>${ic('chevron')}</summary><form class="panel" data-calc="subnet">
     <div class="row2 main">${inp('ip', 'Indirizzo IP', '', '192.168.0.10')}${inp('mask', 'Subnet mask o /prefisso', '255.255.255.0', '', 'text')}</div>
-    ${inp('ip2', 'Altro IP da confrontare (facoltativo)', '', '192.168.0.20')}<dl class="res"></dl></form>`;
+    ${inp('ip2', 'Altro IP da confrontare (facoltativo)', '', '192.168.0.20')}<dl class="res"></dl></form></details>`;
 const CALC = {
   analog(f, from) {
     const [a, b] = SIGNALS[f.type.value], lo = num(f.lo.value), hi = num(f.hi.value);
@@ -1789,20 +1790,26 @@ function copyPanel() {
   const from = byId(S.copyFrom), comps = from ? compsOf(from.id) : [], man = from ? manualsOf(from.id).length : 0, notes = from ? notesOf(from.id).length : 0;
   return `<form class="card panel" id="copy-form">
     <label>Macchina da copiare<select name="from" required><option value="">Scegli…</option>${groups.map(g => `<optgroup label="${esc(g.c.name)}">${g.ms.map(m => `<option value="${m.id}" ${m.id === S.copyFrom ? 'selected' : ''}>${esc(mLabel(m))}</option>`).join('')}</optgroup>`).join('')}</select></label>
-    ${!from ? '' : `<div class="row2"><label>Cliente di destinazione<select name="to">${clientsList().map(c => `<option value="${c.id}" ${c.id === chain(from.id)[0] ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
-      <label>Nome nuova macchina<input name="name" required value="${esc(from.name)} (copia)"></label></div>
+    ${!from ? '' : `<label>Dove metterla<select name="to" required><option value="">Scegli…</option><option value="new">+ Nuovo cliente</option>${clientsList().map(c => `<optgroup label="${esc(c.name)}"><option value="${c.id}">${esc(c.name)}: nuova macchina</option>${machineTree(c.id).map(m => `<option value="${m.id}">${esc(c.name)}: dentro ${esc(mLabel(m))}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      <label data-new hidden>Nome nuovo cliente<input name="client" required disabled placeholder="es. Rossi S.p.A."></label>
+      <label>Nome nuova macchina<input name="name" required value="${esc(from.name)} (copia)"></label>
     <h3>Componenti: ${comps.length}</h3>${comps.length ? comps.map(c => `<div class="cp" data-comp="${c.id}"><label class="check"><input type="checkbox" checked><b>${esc(c.name)}</b><span class="muted">${COMP_TYPES[c.type] || 'Altro'}${c.model ? ' · ' + esc(c.model) : ''}</span></label>
       <div class="row2"><label>Indirizzo IP<input data-f="ip" inputmode="decimal" value="${esc(c.ip || '')}"></label><label>Matricola<input data-f="serial" placeholder="${esc(c.serial ? 'era ' + c.serial : 'nuova')}"></label></div></div>`).join('') : '<span class="muted">Questa macchina non ha componenti.</span>'}
     ${man ? `<label class="check"><input type="checkbox" name="man" checked>Collega anche i manuali (${man})</label>` : ''}
     ${notes ? `<label class="check"><input type="checkbox" name="notes">Copia anche le note, da rifare (${notes})</label>` : ''}
-    <span class="muted">Documenti, attività e ore restano sulla macchina di partenza.</span>
+    <span class="muted">Documenti, attività, ore e sottomacchine restano sulla macchina di partenza.</span>
     <button class="btn" style="justify-content:center">${ic('copy')}Crea la copia</button>`}</form>`;
 }
 function copyMachine(form) {
-  const f = form.elements, from = liveId(f.from.value), to = liveId(f.to.value), name = f.name.value.trim();
-  if (!byId(from) || !byId(to)) return toast('Macchina o cliente non più presente: riprova.', 'err');
+  const f = form.elements, from = liveId(f.from.value), isNew = f.to.value === 'new', client = f.client.value.trim(), name = f.name.value.trim();
+  let to = liveId(f.to.value);
+  if (!byId(from) || !isNew && !byId(to)) return toast('Macchina o cliente non più presente: riprova.', 'err');
   if (!name) return toast('Scrivi il nome della nuova macchina', 'err');
-  if (foldersIn(to).some(m => m.name.toLowerCase() === name.toLowerCase())) return toast('Questo cliente ha già una macchina con questo nome', 'err');
+  if (isNew) {
+    if (!client) return toast('Scrivi il nome del nuovo cliente', 'err');
+    if (foldersIn(root()).some(c => c.name.toLowerCase() === client.toLowerCase())) return toast('Questo nome esiste già: scegli il cliente dall\'elenco', 'err');
+    createFolder(client, root()); to = items().at(-1).id;
+  } else if (foldersIn(to).some(m => m.name.toLowerCase() === name.toLowerCase())) return toast('In questa posizione c\'è già una macchina con questo nome', 'err');
   createFolder(name, to);
   const id = items().at(-1).id, now = Date.now(), fresh = [];
   for (const row of form.querySelectorAll('[data-comp]')) {
@@ -1999,10 +2006,14 @@ $('main').onsubmit = e => {
   saveNote({ id: crypto.randomUUID(), kind: 'note', machine: e.target.dataset.machine, text, done: false, created: Date.now(), date: '' });
   document.querySelector('.note-add input')?.focus();
 };
-$('main').onchange = e => { if (e.target.matches('[data-filter]')) { S.filter = e.target.value; render(false); } };
 $('main').onkeydown = e => { if (e.target.name === 'q' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.target.form.requestSubmit(); } };
 $('main').addEventListener('click', e => { const b = e.target.closest('#ask [data-mic]'); if (b) dictate(b, $('ask').q); });
-$('main').onchange = e => { if (e.target.closest('#copy-form') && e.target.name === 'from') { S.copyFrom = e.target.value; render(false); } };
+$('main').onchange = e => {
+  const t = e.target;
+  if (t.matches('[data-filter]')) { S.filter = t.value; render(false); }
+  if (t.matches('#copy-form [name=from]')) { S.copyFrom = t.value; render(false); }
+  if (t.matches('#copy-form [name=to]')) { const l = t.form.querySelector('[data-new]'), on = t.value === 'new'; l.hidden = !on; l.firstElementChild.disabled = !on; if (on) l.firstElementChild.focus(); }
+};
 $('main').oninput = e => {
   const calc = e.target.closest('[data-calc]'); if (calc) runCalc(calc, e.target.name);
   if (e.target.matches('[data-csearch]')) { S.cq = e.target.value; $('cresults').innerHTML = VIEWS.codeList(); }
