@@ -49,7 +49,7 @@
   .brand:active .logo { transform: scale(.94); }
   body.scrolled .brand .logo { height: 24px; }
   .diary { font-size: .66rem; font-weight: 700; letter-spacing: .22em; padding: 2px 7px; border-radius: 6px; background: rgb(255 255 255 / .16); }
-  .ver { font-size: .72rem; font-weight: 700; letter-spacing: .03em; padding: 3px 8px; border-radius: 999px; background: rgb(255 255 255 / .16); white-space: nowrap; }
+  .ver { margin: 0 auto 0 8px; font-size: .72rem; font-weight: 700; letter-spacing: .03em; padding: 3px 8px; border-radius: 999px; background: rgb(255 255 255 / .16); white-space: nowrap; }
   .icon-btn { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; transition: background .2s, transform .2s var(--ease); }
   .icon-btn:hover { background: rgb(255 255 255 / .15); }
   .icon-btn:active { transform: scale(.9); }
@@ -122,6 +122,8 @@
   .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
   .chip { flex: none; padding: 8px 14px; border-radius: 99px; background: var(--card); color: var(--navy); box-shadow: var(--shadow);
     font-size: .85rem; font-weight: 500; transition: background .25s, color .25s, transform .2s; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+  .chip svg { width: 17px; height: 17px; flex: none; } .chip small { opacity: .65; }
   .chip.on { background: linear-gradient(135deg, var(--navy), var(--sky)); color: #fff; transform: scale(1.04); box-shadow: 0 6px 16px -6px var(--navy); }
 
   .hero { padding: 22px; border-radius: var(--radius); color: #fff; position: relative; overflow: hidden;
@@ -172,7 +174,23 @@
   .folder b { display: block; overflow-wrap: anywhere; }
 
   .doc { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
-  .doc .thumb { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 10px; overflow: hidden;
+  .acts { display: flex; gap: 6px; }
+  .act { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px; padding: 0 12px; border-radius: 10px;
+    background: var(--sky-soft); color: var(--navy); font-size: .8rem; font-weight: 500; white-space: nowrap; transition: filter .2s, transform .2s; }
+  .act:hover { filter: brightness(.95); } .act:active { transform: scale(.95); }
+  .act svg { width: 17px; height: 17px; flex: none; }
+  .act.ask-pdf { background: var(--navy); color: #fff; }
+  .act.del-doc { background: #fdecec; color: var(--danger); }
+  @media (max-width: 640px) { .doc { flex-wrap: wrap; } .doc > .grow { flex: 1 1 calc(100% - 58px); }
+    .doc .acts { width: 100%; } .act { flex: 1; padding: 0 6px; } }
+  .fold { margin-top: 18px; padding: 0 16px; }
+  .fold summary { display: flex; align-items: center; gap: 10px; min-height: 54px; cursor: pointer; list-style: none; color: var(--navy); }
+  .fold summary::-webkit-details-marker { display: none; }
+  .fold summary svg { width: 22px; height: 22px; flex: none; } .fold summary svg:last-child { transition: transform .25s var(--ease); }
+  .fold[open] summary svg:last-child { transform: rotate(90deg); }
+  .fold .doc { box-shadow: none; border: 1px solid var(--sky-soft); }
+  .fold > .btn { margin: 12px 0 16px; }
+  .doc .thumb { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: 10px; overflow: hidden;
     background: var(--sky-soft); color: var(--navy); }
   .doc .thumb.pdf { background: #fdecec; color: var(--danger); }
   .doc .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
@@ -439,7 +457,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v3.8</span>
+  <span class="ver" title="Versione dell'app">v3.9</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -501,6 +519,7 @@ const ICONS = {
   gear: 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
   more: 'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
   link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
+  folder: 'M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z',
   move: 'M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 12v-3h-4v-4h4V8l5 5-5 5z',
   manual: 'M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z',
   robot: 'M20 9V7c0-1.1-.9-2-2-2h-3c0-1.66-1.34-3-3-3S9 3.34 9 5H6c-1.1 0-2 .9-2 2v2c-1.66 0-3 1.34-3 3s1.34 3 3 3v4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-4c1.66 0 3-1.34 3-3s-1.34-3-3-3zM7.5 11.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5S9.83 13 9 13s-1.5-.67-1.5-1.5zM16 17H8v-2h8v2zm-1-4c-.83 0-1.5-.67-1.5-1.5S14.17 10 15 10s1.5.67 1.5 1.5S15.83 13 15 13z',
@@ -640,11 +659,9 @@ function docRow(f, i, showPath = false, canDelete = true, manual = false) {
   return `<div class="card doc" style="--i:${i}">
     <div class="thumb ${pdf ? 'pdf' : ''}">${img && cached.has(f.id) ? `<img data-thumb="${f.id}" alt="">` : ic(img ? 'image' : isVideo(f) ? 'video' : 'file')}</div>
     <div class="grow"><b>${esc(f.name)}</b><span class="muted">${state}${showPath ? esc(pathLabel(f)) + ' · ' : ''}${new Date(f.modifiedTime).toLocaleDateString('it')}${links ? ` · ${ic('link').replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px"')} ${links} ${links === 1 ? 'macchina' : 'macchine'}` : ''}</span></div>
-    ${pdf && !f.pending && localStorage.ai ? `<button class="mini" data-act="ask-pdf" data-id="${f.id}" title="Chiedi al manuale">${ic('spark')}</button>` : ''}
-    <button class="mini" data-act="open-doc" data-id="${f.id}" title="Apri">${ic('open')}</button>
-    ${manual ? '' : `<button class="mini" data-act="dl-doc" data-id="${f.id}" title="Scarica">${ic('download')}</button>`}
-    ${manual ? `<button class="mini" data-act="manual-menu" data-id="${f.id}" title="Altro">${ic('more')}</button>`
-      : canDelete ? `<button class="mini del" data-act="del-doc" data-id="${f.id}" title="Elimina">${ic('trash')}</button>` : ''}
+    <div class="acts">${[pdf && !f.pending && localStorage.ai && ['ask-pdf', 'spark', 'Chiedi'], ['open-doc', 'open', 'Apri'], !manual && ['dl-doc', 'download', 'Scarica'],
+      manual ? ['manual-menu', 'more', 'Altro'] : canDelete && ['del-doc', 'trash', 'Elimina']].filter(Boolean)
+      .map(([act, icon, label]) => `<button class="act ${act}" data-act="${act}" data-id="${f.id}">${ic(icon)}${label}</button>`).join('')}</div>
   </div>`;
 }
 
@@ -812,19 +829,20 @@ const VIEWS = {
     if (!cats.some(c => c.id === S.mcat)) S.mcat = '';
     return `<div class="hero vid" data-video="braccio-intero"><h1>Manuali</h1><span>Sempre con te, anche senza connessione</span></div>
       <label class="search" style="margin-top:14px">${ic('search')}<input data-msearch placeholder="Cerca un manuale…" value="${esc(S.mq)}"></label>
-      <div class="chips" style="margin-top:12px"><button class="chip ${S.mcat ? '' : 'on'}" data-act="mcat" data-id="">Tutti</button>
-        ${cats.map(c => `<button class="chip ${c.id === S.mcat ? 'on' : ''}" data-act="mcat" data-id="${c.id}">${esc(c.name)}</button>`).join('')}
-        <button class="chip" data-act="new-mcat">${ic('add')} Categoria</button></div>
-      ${S.mcat ? `<div class="row" style="margin-top:12px"><button class="btn ghost" data-act="rename" data-id="${S.mcat}">${ic('edit')}Rinomina categoria</button>
-          <button class="btn danger" data-act="del-folder" data-id="${S.mcat}">${ic('trash')}Elimina categoria</button></div>` : ''}
+      <div class="chips" style="margin-top:12px;flex-wrap:wrap"><button class="chip ${S.mcat ? '' : 'on'}" data-act="mcat" data-id="">Principale</button>
+        ${cats.map(c => `<button class="chip ${c.id === S.mcat ? 'on' : ''}" data-act="mcat" data-id="${c.id}">${ic('folder')}${esc(c.name)}<small>${descendants(c.id).filter(isDoc).length}</small></button>`).join('')}
+        <button class="chip" data-act="new-mcat">${ic('add')}Sottocartella</button></div>
+      ${S.mcat ? `<div class="row" style="margin-top:12px"><button class="btn ghost" data-act="rename" data-id="${S.mcat}">${ic('edit')}Rinomina</button>
+          <button class="btn danger" data-act="del-folder" data-id="${S.mcat}">${ic('trash')}Elimina sottocartella</button></div>` : ''}
       <div id="mresults">${VIEWS.manualsList()}</div>`;
   },
   manualsList() {
     const m = manualsFolder(), q = S.mq.trim().toLowerCase();
-    const list = (m ? descendants(S.mcat || m.id) : []).filter(i => isDoc(i) && i.name.toLowerCase().includes(q))
+    // Nella pagina principale solo i manuali fuori dalle sottocartelle; la ricerca invece guarda ovunque.
+    const list = (!m ? [] : q || S.mcat ? descendants(S.mcat || m.id) : inside(m.id)).filter(i => isDoc(i) && i.name.toLowerCase().includes(q))
       .sort((a, b) => a.name.localeCompare(b.name));
-    if (!list.length) return empty('manual', q ? 'Nessun manuale trovato.' : 'Nessun manuale. Caricali con il pulsante blu in basso a destra o trascina i PDF qui.');
-    return `<h2>${list.length} ${list.length === 1 ? 'manuale' : 'manuali'}</h2><div class="list stagger">${list.map((d, i) => docRow(d, i, !S.mcat, true, true)).join('')}</div>`;
+    if (!list.length) return empty('manual', q ? 'Nessun manuale trovato.' : S.mcat ? 'Sottocartella vuota. Carica qui con il pulsante blu, oppure sposta un manuale dal suo menu ⋯.' : manualsList().length ? 'Tutti i manuali sono nelle sottocartelle: tocca una sottocartella qui sopra.' : 'Nessun manuale. Caricali con il pulsante blu in basso a destra o trascina i PDF qui.');
+    return `<h2>${list.length} ${list.length === 1 ? 'manuale' : 'manuali'}</h2><div class="list stagger">${list.map((d, i) => docRow(d, i, !!q && !S.mcat, true, true)).join('')}</div>`;
   },
 
   // Log: pagina a parte con la cronologia, un riquadro per ogni giorno. Toccando un giorno si apre la sua pagina.
@@ -910,6 +928,7 @@ const thumbHtml = m => isVideo(m)
 
 // anim: true = dissolvenza, 'fwd' / 'back' = scorrimento, false = nessuna animazione
 function render(anim = true) {
+  if (anim) S.fold = false; // cambiando pagina i menu a scomparsa si richiudono
   const main = $('main');
   main.innerHTML = VIEWS[S.tab]();
   main.className = '';
@@ -1014,6 +1033,11 @@ async function trashItem(id) {
   const item = byId(id), gone = [id, ...descendants(id).map(i => i.id)];
   saveItems(items().filter(i => !gone.includes(i.id)));
   if (!isLocal(id)) saveOps([...ops().filter(o => o.id !== id), { type: 'trash', id, folder: isFolder(item) }]);
+  // Un manuale eliminato sparisce anche dalle macchine a cui era collegato.
+  if (loadEntries().some(e => e.kind === 'mlink' && !e.deleted && gone.includes(e.manual))) {
+    saveEntries(loadEntries().map(e => e.kind === 'mlink' && gone.includes(e.manual) ? { ...e, deleted: true, updated: Date.now() } : e));
+    localStorage.diaryDirty = '1';
+  }
   const cache = await caches.open('files');
   const texts = await caches.open('pdftext');
   for (const g of gone) { cache.delete(fileKey(g)); texts.delete(fileKey(g)); cached.delete(g); }
@@ -1067,7 +1091,9 @@ async function link(url, key) {
 }
 
 // Quando un elemento creato offline arriva su Drive, il suo id provvisorio va sostituito ovunque.
+const newIds = new Map(), liveId = id => newIds.get(id) || id; // per chi aveva già in mano l'id provvisorio (finestre aperte)
 function replaceId(a, b) {
+  newIds.set(a, b);
   saveItems(items().map(i => ({ ...i, id: i.id === a ? b : i.id, parents: i.parents?.map(p => p === a ? b : p) })));
   saveEntries(loadEntries().map(e => e.client === a || e.machine === a || e.manual === a || e.machines?.includes(a)
     ? { ...e, client: e.client === a ? b : e.client, machine: e.machine === a ? b : e.machine,
@@ -1103,16 +1129,24 @@ async function pushPending() {
       await cache.put(fileKey(meta.id), new Response(blob, { headers: { 'Content-Type': next.mimeType } }));
       await cache.delete(fileKey(next.id));
     }
+    // Durante l'invio l'elemento può essere stato eliminato, spostato o rinominato: la modifica va in coda, non si perde.
+    const cur = byId(next.id);
     replaceId(next.id, meta.id);
-    saveItems(items().map(i => i.id === meta.id ? meta : i));
+    if (!cur) saveOps([...ops(), { type: 'trash', id: meta.id, folder: isFolder(next) }]);
+    else {
+      if (cur.parents[0] !== next.parents[0]) saveOps([...ops(), { type: 'move', id: meta.id, to: cur.parents[0] }]);
+      if (cur.name !== next.name) saveOps([...ops(), { type: 'rename', id: meta.id, name: cur.name, folder: isFolder(next) }]);
+      saveItems(items().map(i => i.id === meta.id ? { ...meta, name: cur.name, parents: cur.parents } : i));
+    }
     n++;
   }
   for (const o of ops()) {
+    if (isLocal(o.to || '')) continue; // cartella di arrivo non ancora su Drive: al prossimo giro
     try { await call(o.type, o); } catch (e) {
       if (e.message.includes('Azione sconosciuta')) throw new Error('Per spostare i manuali aggiorna lo script Google (vedi README): lo spostamento resta in attesa.');
       if (!e.message.includes('non trovato')) throw e; // già eliminato altrove
     }
-    saveOps(ops().slice(1));
+    saveOps(ops().filter(x => JSON.stringify(x) !== JSON.stringify(o)));
     n++;
   }
   return n;
@@ -1156,6 +1190,20 @@ async function syncDiary() {
   catch (e) { localStorage.diaryDirty = '1'; throw e; }
 }
 
+// L'elenco di Drive non conosce ancora le modifiche in coda: si riapplicano, così non "tornano indietro".
+function applyOps(list) {
+  for (const o of ops()) {
+    if (o.type === 'move') list = list.map(i => i.id === o.id ? { ...i, parents: [o.to] } : i);
+    if (o.type === 'rename') list = list.map(i => i.id === o.id ? { ...i, name: o.name } : i);
+    if (o.type === 'trash') {
+      const gone = new Set([o.id]);
+      for (let n = 0; n !== gone.size;) { n = gone.size; list.forEach(i => gone.has(i.parents?.[0]) && gone.add(i.id)); }
+      list = list.filter(i => !gone.has(i.id));
+    }
+  }
+  return list;
+}
+
 // Sincronizzazione completa: invia le modifiche locali, scarica quelle fatte sugli altri dispositivi
 // e salva sul dispositivo i documenti nuovi, così funzionano offline.
 // ponytail: salva offline tutte le foto e i documenti; i video si scaricano solo quando li apri (pesano troppo).
@@ -1168,7 +1216,8 @@ async function sync(manual = false) {
   try {
     const sent = await pushPending();
     await syncDiary();
-    saveItems([...(await call('list')), ...items().filter(i => i.pending)]);
+    const remote = await call('list');
+    saveItems([...applyOps(remote), ...items().filter(i => i.pending)]);
     refresh();
     const cache = await caches.open('files');
     let got = 0;
@@ -1288,14 +1337,13 @@ function setLinks(manual, machines) {
 
 function machineManuals(m) {
   const list = manualsOf(m.id);
-  return `<div class="row" style="margin-top:18px"><h2 class="grow" style="margin:0">Manuali collegati</h2>
-      <button class="btn ghost" data-act="link-manuals" data-id="${m.id}">${ic('link')}Collega</button></div>
-    ${list.length ? `<div class="list stagger" style="margin-top:10px">${list.map((d, i) => docRow(d, i, true, false)).join('')}</div>`
-      : `<p class="muted">Nessun manuale collegato a questa macchina.</p>`}`;
+  return `<details class="card fold" data-fold="${m.id}" ${S.fold ? 'open' : ''}><summary>${ic('manual')}<b class="grow">Manuali collegati</b><span class="tag">${list.length}</span>${ic('chevron')}</summary>
+    ${list.length ? `<div class="list">${list.map((d, i) => docRow(d, i, true, false)).join('')}</div>` : '<p class="muted">Nessun manuale collegato a questa macchina.</p>'}
+    <button class="btn ghost" data-act="link-manuals" data-id="${m.id}">${ic('link')}Collega manuali</button></details>`;
 }
 
 const checks = (name, list, sel) => list.map(x => `<label class="check"><input type="checkbox" name="${name}" value="${x.id}" ${sel.includes(x.id) ? 'checked' : ''}>${x.label}</label>`).join('');
-const pickedFrom = form => [...form.querySelectorAll('input[type=checkbox]:checked')].map(x => x.value);
+const pickedFrom = form => [...form.querySelectorAll('input[type=checkbox]:checked')].map(x => liveId(x.value));
 
 // Dal manuale: scegli a quali macchine collegarlo.
 async function linkManual(id) {
@@ -1306,7 +1354,7 @@ async function linkManual(id) {
     : '<p class="muted">Non ci sono ancora macchine: creale nella sezione Clienti.</p>');
   const form = $('sheet').querySelector('form');
   if (!await p) return;
-  setLinks(id, pickedFrom(form));
+  setLinks(liveId(id), pickedFrom(form));
   toast('Collegamenti salvati', 'ok');
   changed();
 }
@@ -1320,7 +1368,8 @@ async function linkToMachine(machineId) {
   const form = $('sheet').querySelector('form');
   if (!await p) return;
   const picked = pickedFrom(form);
-  for (const d of all) {
+  machineId = liveId(machineId);
+  for (const d of manualsList()) {
     const cur = linkedMachines(d.id), want = picked.includes(d.id);
     if (want !== cur.includes(machineId)) setLinks(d.id, want ? [...cur, machineId] : cur.filter(x => x !== machineId));
   }
@@ -1329,13 +1378,23 @@ async function linkToMachine(machineId) {
 }
 
 async function moveManual(id) {
-  const m = manualsFolder(), f = byId(id), targets = [m, ...foldersIn(m.id)];
+  const m = manualsFolder(), f = byId(id), subs = foldersIn(m.id), here = f.parents[0];
   const v = await sheet('Sposta', `<p class="muted">${esc(f.name)}</p>
-    <label>Categoria<select name="to">${targets.map(t => `<option value="${t.id}" ${t.id === f.parents[0] ? 'selected' : ''}>${t === m ? 'Nessuna categoria' : esc(t.name)}</option>`).join('')}</select></label>`, 'Sposta');
-  if (!v || v.to === f.parents[0]) return;
-  saveItems(items().map(i => i.id === id ? { ...i, parents: [v.to] } : i));
-  if (!isLocal(id)) saveOps([...ops().filter(o => !(o.type === 'move' && o.id === id)), { type: 'move', id, to: v.to }]);
-  toast('Spostato in ' + (v.to === m.id ? 'Manuali' : byId(v.to).name), 'ok');
+    <label>Dove<select name="to">${[m, ...subs].map(t => `<option value="${t.id}" ${t.id === here ? 'selected' : ''}>${t === m ? 'Pagina principale' : esc(t.name)}</option>`).join('')}</select></label>
+    <label>Oppure crea una nuova sottocartella<input name="fresh" placeholder="es. ABB, KUKA, Danfoss"></label>`, 'Sposta');
+  if (!v) return;
+  const name = v.fresh.trim(), root = manualsFolder().id;
+  let to = liveId(v.to);
+  if (name) {
+    const same = () => foldersIn(root).find(x => x.name.toLowerCase() === name.toLowerCase());
+    if (!same()) createFolder(name, root);
+    to = same().id;
+  }
+  id = liveId(id);
+  if (!byId(id) || to === byId(id).parents[0]) return;
+  saveItems(items().map(i => i.id === id ? { ...i, parents: [to] } : i));
+  if (!isLocal(id)) saveOps([...ops().filter(o => !(o.type === 'move' && o.id === id)), { type: 'move', id, to }]);
+  toast('Spostato in ' + (to === root ? 'Manuali' : byId(to).name), 'ok');
   changed();
 }
 
@@ -1400,7 +1459,18 @@ function drawChat() {
 async function ai(messages) {
   if (!configured()) throw new Error('Collega prima Google Drive dalle Impostazioni');
   if (!navigator.onLine) throw new Error('Serve internet per l\'assistente');
-  const r = await call('ai', { messages });
+  let r;
+  for (let n = 1; !r; n++) {
+    try { r = await call('ai', { messages }); }
+    catch (e) {
+      // Limite al minuto del piano gratuito: si aspetta quanto chiede il servizio e si riprova.
+      const m = /try again in ([\d.]+)(ms|s)/i.exec(e.message), wait = m ? (m[2] === 'ms' ? m[1] / 1000 : +m[1]) : 0;
+      if (!/\(429\)/.test(e.message)) throw e;
+      if (!m || wait > 40 || n === 3) throw new Error('Limite gratuito dell\'assistente raggiunto: riprova tra un minuto');
+      if (wait > 2) toast(`Limite gratuito al minuto: riprovo tra ${Math.ceil(wait)} secondi…`);
+      await new Promise(ok => setTimeout(ok, wait * 1000 + 800));
+    }
+  }
   localStorage.aiModel = r.model.split('/').pop();
   return r.text;
 }
@@ -1442,15 +1512,19 @@ async function docContext(id, q) {
   // Il manuale può essere in un'altra lingua: l'assistente propone parole chiave anche tradotte.
   const kw = await ai([{ role: 'user', content: `Parole chiave per trovare la risposta a questa domanda in un manuale tecnico che può essere in italiano, inglese, tedesco o francese. Dai 10-20 parole singole o sigle, con sinonimi e traduzioni, separate da virgole, senza altro testo.\nDomanda: ${q}` }]);
   const words = [...new Set(norm(kw + ' ' + q).split(/[^a-z0-9]+/).filter(w => w.length > 2 || /\d/.test(w)))];
-  const ts = pages.map(norm);
-  const idf = words.map(w => { const df = ts.filter(t => t.includes(w)).length; return df ? Math.log(1 + ts.length / df) : 0; });
-  const ranked = ts.map((t, i) => ({ i, s: words.reduce((s, w, k) => s + (t.includes(w) ? idf[k] : 0), 0) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
+  // Coppie di parole vicine nella domanda («allarme 14», «tempo rampa») valgono di più delle parole sparse.
+  const qw = norm(q).split(/[^a-z0-9]+/).filter(w => w.length > 1), pairs = qw.slice(1).map((w, k) => qw[k] + ' ' + w);
+  const terms = [...words.map(w => [w, qw.includes(w) ? 2 : 1]), ...pairs.map(p => [p, 3])];
+  const ts = pages.map(p => norm(p).replace(/[^a-z0-9]+/g, ' '));
+  // Le parole rare (es. «profinet» in 1 pagina su 146) contano molto più di quelle comuni.
+  const idf = terms.map(([w]) => { const df = ts.filter(t => t.includes(w)).length; return df ? Math.log(1 + ts.length / df) ** 2 : 0; });
+  const ranked = ts.map((t, i) => ({ i, s: terms.reduce((s, [w, x], k) => s + (t.includes(w) ? idf[k] * x : 0), 0) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
   const pick = [];
   let size = 0;
   for (const { i } of ranked) { const n = Math.min(pages[i].length, 3000); if (size + n > 10000) break; size += n; pick.push(i); } // ponytail: ~3.000 token per il limite gratuito di Groq
   pick.sort((a, b) => a - b);
-  return `Sei l'assistente di un programmatore PLC. Rispondi in italiano usando SOLO gli estratti qui sotto del manuale «${f.name}» (${pages.length} pagine), anche se il manuale è in un'altra lingua.
-Indica sempre la pagina (p. N) da cui prendi ogni dato. Se gli estratti non contengono la risposta, dillo chiaramente e suggerisci cosa cercare nel manuale: non usare conoscenze esterne e non inventare nulla.
+  return `Sei l'assistente di un programmatore PLC. Rispondi in italiano usando SOLO gli estratti qui sotto del manuale «${f?.name || 'PDF'}» (${pages.length} pagine), anche se il manuale è in un'altra lingua.
+Indica sempre la pagina (p. N) da cui prendi ogni dato. Non dedurre unità di misura, valori o impostazioni che non sono scritti esplicitamente negli estratti. Se un estratto rimanda a un altro manuale per quell'argomento, dillo e citane il titolo. Se gli estratti non contengono la risposta, dillo chiaramente e suggerisci cosa cercare nel manuale: non usare conoscenze esterne e non inventare nulla.
 
 ` + (pick.length ? pick.map(i => `--- Pagina ${i + 1} ---\n${pages[i].slice(0, 3000)}`).join('\n\n') : '(Nessuna pagina del manuale contiene le parole cercate.)');
 }
@@ -1588,15 +1662,16 @@ const ACTIONS = {
     const a = await sheet(esc(byId(id).name), `<div class="menu">
       <button class="btn ghost" value="dl">${ic('download')}Scarica</button>
       <button class="btn ghost" value="link">${ic('link')}Collega a macchine</button>
-      <button class="btn ghost" value="move">${ic('move')}Sposta in un'altra categoria</button>
+      <button class="btn ghost" value="move">${ic('move')}Sposta in una sottocartella</button>
       <button class="btn danger" value="del">${ic('trash')}Elimina</button></div>`, null);
+    id = liveId(id);
     if (a === 'dl') ACTIONS['dl-doc'](id);
     if (a === 'link') linkManual(id);
     if (a === 'move') moveManual(id);
     if (a === 'del') ACTIONS['del-doc'](id, document.querySelector(`[data-act=manual-menu][data-id="${id}"]`)?.closest('.doc'));
   },
   async 'new-mcat'() {
-    const v = await sheet('Nuova categoria', `<label>Nome<input name="name" required autofocus placeholder="es. ABB, KUKA, Sicurezza"></label>`, 'Crea');
+    const v = await sheet('Nuova sottocartella', `<label>Nome<input name="name" required autofocus placeholder="es. ABB, KUKA, Sicurezza"></label>`, 'Crea');
     if (!v) return;
     createFolder(v.name.trim(), manualsId());
     S.mcat = items().at(-1).id;
@@ -1669,9 +1744,10 @@ const ACTIONS = {
   },
   async 'dl-doc'(id) { const u = await docUrl(id); if (u) Object.assign(document.createElement('a'), { href: u, download: byId(id).name }).click(); },
   async 'del-doc'(id, el) {
-    if (!await confirmSheet(`Eliminare «${esc(byId(id).name)}»?`, 'Il documento finirà nel Cestino di Google Drive (recuperabile per 30 giorni).')) return;
-    await fadeOut(el.closest('.card'));
-    await trashItem(id);
+    if (!await confirmSheet(`Eliminare «${esc(byId(id).name)}»?`, 'Il documento finirà nel Cestino di Google Drive (recuperabile per 30 giorni).' + (linkedMachines(id).length ? ' Sparirà anche dalle macchine a cui è collegato.' : ''))) return;
+    await fadeOut(el?.closest('.card'));
+    id = liveId(id);
+    if (byId(id)) await trashItem(id);
     toast('Documento eliminato', 'ok');
     changed();
   },
@@ -1687,6 +1763,7 @@ async function uploadFiles(files) {
 }
 
 $('main').onclick = e => { const b = e.target.closest('[data-act]'); if (b) ACTIONS[b.dataset.act](b.dataset.id, b); };
+$('main').addEventListener('toggle', e => { if (e.target.dataset.fold) S.fold = e.target.open; }, true);
 $('main').onsubmit = e => {
   if (e.target.id === 'ask') { e.preventDefault(); const t = e.target.q; ask(t.value); t.value = ''; t.style.height = ''; return; }
   if (!e.target.matches('.note-add')) return;

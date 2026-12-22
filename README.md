@@ -17,7 +17,7 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
   per l'uso offline; i video si scaricano solo quando li apri, poi restano sul dispositivo.
 - **Componenti della macchina**: robot, PLC, HMI, inverter, sicurezze, switch… con IP (si copia con un tocco), subnet, nome PROFINET, firmware, matricola e note, tutti nella pagina della macchina e sincronizzati su tutti i dispositivi.
 - **Manuali**: sezione con categorie (sottocartelle di `Manuali` su Drive), ricerca e uso offline. Dal menu ⋯ di un manuale
-  puoi spostarlo in un'altra categoria o collegarlo a una o più macchine; dalla pagina di una macchina, «Collega» sceglie
+  puoi spostarlo in una sottocartella (anche nuova) o collegarlo a una o più macchine; dalla pagina di una macchina, «Collega» sceglie
   i manuali. I collegamenti viaggiano con il diario.
 - **Ricerca** tra documenti, clienti e macchine. **Dal PC** puoi trascinare i file nella finestra per caricarli.
 - **Offline** puoi fare tutto: le modifiche restano sul dispositivo e il numero arancione sul pulsante ↻ indica quante aspettano di essere inviate.
