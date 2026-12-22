@@ -486,7 +486,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v4.5</span>
+  <span class="ver" title="Versione dell'app">v4.6</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -1676,7 +1676,7 @@ function compSection(m) {
         <button class="mini del" data-act="del-comp" data-id="${c.id}" title="Elimina">${ic('trash')}</button></div>
       ${c.ip ? `<button class="ip" data-act="copy-ip" data-id="${esc(c.ip)}" title="Copia indirizzo IP">${esc(c.ip)}${c.mask ? `<small>/${esc(c.mask)}</small>` : ''}${ic('copy')}</button>` : ''}
       <dl>${['model', 'pn', 'fw', 'serial', 'notes'].filter(k => c[k]).map(k => dd(k, c[k])).join('')}</dl>
-      <div class="photos">${photosOf(c.id, links).map(p => `<button class="media" data-act="comp-photo" data-id="${p.id}" data-comp="${c.id}" title="${esc(p.name)}">${thumbHtml(p)}${p.pending ? '<span class="wait"></span>' : ''}</button>`).join('')}<button class="media add" data-act="add-photo" data-id="${c.id}" title="Aggiungi foto a ${esc(c.name)}">${ic('image')}Foto</button></div></section>`).join('')}
+      <div class="photos">${photosOf(c.id, links).map(p => `<button class="media" data-act="comp-photo" data-id="${p.id}" data-comp="${c.id}" title="${esc(p.name)}">${thumbHtml(p)}${p.pending ? '<span class="wait"></span>' : ''}</button>`).join('')}<button class="media add touch" data-act="shoot" data-id="${c.id}" title="Scatta una foto a ${esc(c.name)}">${ic('camera')}Scatta</button><button class="media add" data-act="add-photo" data-id="${c.id}" title="Carica foto di ${esc(c.name)}">${ic('image')}Carica</button></div></section>`).join('')}
     ${addCard('Aggiungi componente', 'new-comp', m.id)}</div>`;
 }
 
@@ -1892,7 +1892,7 @@ const ACTIONS = {
     localStorage.diaryDirty = '1';
     changed();
   },
-  shoot: () => $('pick-camera').click(),
+  shoot: (id = '') => { $('pick-camera').dataset.comp = id; $('pick-camera').click(); }, // id del componente, o niente per i documenti della macchina
   gallery: () => ACTIONS['add-photo'](''), // senza componente: vanno tra i documenti della macchina
   'add-photo': id => { $('pick-photo').dataset.comp = id; $('pick-photo').click(); },
   'comp-photo': (id, el) => openViewer(id, photosOf(el.dataset.comp).map(p => p.id), true),
@@ -2171,7 +2171,8 @@ $('pick-photo').onchange = e => { const f = [...e.target.files]; e.target.value 
 $('pick-camera').onchange = e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   const d = new Date(), ext = /\.\w+$/.exec(f.name)?.[0] || '.jpg';
-  uploadFiles([new File([f], `Foto ${iso(d)} ${d.toTimeString().slice(0, 8).replaceAll(':', '.')}${ext}`, { type: f.type || 'image/jpeg' })]);
+  const shot = [new File([f], `Foto ${iso(d)} ${d.toTimeString().slice(0, 8).replaceAll(':', '.')}${ext}`, { type: f.type || 'image/jpeg' })], comp = e.target.dataset.comp;
+  comp ? addPhotos(comp, shot) : uploadFiles(shot);
 };
 $('pick').onchange = e => { const f = [...e.target.files]; e.target.value = ''; uploadFiles(f); };
 
