@@ -7,7 +7,7 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
 ## Cosa fa
 - **Home**: interventi della settimana, attività, clienti, documenti, ultime attività e documenti che apri più spesso (contando PC e telefono insieme).
 - **Diario**: attività con data, luogo, descrizione, cliente e macchina. Puoi filtrarle per cliente e per persona.
-- **Firma**: attività, note, foto e documenti mostrano chi li ha aggiunti. Il nome si imposta su ogni dispositivo, in Impostazioni.
+- **Firma**: attività, note, foto e documenti mostrano chi li ha aggiunti. Il nome viene chiesto una sola volta, alla prima apertura su ogni dispositivo; poi si cambia dalle Impostazioni.
 - **Calendario**: gli interventi di ogni giorno e su quale macchina, con il colore del cliente. Tocca un giorno per vederli.
 - **Clienti → Macchine**: ogni cliente ha le sue macchine. Clienti e macchine hanno file (foto, video e PDF) e un **Log attività**:
   una pagina a parte con la cronologia giorno per giorno. Tocca un giorno per aprire la sua pagina con attività, foto, video e

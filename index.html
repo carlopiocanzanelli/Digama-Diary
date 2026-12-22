@@ -481,7 +481,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v4.8</span>
+  <span class="ver" title="Versione dell'app">v4.9</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -1114,7 +1114,6 @@ async function trashItem(id) {
   for (const g of gone) { cache.delete(fileKey(g)); texts.delete(fileKey(g)); cached.delete(g); }
 }
 async function addFiles(files, parent, day = '') {
-  if (!localStorage.me) await askName();
   const cache = await caches.open('files'), list = items(), added = [];
   parent = liveId(parent);
   for (const f of files) {
@@ -1158,7 +1157,6 @@ async function link(url, key) {
     localStorage.who = user; localStorage.ai = ai ? '1' : '';
     toast('Google Drive collegato ✓', 'ok');
     sync(true);
-    if (!localStorage.me) askName();
   } catch (e) {
     for (const [k, val] of Object.entries(prev)) val ? localStorage[k] = val : localStorage.removeItem(k);
     toast(e.message, 'err');
@@ -1381,7 +1379,6 @@ async function askName() {
 }
 
 async function editEntry(id, date, from) {
-  if (!id && !localStorage.me && !await askName()) return;
   const old = loadEntries().find(x => x.id === id);
   const e = old || (from ? { date: today(), text: from.text, place: from.place, client: from.client, machine: from.machine }
     : { date: date || today(), text: '', place: '', ...context() });
@@ -1412,7 +1409,7 @@ async function editEntry(id, date, from) {
   const v = await p;
   mic?.rec?.stop();
   if (!v) return;
-  const entry = { ...e, author: old ? old.author : localStorage.me, id: e.id || crypto.randomUUID(), date: v.date, client: v.client, machine: v.machine,
+  const entry = { ...e, author: old ? old.author : localStorage.me || '', id: e.id || crypto.randomUUID(), date: v.date, client: v.client, machine: v.machine,
     place: v.place.trim(), text: v.text.trim(), updated: Date.now() };
   saveEntries([...loadEntries().filter(x => x.id !== entry.id), entry]);
   localStorage.diaryDirty = '1';
@@ -2064,7 +2061,7 @@ async function uploadFiles(files) {
 
 $('main').onclick = e => { const b = e.target.closest('[data-act]'); if (b) ACTIONS[b.dataset.act](b.dataset.id, b); };
 $('main').addEventListener('toggle', e => { if (e.target.dataset.fold) S.fold = e.target.open; }, true);
-$('main').onsubmit = async e => {
+$('main').onsubmit = e => {
   if (e.target.id === 'ask') { e.preventDefault(); const t = e.target.q; ask(t.value); t.value = ''; t.style.height = ''; return; }
   if (e.target.dataset.calc) return e.preventDefault();
   if (e.target.id === 'copy-form') { e.preventDefault(); return copyMachine(e.target); }
@@ -2073,7 +2070,6 @@ $('main').onsubmit = async e => {
   const text = e.target.text.value.trim();
   const machine = e.target.dataset.machine;
   if (!text) return;
-  if (!localStorage.me) await askName();
   saveNote({ id: crypto.randomUUID(), kind: 'note', machine: liveId(machine), text, author: localStorage.me || '', done: false, created: Date.now(), date: '' });
   document.querySelector('.note-add input')?.focus();
 };
@@ -2244,6 +2240,12 @@ setInterval(autoSync, 3 * 60 * 1000);
   intro();
   render();
   if (!await connectFromLink()) { route(); autoSync(); } // aperta da un link di collegamento o da una pagina del Log
+  // Il nome si chiede una volta sola per dispositivo, finita l'intro; poi si cambia dalle Impostazioni.
+  if (localStorage.me || localStorage.nameAsked) return;
+  while ($('intro') && !$('intro').hidden || $('sheet').open) await new Promise(r => setTimeout(r, 200));
+  if (localStorage.me) return;
+  localStorage.nameAsked = '1';
+  askName();
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
