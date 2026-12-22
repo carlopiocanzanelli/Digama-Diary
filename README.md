@@ -5,7 +5,7 @@ App per il diario di lavoro, con clienti, macchine e documenti. I dati stanno su
 App online: https://carlopiocanzanelli.github.io/Digama-Diary/
 
 ## Cosa fa
-- **Home**: ore della settimana (con la barra fino a 40 h), attività, clienti, documenti, ultime attività e documenti recenti.
+- **Home**: ore della settimana (con la barra fino a 40 h), attività, clienti, documenti, ultime attività e documenti che apri più spesso (contando PC e telefono insieme).
 - **Diario**: attività con data, ore, luogo, descrizione, cliente e macchina. Puoi filtrarle per cliente e vedere le ore della settimana e quelle totali.
 - **Calendario**: vista del mese con le ore di ogni giorno e i clienti, ciascuno con il suo colore. Tocca un giorno per vederne il dettaglio.
 - **Clienti → Macchine**: ogni cliente ha le sue macchine. Clienti e macchine hanno file (foto, video e PDF) e un **Log attività**:
@@ -67,7 +67,7 @@ Risponde a domande su qualsiasi argomento e conosce il tuo diario: clienti, macc
 - Servizio consigliato: **Groq** con **gpt-oss-120b** (open source, risposte in pochi secondi). Proprietà dello script: `AI_URL` = `https://api.groq.com/openai/v1/chat/completions`, `AI_MODEL` = `openai/gpt-oss-120b`, `AI_KEY` = chiave `gsk_…` da [console.groq.com](https://console.groq.com/keys). Limite gratuito: 10 domande al minuto e 100 al giorno; per stare nel limite l'assistente riceve solo le attività più recenti.
 - Senza `AI_URL` lo script usa NVIDIA con Qwen4 35B: funziona ma è lento (20–30 secondi).
 - La chiave del servizio sta **solo nello script Google** (Proprietà dello script), mai nell'app né su GitHub.
-- All'assistente **non** vengono inviati gli indirizzi IP né le note dei componenti (dove possono esserci password).
+- All'assistente vengono inviati anche gli indirizzi IP dei componenti, ma **non** le loro note (dove possono esserci password).
 - Le domande e i dati del diario passano dal servizio scelto: leggi i suoi termini d'uso.
 
 **Chiedi al manuale** (✨ accanto a ogni PDF): l'app estrae il testo del PDF sul dispositivo (una volta sola, con pdf.js) e manda all'assistente solo le pagine che servono; la risposta cita le pagine. Funziona con PDF di testo, non con quelli scansionati.

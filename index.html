@@ -457,7 +457,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v3.9</span>
+  <span class="ver" title="Versione dell'app">v4.0</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -567,6 +567,13 @@ const items = () => read('items');           // cartelle e file
 const saveItems = v => write('items', v);
 const loadEntries = () => read('entries');   // voci del diario
 const saveEntries = v => write('entries', v);
+// Quante volte apri ogni documento: una voce del diario per dispositivo, così PC e telefono si sommano senza conflitti.
+const viewCounts = () => { const n = {}; for (const e of loadEntries()) if (e.kind === 'views') for (const [id, k] of Object.entries(e.counts)) n[id] = (n[id] || 0) + k; return n; };
+function countView(id) {
+  const me = 'views-' + (localStorage.device ||= crypto.randomUUID()), list = loadEntries(), old = list.find(e => e.id === me);
+  saveEntries([...list.filter(e => e !== old), { id: me, kind: 'views', counts: { ...old?.counts, [id]: (old?.counts[id] || 0) + 1 }, date: '', updated: Date.now() }]);
+  localStorage.diaryDirty = '1';
+}
 const ops = () => read('ops');               // rinomine ed eliminazioni da inviare a Drive
 const saveOps = v => write('ops', v);
 if (!localStorage.folderId) localStorage.folderId = 'local-root';
@@ -693,7 +700,8 @@ const VIEWS = {
   home() {
     const h = new Date().getHours(), entries = activeEntries(), ws = weekStart();
     const week = sumH(entries.filter(e => e.date >= ws));
-    const docs = items().filter(isDoc).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
+    const docs = items().filter(isDoc), seen = viewCounts();
+    const top = docs.filter(d => seen[d.id]).sort((a, b) => seen[b.id] - seen[a.id] || a.name.localeCompare(b.name)).slice(0, 5);
     const more = (tab, label) => `<button class="more" data-act="go-tab" data-id="${tab}">${label}</button>`;
     const stat = (icon, n, label, tab) => `<div class="card link stat" data-act="go-tab" data-id="${tab}"><div class="bubble">${ic(icon)}</div><div><b class="count" data-to="${n}">0</b><span class="muted">${label}</span></div></div>`;
     return `<section class="hero vid" data-video="robot-bianco"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${localStorage.who ? ', ' + esc(localStorage.who.split(' ')[0]) : ''} <span class="wave">👋</span></h1>
@@ -703,8 +711,8 @@ const VIEWS = {
         <div class="bar"><i data-pct="${Math.min(100, week / WEEK_GOAL * 100)}"></i></div></div>
       <h2>Ultime attività${entries.length > 3 ? more('diary', 'Vedi tutte') : ''}</h2>
       ${entries.length ? `<div class="list stagger">${entries.slice(0, 3).map(entryCard).join('')}</div>` : empty('book', 'Il diario è vuoto. Tocca + per scrivere la prima attività.')}
-      <h2>Documenti recenti${docs.length > 5 ? more('clients', 'Vedi tutti') : ''}</h2>
-      ${docs.length ? `<div class="list stagger">${docs.slice(0, 5).map((d, i) => docRow(d, i, true)).join('')}</div>` : empty('file', 'Nessun documento ancora.')}
+      <h2>Documenti più visti</h2>
+      ${top.length ? `<div class="list stagger">${top.map((d, i) => docRow(d, i, true)).join('')}</div>` : empty('file', 'Qui compariranno i documenti che apri più spesso.')}
 `;
   },
 
@@ -720,7 +728,7 @@ const VIEWS = {
       <form class="ask" id="ask"><textarea name="q" rows="1" placeholder="Chiedi qualcosa su questo manuale…" enterkeyhint="send"></textarea>
         ${SR ? `<button type="button" class="mini" data-mic title="Detta">${ic('mic')}</button>` : ''}<button class="mini send" title="Invia">${ic('send')}</button></form>
       <p class="muted ai-note">Risponde solo con ciò che trova nel manuale: controlla sempre la pagina citata. Funziona con i PDF di testo, non con quelli scansionati.</p>`;
-    const tips = ['Quali note sono ancora da fare?', 'Quante ore ho lavorato questo mese, per cliente?', 'Riassumi le attività dell\'ultima settimana', 'Su quali macchine ci sono PLC Siemens?', 'Differenza tra PROFINET e PROFIBUS?', 'Scrivimi una mail al cliente per fissare un intervento'];
+    const tips = ['Che IP hanno i componenti delle mie macchine?', 'Quali note sono ancora da fare?', 'Quante ore ho lavorato questo mese, per cliente?', 'Riassumi le attività dell\'ultima settimana', 'Su quali macchine ci sono PLC Siemens?', 'Differenza tra PROFINET e PROFIBUS?', 'Scrivimi una mail al cliente per fissare un intervento'];
     return `<div class="page-head"><div class="grow"><h1>Assistente</h1><span class="muted">${esc(localStorage.aiModel || 'gpt-oss-120b')} · chiedi qualsiasi cosa, conosce anche il tuo diario</span></div>
         ${S.chat.length ? `<button class="mini" data-act="chat-clear" title="Nuova conversazione">${ic('trash')}</button>` : ''}</div>
       ${ready ? '' : `<div class="card"><b>Assistente non ancora attivo</b><p class="muted">${configured() ? 'Serve la chiave del servizio IA nello script Google: segui il README, sezione «Assistente IA». Poi tocca ⚙ → Sincronizza ora.' : 'Prima collega Google Drive dalle Impostazioni ⚙.'}</p></div>`}
@@ -728,7 +736,7 @@ const VIEWS = {
       ${S.chat.length ? '' : `<div class="chips tips">${tips.map(t => `<button class="chip" data-act="ask" data-id="${esc(t)}">${esc(t)}</button>`).join('')}</div>`}
       <form class="ask" id="ask"><textarea name="q" rows="1" placeholder="Chiedi qualsiasi cosa…" enterkeyhint="send"></textarea>
         ${SR ? `<button type="button" class="mini" data-mic title="Detta">${ic('mic')}</button>` : ''}<button class="mini send" title="Invia">${ic('send')}</button></form>
-      <p class="muted ai-note">Le risposte possono contenere errori: per i dati tecnici critici verifica sempre sul manuale. IP e password dei componenti non vengono inviati.</p>`;
+      <p class="muted ai-note">Le risposte possono contenere errori: per i dati tecnici critici verifica sempre sul manuale. Le note dei componenti (dove possono esserci password) non vengono inviate.</p>`;
   },
 
   // Impostazioni: collegamento a Google Drive, altri dispositivi, informazioni sull'app.
@@ -1095,7 +1103,7 @@ const newIds = new Map(), liveId = id => newIds.get(id) || id; // per chi aveva 
 function replaceId(a, b) {
   newIds.set(a, b);
   saveItems(items().map(i => ({ ...i, id: i.id === a ? b : i.id, parents: i.parents?.map(p => p === a ? b : p) })));
-  saveEntries(loadEntries().map(e => e.client === a || e.machine === a || e.manual === a || e.machines?.includes(a)
+  saveEntries(loadEntries().map(e => e.kind === 'views' && e.counts[a] ? { ...e, counts: Object.fromEntries(Object.entries(e.counts).map(([k, n]) => [k === a ? b : k, n])), updated: Date.now() } : e.client === a || e.machine === a || e.manual === a || e.machines?.includes(a)
     ? { ...e, client: e.client === a ? b : e.client, machine: e.machine === a ? b : e.machine,
         ...(e.kind === 'mlink' && { manual: e.manual === a ? b : e.manual, machines: e.machines.map(x => x === a ? b : x) }), updated: Date.now() } : e));
   saveOps(ops().map(o => o.to === a ? { ...o, to: b } : o));
@@ -1412,7 +1420,7 @@ function dictate(btn, field) {
   rec.start();
 }
 
-// Cosa sa l'assistente: clienti, macchine, componenti (senza IP e password), note, attività e nomi dei documenti.
+// Cosa sa l'assistente: clienti, macchine, componenti con IP (senza le loro note, dove possono esserci password), note, attività e nomi dei documenti.
 function aiContext() {
   const name = id => byId(id)?.name || '';
   const where = id => byId(id) ? name(chain(id)[0]) + (chain(id).length > 1 ? ' › ' + mLabel(byId(id)) : '') : '';
@@ -1429,8 +1437,8 @@ Regole sui dati tecnici di prodotti specifici (morsetti, cablaggi, codici, param
   L.push('', '## Clienti e macchine');
   for (const c of clientsList()) L.push(`- ${c.name}: ${machineTree(c.id).map(mLabel).join('; ') || 'nessuna macchina'}`);
   const all = loadEntries().filter(e => !e.deleted && (!e.machine || byId(e.machine)));
-  L.push('', '## Componenti delle macchine (IP e password esclusi)');
-  for (const c of all.filter(e => e.kind === 'comp')) L.push(`- ${where(c.machine)}: ${COMP_TYPES[c.type] || c.type} «${c.name}»${c.model ? ', ' + c.model : ''}${c.fw ? ', firmware/software ' + c.fw : ''}`);
+  L.push('', '## Componenti delle macchine (con indirizzi IP; le note dei componenti non ti vengono mostrate perché possono contenere password)');
+  for (const c of all.filter(e => e.kind === 'comp')) L.push(`- ${where(c.machine)}: ${COMP_TYPES[c.type] || c.type} «${c.name}»${c.model ? ', ' + c.model : ''}${c.ip ? ', IP ' + c.ip : ', IP non inserito'}${c.mask ? ', subnet ' + c.mask : ''}${c.pn ? ', nome PROFINET ' + c.pn : ''}${c.fw ? ', firmware/software ' + c.fw : ''}${c.serial ? ', matricola ' + c.serial : ''}${c.notes ? ' (ha anche delle note: invita a leggerle nella pagina della macchina)' : ''}`);
   L.push('', '## Note delle macchine ([x] = fatta)');
   for (const n of all.filter(e => e.kind === 'note')) L.push(`- [${n.done ? 'x' : ' '}] ${where(n.machine)}: ${n.text}`);
   L.push('', '## Attività (dalla più recente)');
@@ -1613,7 +1621,7 @@ const ACTIONS = {
   connect: () => connect(),
   'new-comp': id => editComp(id),
   ask: q => ask(q),
-  'ask-pdf': id => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); S.chatDoc = id; S.chat = []; S.back = S.tab; S.log = S.logDay = null; S.tab = 'assistant'; render('fwd'); scrollTo(0, 0); },
+  'ask-pdf': id => { countView(id); if (location.hash) history.replaceState(null, '', location.pathname + location.search); S.chatDoc = id; S.chat = []; S.back = S.tab; S.log = S.logDay = null; S.tab = 'assistant'; render('fwd'); scrollTo(0, 0); },
   'chat-doc-off': () => { S.chatDoc = ''; S.chat = []; S.tab = S.back || 'manuals'; render('back'); },
   'chat-clear': () => { S.chat = []; render(false); },
   'note-done': id => { const n = loadEntries().find(e => e.id === id); saveNote({ ...n, done: !n.done }); },
@@ -1711,7 +1719,7 @@ const ACTIONS = {
   'log-back': () => location.hash = S.logDay ? '#/log/' + S.log : '',
   'new-window': () => window.open(location.href, '_blank'),
   'new-entry-log': () => editEntry(null, S.logDay),
-  view: id => openViewer(id),
+  view: id => { countView(id); openViewer(id); },
   'log-machine': id => { S.logMachine = id; render(false); },
   crumb: n => { S.path = S.path.slice(0, +n); render('back'); },
   upload: () => $('pick').click(),
@@ -1737,6 +1745,7 @@ const ACTIONS = {
     render('back'); autoSync();
   },
   async 'open-doc'(id) {
+    countView(id);
     const f = byId(id);
     if (isImage(f) || isVideo(f)) return openViewer(id, [id]);
     const u = await docUrl(id);
