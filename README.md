@@ -14,7 +14,7 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
   documenti di quel giorno; foto e video si aprono a schermo intero (scorri o usa le frecce per passare al successivo).
   Ogni pagina del Log ha un suo indirizzo: il tasto Indietro funziona e il pulsante ↗ la apre in una nuova finestra.
   I file caricati dalla pagina di un giorno restano assegnati a quel giorno. Nel log di un cliente puoi filtrare per macchina.
-- **File grandi**: i file viaggiano a pezzi da 8 MB, quindi passano anche i video. Le foto vengono ridotte prima dell'invio (lato lungo 2048 pixel); in Impostazioni puoi tenere la qualità originale. Foto e PDF vengono salvati sul dispositivo
+- **File grandi**: i file viaggiano a pezzi da 8 MB, quindi passano anche i video. Le foto vengono ridotte prima dell'invio (lato lungo 2048 pixel); aprendo una foto, il tasto «Ridotta / Originale» mostra la qualità e la cambia. L'originale resta sul dispositivo che l'ha caricata (ultime 60 foto). Foto e PDF vengono salvati sul dispositivo
   per l'uso offline; i video si scaricano solo quando li apri, poi restano sul dispositivo.
 - **Componenti della macchina**: robot, PLC, HMI, inverter, sicurezze, switch… con IP (si copia con un tocco), subnet, nome PROFINET, firmware, matricola, note e foto (scattate o dalla galleria, salvate nella cartella della macchina su Drive), tutti nella pagina della macchina e sincronizzati su tutti i dispositivi.
 - **Scatta foto / Galleria**: da telefono, nei documenti di una macchina scatti una foto (salvata con data e ora) o ne scegli una o più dalla galleria.

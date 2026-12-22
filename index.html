@@ -329,6 +329,7 @@
   #viewer[hidden] { display: none; }
   .v-top { display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; }
   .v-top b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #v-q { flex: none; padding: 6px 12px; border-radius: 99px; border: 1px solid rgb(255 255 255 / .5); color: #fff; font-size: .78rem; font-weight: 600; } #v-q:disabled { opacity: .5; }
   .v-top .icon-btn { color: #fff; }
   .v-stage { position: relative; display: grid; place-items: center; overflow: hidden; touch-action: pan-y; }
   .v-stage img, .v-stage video { max-width: 100%; max-height: 100%; object-fit: contain; animation: zoomIn .35s var(--ease); }
@@ -431,7 +432,7 @@
   .end { justify-content: flex-end; }
 
   /* Notifiche */
-  #toasts { position: fixed; z-index: 20; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%);
+  #toasts { position: fixed; z-index: 45; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%);
     display: grid; gap: 8px; width: min(420px, calc(100% - 32px)); pointer-events: none; }
   .toast { padding: 12px 16px; border-radius: 14px; color: #fff; background: var(--deep); box-shadow: 0 10px 30px rgb(0 3 83 / .35);
     animation: toastIn .35s var(--ease); transition: opacity .3s, transform .3s; }
@@ -481,7 +482,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v5.1</span>
+  <span class="ver" title="Versione dell'app">v5.2</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -506,7 +507,7 @@
 <input type="file" id="pick-photo" multiple hidden accept="image/*">
 <div id="viewer" hidden>
   <div class="v-top"><b id="v-name"></b>
-    <button class="icon-btn" id="v-del" title="Elimina foto" hidden></button><button class="icon-btn" id="v-dl" title="Scarica"></button><button class="icon-btn" id="v-close" title="Chiudi"></button></div>
+    <button id="v-q" hidden></button><button class="icon-btn" id="v-del" title="Elimina foto" hidden></button><button class="icon-btn" id="v-dl" title="Scarica"></button><button class="icon-btn" id="v-close" title="Chiudi"></button></div>
   <div class="v-stage" id="v-stage"></div>
   <div class="v-bottom" id="v-info"></div>
 </div>
@@ -816,8 +817,6 @@ const VIEWS = {
       ${configured() ? `<h2>Altri dispositivi</h2>${row('share-link', 'newwin', 'Collega un altro dispositivo', 'Manda il link al telefono e aprilo: si collega da solo')}` : ''}
       <h2>Chi usa questo dispositivo</h2>
       ${row('my-name', 'person', localStorage.me ? esc(localStorage.me) : 'Imposta il tuo nome', 'Firma ciò che aggiungi da qui')}
-      <h2>Foto</h2>
-      ${row('photo-quality', 'camera', localStorage.fullPhotos ? 'Qualità originale' : 'Foto ridotte', localStorage.fullPhotos ? 'Ogni dettaglio, ma occupano molto più spazio. Tocca per ridurle' : 'Occupano circa 10 volte meno. Tocca per la qualità originale', `<span class="tag">${localStorage.fullPhotos ? 'Originale' : 'Ridotta'}</span>`)}
       <h2>App</h2>
       ${row('replay-intro', 'play', 'Rivedi l\'animazione iniziale', 'Digama Diary ' + document.querySelector('.ver').textContent)}`;
   },
@@ -1112,17 +1111,19 @@ async function trashItem(id) {
     localStorage.diaryDirty = '1';
   }
   const cache = await caches.open('files');
-  const texts = await caches.open('pdftext');
-  for (const g of gone) { cache.delete(fileKey(g)); texts.delete(fileKey(g)); cached.delete(g); }
+  const texts = await caches.open('pdftext'), orig = await caches.open('originals');
+  for (const g of gone) { orig.delete(fileKey(g)); originals.delete(g); cache.delete(fileKey(g)); texts.delete(fileKey(g)); cached.delete(g); }
 }
-// Le foto si riducono prima dell'invio (circa 10 volte più leggere, targhette ancora leggibili), salvo «Qualità originale».
+// Le foto si riducono prima dell'invio (circa 10 volte più leggere, targhette ancora leggibili), ma l'originale resta sul dispositivo:
+// dal tasto sulla foto aperta si può rimettere (vedi swapPhoto).
 // PNG esclusi: di solito sono schermate o schemi. Se la riduzione non riesce o non conviene, resta il file originale.
 const PHOTO_SIDE = 2048, PHOTO_QUALITY = .82;
-const canShrink = f => !localStorage.fullPhotos && /^image\/(jpeg|webp|hei[cf])$/.test(f.type) && f.size > 600 * 1024;
+const canShrink = f => /^image\/(jpeg|webp|hei[cf])$/.test(f.type) && f.size > 600 * 1024;
 async function shrink(f) {
   if (!canShrink(f)) return f;
   try {
-    const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }), k = Math.min(1, PHOTO_SIDE / Math.max(bmp.width, bmp.height));
+    const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }), k = PHOTO_SIDE / Math.max(bmp.width, bmp.height);
+    if (k >= 1) return f; // già piccola: così una foto è ridotta solo se il lato lungo è PHOTO_SIDE
     const c = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) }), g = c.getContext('2d');
     g.imageSmoothingQuality = 'high';
     g.drawImage(bmp, 0, 0, c.width, c.height);
@@ -1132,15 +1133,45 @@ async function shrink(f) {
     return blob && blob.size < f.size * .9 ? new File([blob], f.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : f;
   } catch { return f; }
 }
+// Originali delle ultime foto ridotte, solo su questo dispositivo.
+// ponytail: tiene le ultime 60 (circa 250 MB); alzare il numero se serve più memoria storica.
+const originals = new Set();
+async function keepOriginal(id, blob) {
+  try {
+    const c = await caches.open('originals');
+    await c.put(fileKey(id), new Response(blob, { headers: { 'Content-Type': blob.type } }));
+    originals.add(id);
+    for (const r of (await c.keys()).slice(0, -60)) { await c.delete(r); originals.delete(r.url.split('/').pop()); }
+  } catch {} // spazio del dispositivo finito: resta la foto ridotta
+}
+async function moveOriginal(a, b) {
+  originals.delete(a); originals.add(b);
+  const c = await caches.open('originals'), r = await c.match(fileKey(a));
+  if (r) { await c.put(fileKey(b), r); await c.delete(fileKey(a)); }
+}
+// Cambia il contenuto di una foto: nuovo file con lo stesso posto, giorno, firma e legami; quello vecchio va nel Cestino dopo l'invio.
+async function swapPhoto(id, blob) {
+  const old = byId(id), nid = newId(), cache = await caches.open('files');
+  await cache.put(fileKey(nid), new Response(blob, { headers: { 'Content-Type': blob.type } }));
+  if (!byId(id)) { await cache.delete(fileKey(nid)); throw new Error('La foto è appena cambiata: riprova'); } // appena sincronizzata o eliminata
+  const ext = { 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/heic': '.heic', 'image/heif': '.heif' }[blob.type] || '';
+  if (!isLocal(id)) saveOps([...ops().filter(o => o.id !== id || o.type === 'move'), { type: 'trash', id, folder: false }]);
+  replaceId(id, nid);
+  saveItems(items().map(i => i.id === nid ? { ...i, name: old.name.replace(/\.\w+$/, '') + ext, mimeType: blob.type, size: blob.size, day: docDay(old), modifiedTime: new Date().toISOString(), pending: true } : i));
+  localStorage.diaryDirty = '1';
+  thumbs.delete(id); thumbs.delete(nid); cached.add(nid);
+  await cache.delete(fileKey(id));
+  return nid;
+}
 let adding = 0; // file in preparazione: l'app non si aggiorna da sola nel frattempo
 async function addFiles(files, parent, day = '') {
   adding++;
   try {
     if (files.filter(canShrink).length > 2) toast('Preparo le foto…');
     const cache = await caches.open('files'), added = [];
-    for (let f of files) {
-      f = await shrink(f);
-      const id = newId();
+    for (const orig of files) {
+      const f = await shrink(orig), id = newId();
+      if (f !== orig) await keepOriginal(id, orig);
       await cache.put(fileKey(id), new Response(f, { headers: { 'Content-Type': f.type } }));
       cached.add(id);
       added.push({ id, name: f.name, mimeType: f.type || 'application/octet-stream', modifiedTime: new Date().toISOString(), size: f.size, day, pending: true });
@@ -1189,7 +1220,7 @@ async function link(url, key) {
 }
 
 // Quando un elemento creato offline arriva su Drive, il suo id provvisorio va sostituito ovunque.
-const newIds = new Map(), liveId = id => newIds.get(id) || id; // per chi aveva già in mano l'id provvisorio (finestre aperte)
+const newIds = new Map(), liveId = id => { while (newIds.has(id)) id = newIds.get(id); return id; }; // per chi aveva già in mano l'id provvisorio (finestre aperte)
 function replaceId(a, b) {
   newIds.set(a, b);
   saveItems(items().map(i => ({ ...i, id: i.id === a ? b : i.id, parents: i.parents?.map(p => p === a ? b : p) })));
@@ -1203,6 +1234,8 @@ function replaceId(a, b) {
   if (S.filter === a) S.filter = b;
   if (root() === a) localStorage.folderId = b;
   if (cached.delete(a)) cached.add(b);
+  if (originals.has(a)) moveOriginal(a, b);
+  V.list = V.list.map(x => x === a ? b : x); // foto aperta a schermo intero
   if (thumbs.has(a)) thumbs.set(b, thumbs.get(a));
   document.querySelectorAll(`[data-id="${a}"]`).forEach(el => el.dataset.id = b);
 }
@@ -1954,11 +1987,6 @@ const ACTIONS = {
   'copy-ip': ip => navigator.clipboard.writeText(ip).then(() => toast('IP ' + ip + ' copiato', 'ok')),
   'go-tab': tab => document.querySelector(`.tabbar [data-tab=${tab}]`).click(),
   'my-name': () => askName(),
-  'photo-quality'() {
-    localStorage.fullPhotos = localStorage.fullPhotos ? '' : '1';
-    toast(localStorage.fullPhotos ? 'Le nuove foto restano originali' : 'Le nuove foto vengono ridotte', 'ok');
-    render(false);
-  },
   'sync-now': () => sync(true),
   'replay-intro': () => { delete sessionStorage.introDone; location.reload(); },
   async 'share-link'() {
@@ -2186,13 +2214,36 @@ async function showMedia() {
   const f = byId(V.list[V.i]);
   if (!f) return closeViewer();
   $('v-name').textContent = f.name;
+  $('v-q').hidden = true;
   $('v-info').textContent = `${V.list.length > 1 ? `${V.i + 1} di ${V.list.length} · ` : ''}${longDate(docDay(f))}${fileBy(f.id) ? ' · ' + fileBy(f.id) : ''}`;
   $('v-stage').innerHTML = `<span class="muted">Caricamento…</span>${viewerNav()}`;
   const url = await docUrl(f.id);
-  if (V.list[V.i] !== f.id || $('viewer').hidden) return; // nel frattempo hai cambiato foto o chiuso
+  if (V.list[V.i] !== liveId(f.id) || $('viewer').hidden) return; // nel frattempo hai cambiato foto o chiuso
   $('v-stage').innerHTML = (!url ? '<span>Non disponibile senza connessione</span>'
     : isVideo(f) ? `<video src="${url}" controls autoplay playsinline></video>` : `<img src="${url}" alt="${esc(f.name)}">`) + viewerNav();
+  const img = $('v-stage').querySelector('img');
+  if (img) img.onload = () => {
+    V.small = Math.max(img.naturalWidth, img.naturalHeight) === PHOTO_SIDE;
+    $('v-q').textContent = V.small ? 'Ridotta' : 'Originale';
+    $('v-q').title = V.small ? 'Tocca per la qualità originale' : 'Tocca per ridurla e risparmiare spazio';
+    $('v-q').hidden = false;
+  };
 }
+$('v-q').onclick = async () => {
+  const id = V.list[V.i], small = V.small;
+  if (small && !originals.has(id)) return toast('L\'originale di questa foto non è su questo dispositivo: resta ridotta.', 'err');
+  $('v-q').disabled = true; adding++;
+  try {
+    const src = await (await caches.match(fileKey(id), { cacheName: small ? 'originals' : 'files' }))?.blob(), blob = src && !small ? await shrink(new File([src], 'foto.jpg', { type: src.type })) : src;
+    if (!blob) throw new Error('Foto non disponibile su questo dispositivo');
+    if (!small && blob.size === src.size) return toast('Questa immagine è già leggera: non serve ridurla', 'ok');
+    const nid = await swapPhoto(id, blob);
+    if (small) { originals.delete(nid); (await caches.open('originals')).delete(fileKey(nid)); } else await keepOriginal(nid, src);
+    toast(small ? 'Ora è in qualità originale' : 'Foto ridotta', 'ok');
+    changed();
+    if (!$('viewer').hidden) await showMedia();
+  } catch (e) { toast(e.message, 'err'); } finally { $('v-q').disabled = false; adding--; }
+};
 $('v-close').innerHTML = ic('close');
 $('v-dl').innerHTML = ic('download');
 $('v-del').innerHTML = ic('trash');
@@ -2310,6 +2361,7 @@ setInterval(autoSync, 3 * 60 * 1000);
 (async () => {
   navigator.storage?.persist?.(); // chiede al browser di non cancellare mai i dati dell'app
   (await (await caches.open('files')).keys()).forEach(r => cached.add(r.url.split('/').pop()));
+  (await (await caches.open('originals')).keys()).forEach(r => originals.add(r.url.split('/').pop()));
   intro();
   render();
   resume();
