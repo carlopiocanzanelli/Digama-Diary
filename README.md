@@ -5,9 +5,10 @@ App per il diario di lavoro, con clienti, macchine e documenti. I dati stanno su
 App online: https://carlopiocanzanelli.github.io/Digama-Diary/
 
 ## Cosa fa
-- **Home**: ore della settimana (con la barra fino a 40 h), attività, clienti, documenti, ultime attività e documenti che apri più spesso (contando PC e telefono insieme).
-- **Diario**: attività con data, ore, luogo, descrizione, cliente e macchina. Ogni attività è firmata da chi l'ha scritta (il nome si imposta su ogni dispositivo, in Impostazioni). Puoi filtrarle per cliente e per persona e vedere le ore della settimana e quelle totali.
-- **Calendario**: vista del mese con le ore di ogni giorno e i clienti, ciascuno con il suo colore. Tocca un giorno per vederne il dettaglio.
+- **Home**: interventi della settimana, attività, clienti, documenti, ultime attività e documenti che apri più spesso (contando PC e telefono insieme).
+- **Diario**: attività con data, luogo, descrizione, cliente e macchina. Puoi filtrarle per cliente e per persona.
+- **Firma**: attività, note, foto e documenti mostrano chi li ha aggiunti. Il nome si imposta su ogni dispositivo, in Impostazioni.
+- **Calendario**: gli interventi di ogni giorno e su quale macchina, con il colore del cliente. Tocca un giorno per vederli.
 - **Clienti → Macchine**: ogni cliente ha le sue macchine. Clienti e macchine hanno file (foto, video e PDF) e un **Log attività**:
   una pagina a parte con la cronologia giorno per giorno. Tocca un giorno per aprire la sua pagina con attività, foto, video e
   documenti di quel giorno; foto e video si aprono a schermo intero (scorri o usa le frecce per passare al successivo).
@@ -65,7 +66,7 @@ parla solo con Google Drive.
 
 ## Assistente IA (✨ in alto)
 
-Risponde a domande su qualsiasi argomento e conosce il tuo diario: clienti, macchine, componenti, note, attività e nomi dei documenti. Nel modulo attività c'è anche **Detta** (riconoscimento vocale del browser) e **Compila con l'assistente**, che ricava data, ore, cliente, macchina e luogo dal testo dettato.
+Risponde a domande su qualsiasi argomento e conosce il tuo diario: clienti, macchine, componenti, note, attività e nomi dei documenti. Nel modulo attività c'è anche **Detta** (riconoscimento vocale del browser) e **Compila con l'assistente**, che ricava data, cliente, macchina e luogo dal testo dettato.
 
 - Servizio consigliato: **Groq** con **gpt-oss-120b** (open source, risposte in pochi secondi). Proprietà dello script: `AI_URL` = `https://api.groq.com/openai/v1/chat/completions`, `AI_MODEL` = `openai/gpt-oss-120b`, `AI_KEY` = chiave `gsk_…` da [console.groq.com](https://console.groq.com/keys). Limite gratuito: 10 domande al minuto e 100 al giorno; per stare nel limite l'assistente riceve solo le attività più recenti.
 - Senza `AI_URL` lo script usa NVIDIA con Qwen4 35B: funziona ma è lento (20–30 secondi).

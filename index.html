@@ -158,10 +158,6 @@
   .stat:nth-child(4) .bubble { --c1: #fb7185; --c2: var(--rose); --i: 3; }
   @keyframes bob { 50% { transform: translateY(-4px) rotate(-4deg); } }
   .stat b { display: block; font-size: 1.5rem; color: var(--deep); }
-  .goal { margin-top: 12px; }
-  .bar { height: 10px; border-radius: 5px; background: var(--sky-soft); overflow: hidden; margin-top: 8px; }
-  .bar i { display: block; height: 100%; width: 0; border-radius: 5px; background: linear-gradient(90deg, var(--amber), var(--orange) 40%, var(--sky) 75%, var(--navy));
-    transition: width 1.2s var(--ease); }
 
   .entry { display: grid; grid-template-columns: 58px 1fr; gap: 14px; }
   .datebadge { display: grid; place-content: center; text-align: center; height: 62px; border-radius: 14px; color: #fff;
@@ -228,7 +224,7 @@
   /* Log */
   .log-head { display: flex; align-items: center; gap: 12px; }
   .log-head h1 { margin: 0; font-size: 1.35rem; color: var(--deep); }
-  .log-stats { display: grid; gap: 10px; grid-template-columns: repeat(4, 1fr); margin: 16px 0; }
+  .log-stats { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); margin: 16px 0; }
   .log-stats .card { padding: 12px 8px; text-align: center; }
   .log-stats b { display: block; font-size: 1.3rem; color: var(--deep); }
   .log-stats .muted { font-size: .75rem; }
@@ -279,6 +275,7 @@
   .note { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .note .grow { cursor: pointer; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.35; }
   .note.done .grow { color: var(--muted); text-decoration: line-through; }
+  .note small { display: block; color: var(--muted); font-size: .75rem; }
   .note .mini { width: 32px; height: 32px; opacity: .6; } .note .mini svg { width: 18px; height: 18px; }
   .nchk { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 7px; border: 2px solid var(--sky); color: #fff; transition: background .2s, transform .15s; }
   .nchk:active { transform: scale(.85); }
@@ -369,9 +366,7 @@
     .day .names span { font-size: .68rem; padding: 1px 6px; border-radius: 6px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .day .dots { display: none; }
   }
-  .cal-sum { display: grid; gap: 12px; grid-template-columns: repeat(3, 1fr); margin-top: 12px; }
-  .cal-sum .card { padding: 12px; text-align: center; }
-  .cal-sum b { display: block; font-size: 1.3rem; color: var(--deep); }
+  .visit { border-left: 5px solid; } .visit .row b { overflow-wrap: anywhere; color: var(--navy); } .visit p { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; }
   .legend i { width: 10px; height: 10px; border-radius: 50%; }
@@ -486,7 +481,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v4.7</span>
+  <span class="ver" title="Versione dell'app">v4.8</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -520,7 +515,6 @@
 const DIARY_FILE = 'diario.json';
 const FOLDER = 'application/vnd.google-apps.folder';
 const COLORS = ['#002575', '#5392AB', '#7b5cd6', '#00897b', '#ef6c00', '#c2185b', '#6d4c41', '#1e88e5'];
-const WEEK_GOAL = 40; // ore settimanali per la barra in Home
 
 const ICONS = {
   home: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
@@ -578,8 +572,6 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const iso = d => d.toLocaleDateString('sv'); // AAAA-MM-GG
 const today = () => iso(new Date());
 const fileKey = id => new Request('drive-file/' + id);
-const fmtH = h => (Math.round(h * 10) / 10).toLocaleString('it');
-const sumH = list => list.reduce((s, e) => s + (e.hours || 0), 0);
 const longDate = d => new Date(d + 'T12:00').toLocaleDateString('it', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const toB64 = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.readAsDataURL(blob); });
 const fromB64 = (data, type) => fetch(`data:${type};base64,${data}`).then(r => r.blob());
@@ -644,6 +636,11 @@ const pendingCount = () => items().filter(i => i.pending).length + ops().length 
 const authors = () => [...new Set(activeEntries().map(e => e.author || ''))].sort((a, b) => !a - !b || a.localeCompare(b));
 const byAuthor = list => S.author && authors().includes(S.author === '-' ? '' : S.author) ? list.filter(e => (e.author || '-') === S.author) : list;
 const authorSelect = () => { const all = authors(); return all.length < 2 ? '' : `<select class="select grow" data-author title="Persona"><option value="">Tutte le persone</option>${all.map(a => `<option value="${esc(a || '-')}" ${(a || '-') === S.author ? 'selected' : ''}>${esc(a) || 'Senza nome'}</option>`).join('')}</select>`; };
+// Firma dei file: una voce { kind: 'by', file, author } per file (Drive non sa chi carica: passa tutto dallo stesso account).
+let bySrc, byMap;
+const fileBy = id => { if (bySrc !== localStorage.entries) { bySrc = localStorage.entries; byMap = new Map(loadEntries().filter(e => e.kind === 'by').map(e => [e.file, e.author])); } return byMap.get(id) || ''; };
+const people = () => [...new Set(loadEntries().map(e => e.author).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+const signText = a => a ? ' · ' + esc(a) : '';
 const entriesOf = f => activeEntries().filter(e => isClient(f) ? e.client === f.id : chain(e.machine).includes(f.id));
 
 // ---------- Interfaccia di base ----------
@@ -683,7 +680,7 @@ function updateStatus() {
 const empty = (icon, text) => `<div class="empty"><div class="bubble">${ic(icon)}</div>${text}</div>`;
 const tags = (e, skipClient) => {
   const c = byId(e.client), m = byId(e.machine);
-  return `${c && !skipClient ? `<span class="tag">${ic('client')}${esc(c.name)}</span>` : ''}${m ? `<span class="tag">${ic('machine')}${esc(mLabel(m))}</span>` : ''}${e.place ? `<span class="tag">${ic('place')}${esc(e.place)}</span>` : ''}${e.hours ? `<span class="tag">${ic('clock')}${fmtH(e.hours)} h</span>` : ''}${e.author ? `<span class="tag">${ic('person')}${esc(e.author)}</span>` : ''}`;
+  return `${c && !skipClient ? `<span class="tag">${ic('client')}${esc(c.name)}</span>` : ''}${m ? `<span class="tag">${ic('machine')}${esc(mLabel(m))}</span>` : ''}${e.place ? `<span class="tag">${ic('place')}${esc(e.place)}</span>` : ''}${e.author ? `<span class="tag">${ic('person')}${esc(e.author)}</span>` : ''}`;
 };
 
 function entryCard(e, i) {
@@ -706,7 +703,7 @@ function docRow(f, i, showPath = false, canDelete = true, manual = false) {
   const state = f.pending ? '<span class="dot wait"></span>da inviare · ' : cached.has(f.id) ? '<span class="dot"></span>offline · ' : '';
   return `<div class="card doc" style="--i:${i}">
     <div class="thumb ${pdf ? 'pdf' : ''}">${img && cached.has(f.id) ? `<img data-thumb="${f.id}" alt="">` : ic(img ? 'image' : isVideo(f) ? 'video' : 'file')}</div>
-    <div class="grow"><b>${esc(f.name)}</b><span class="muted">${state}${showPath ? esc(pathLabel(f)) + ' · ' : ''}${new Date(f.modifiedTime).toLocaleDateString('it')}${links ? ` · ${ic('link').replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px"')} ${links} ${links === 1 ? 'macchina' : 'macchine'}` : ''}</span></div>
+    <div class="grow"><b>${esc(f.name)}</b><span class="muted">${state}${showPath ? esc(pathLabel(f)) + ' · ' : ''}${new Date(f.modifiedTime).toLocaleDateString('it')}${signText(fileBy(f.id))}${links ? ` · ${ic('link').replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px"')} ${links} ${links === 1 ? 'macchina' : 'macchine'}` : ''}</span></div>
     <div class="acts">${[pdf && !f.pending && localStorage.ai && ['ask-pdf', 'spark', 'Chiedi'], ['open-doc', 'open', 'Apri'], !manual && ['dl-doc', 'download', 'Scarica'],
       manual ? ['manual-menu', 'more', 'Altro'] : canDelete && ['del-doc', 'trash', 'Elimina']].filter(Boolean)
       .map(([act, icon, label]) => `<button class="act ${act}" data-act="${act}" data-id="${f.id}">${ic(icon)}${label}</button>`).join('')}</div>
@@ -717,39 +714,40 @@ const addCard = (label, act = 'new-folder', id = '') => `<button class="card lin
 
 function folderCard(f, i, act) {
   const all = descendants(f.id), nDocs = all.filter(isDoc).length, nSub = foldersIn(f.id).length;
-  const hours = sumH(entriesOf(f)), todo = notesOf(f.id).filter(n => !n.done).length;
+  const todo = notesOf(f.id).filter(n => !n.done).length;
   return `<div class="card link folder" style="--i:${i}" data-act="${act}" data-id="${f.id}">
     <div class="bubble" ${act === 'open-client' ? `style="background:${clientColor(f.id)}"` : ''}>${ic(act === 'open-client' ? 'client' : 'machine')}</div>
-    <div class="grow"><b>${esc(f.name)}</b><span class="muted">${act === 'open-client' ? nSub + ' macchine · ' : nSub ? nSub + (nSub === 1 ? ' sottomacchina · ' : ' sottomacchine · ') : ''}${nDocs} documenti${hours ? ' · ' + fmtH(hours) + ' h' : ''}${todo ? ` · <b class="todo">${todo} ${todo === 1 ? 'nota' : 'note'} da fare</b>` : ''}</span>
+    <div class="grow"><b>${esc(f.name)}</b><span class="muted">${act === 'open-client' ? nSub + ' macchine · ' : nSub ? nSub + (nSub === 1 ? ' sottomacchina · ' : ' sottomacchine · ') : ''}${nDocs} documenti${todo ? ` · <b class="todo">${todo} ${todo === 1 ? 'nota' : 'note'} da fare</b>` : ''}</span>
       ${f.pending ? '<br><span class="tag wait">da inviare a Drive</span>' : ''}</div>
     ${ic('chevron')}</div>`;
 }
 
 const docsList = (docs, showPath) => docs.length ? `<div class="list stagger">${docs.map((d, i) => docRow(d, i, showPath)).join('')}</div>` : empty('file', 'Nessun documento qui. Usa il pulsante in basso per caricarne.');
 
+// Calendario: solo gli interventi del giorno, con la macchina in evidenza.
 function dayDetail() {
   const list = byAuthor(activeEntries()).filter(e => e.date === S.day);
-  const docs = items().filter(i => isDoc(i) && docDay(i) === S.day);
+  const visit = (e, i) => { const c = byId(e.client), m = byId(e.machine); return `<article class="card visit" style="--i:${i};border-left-color:${c ? clientColor(c.id) : 'var(--line)'}">
+    <div class="row"><b class="grow">${m ? esc(mLabel(m)) : 'Macchina non indicata'}</b>
+      <button class="mini" data-act="edit-entry" data-id="${e.id}" title="Modifica">${ic('edit')}</button><button class="mini del" data-act="del-entry" data-id="${e.id}" title="Elimina">${ic('trash')}</button></div>
+    <p>${esc(e.text)}</p>${tags({ ...e, machine: '' }) ? `<div class="row">${tags({ ...e, machine: '' })}</div>` : ''}</article>`; };
   return `<div class="detail-head"><div class="grow"><h3>${longDate(S.day)}</h3>
-      <span>${list.length ? `${list.length} attività · ${fmtH(sumH(list))} h` : 'Nessuna attività'}</span></div>
+      <span>${list.length ? `${list.length} ${list.length === 1 ? 'intervento' : 'interventi'}` : 'Nessun intervento'}</span></div>
       <button class="btn" data-act="new-entry-day">${ic('add')}Aggiungi</button></div>
-    ${list.length ? `<div class="list stagger">${list.map(entryCard).join('')}</div>` : empty('calendar', 'In questo giorno non hai registrato attività.')}
-    ${docs.length ? `<h2>Documenti caricati quel giorno</h2>${docsList(docs, true)}` : ''}`;
+    ${list.length ? `<div class="list stagger">${list.map(visit).join('')}</div>` : empty('calendar', 'In questo giorno non hai registrato interventi.')}`;
 }
 
 const VIEWS = {
   home() {
     const h = new Date().getHours(), entries = activeEntries(), ws = weekStart();
-    const me = localStorage.me, week = sumH(entries.filter(e => e.date >= ws && (!me || e.author === me))); // le 40 ore sono di una persona, non del gruppo
+    const me = localStorage.me, week = entries.filter(e => e.date >= ws).length;
     const docs = items().filter(isDoc), seen = viewCounts();
     const top = docs.filter(d => seen[d.id]).sort((a, b) => seen[b.id] - seen[a.id] || a.name.localeCompare(b.name)).slice(0, 5);
     const more = (tab, label) => `<button class="more" data-act="go-tab" data-id="${tab}">${label}</button>`;
     const stat = (icon, n, label, tab) => `<div class="card link stat" data-act="go-tab" data-id="${tab}"><div class="bubble">${ic(icon)}</div><div><b class="count" data-to="${n}">0</b><span class="muted">${label}</span></div></div>`;
     return `<section class="hero vid" data-video="robot-bianco"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${me || localStorage.who ? ', ' + esc((me || localStorage.who).split(' ')[0]) : ''} <span class="wave">👋</span></h1>
         <p>${longDate(today())}</p></section>
-      <div class="stats">${stat('clock', week, me ? 'tue ore questa settimana' : 'ore questa settimana', 'calendar')}${stat('book', entries.length, 'attività nel diario', 'diary')}${stat('client', clientsList().length, 'clienti', 'clients')}${stat('file', docs.length, 'documenti', 'manuals')}</div>
-      <div class="card goal"><div class="row"><b class="grow">Settimana</b><span class="muted">${fmtH(week)} / ${WEEK_GOAL} h</span></div>
-        <div class="bar"><i data-pct="${Math.min(100, week / WEEK_GOAL * 100)}"></i></div></div>
+      <div class="stats">${stat('calendar', week, 'interventi questa settimana', 'calendar')}${stat('book', entries.length, 'attività nel diario', 'diary')}${stat('client', clientsList().length, 'clienti', 'clients')}${stat('file', docs.length, 'documenti', 'manuals')}</div>
       <h2>Ultime attività${entries.length > 3 ? more('diary', 'Vedi tutte') : ''}</h2>
       ${entries.length ? `<div class="list stagger">${entries.slice(0, 3).map(entryCard).join('')}</div>` : empty('book', 'Il diario è vuoto. Tocca + per scrivere la prima attività.')}
       <h2>Documenti più visti</h2>
@@ -769,7 +767,7 @@ const VIEWS = {
       <form class="ask" id="ask"><textarea name="q" rows="1" placeholder="Chiedi qualcosa su questo manuale…" enterkeyhint="send"></textarea>
         ${SR ? `<button type="button" class="mini" data-mic title="Detta">${ic('mic')}</button>` : ''}<button class="mini send" title="Invia">${ic('send')}</button></form>
       <p class="muted ai-note">Risponde solo con ciò che trova nel manuale: controlla sempre la pagina citata. Funziona con i PDF di testo, non con quelli scansionati.</p>`;
-    const tips = ['Che IP hanno i componenti delle mie macchine?', 'Quali note sono ancora da fare?', 'Quante ore ho lavorato questo mese, per cliente?', 'Riassumi le attività dell\'ultima settimana', 'Su quali macchine ci sono PLC Siemens?', 'Differenza tra PROFINET e PROFIBUS?', 'Scrivimi una mail al cliente per fissare un intervento'];
+    const tips = ['Che IP hanno i componenti delle mie macchine?', 'Quali note sono ancora da fare?', 'Quali interventi ho fatto questo mese, per cliente?', 'Riassumi le attività dell\'ultima settimana', 'Su quali macchine ci sono PLC Siemens?', 'Differenza tra PROFINET e PROFIBUS?', 'Scrivimi una mail al cliente per fissare un intervento'];
     return `<div class="page-head"><div class="grow"><h1>Assistente</h1><span class="muted">${esc(localStorage.aiModel || 'gpt-oss-120b')} · chiedi qualsiasi cosa, conosce anche il tuo diario</span></div>
         ${S.chat.length ? `<button class="mini" data-act="chat-clear" title="Nuova conversazione">${ic('trash')}</button>` : ''}</div>
       ${ready ? '' : `<div class="card"><b>Assistente non ancora attivo</b><p class="muted">${configured() ? 'Serve la chiave del servizio IA nello script Google: segui il README, sezione «Assistente IA». Poi tocca ⚙ → Sincronizza ora.' : 'Prima collega Google Drive dalle Impostazioni ⚙.'}</p></div>`}
@@ -817,18 +815,17 @@ const VIEWS = {
       ${configured() ? row('sync-now', 'sync', 'Sincronizza ora', `<span id="sync-state">${syncState()}</span>`) : ''}
       ${configured() ? `<h2>Altri dispositivi</h2>${row('share-link', 'newwin', 'Collega un altro dispositivo', 'Manda il link al telefono e aprilo: si collega da solo')}` : ''}
       <h2>Chi usa questo dispositivo</h2>
-      ${row('my-name', 'person', localStorage.me ? esc(localStorage.me) : 'Imposta il tuo nome', 'Firma le attività che scrivi da qui')}
+      ${row('my-name', 'person', localStorage.me ? esc(localStorage.me) : 'Imposta il tuo nome', 'Firma ciò che aggiungi da qui')}
       <h2>App</h2>
       ${row('replay-intro', 'play', 'Rivedi l\'animazione iniziale', 'Digama Diary ' + document.querySelector('.ver').textContent)}`;
   },
 
   diary() {
-    const all = byAuthor(activeEntries()), ws = weekStart();
+    const all = byAuthor(activeEntries());
     const list = S.filter ? all.filter(e => e.client === S.filter) : all;
     return `<div class="page-head"><div class="grow"><h1>Diario</h1></div></div>
       <div class="row">
-        <select class="select grow" data-filter><option value="">Tutti i clienti</option>${clientsList().map(c => `<option value="${c.id}" ${c.id === S.filter ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>${authorSelect()}
-        <span class="tag">${ic('clock')}Settimana ${fmtH(sumH(list.filter(e => e.date >= ws)))} h</span><span class="tag">Totale ${fmtH(sumH(list))} h</span></div>
+        <select class="select grow" data-filter><option value="">Tutti i clienti</option>${clientsList().map(c => `<option value="${c.id}" ${c.id === S.filter ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>${authorSelect()}</div>
       <h2>${list.length} attività</h2>
       ${list.length ? `<div class="list stagger">${list.map(entryCard).join('')}</div>` : empty('book', 'Nessuna attività. Tocca + per aggiungerne una.')}`;
   },
@@ -843,12 +840,13 @@ const VIEWS = {
     const cells = Array.from({ length: offset }, () => '<span></span>');
     for (let d = 1; d <= days; d++) {
       const date = `${S.month}-${String(d).padStart(2, '0')}`, list = byDay[date] || [];
-      const clients = [...new Set(list.map(e => e.client).filter(byId))];
+      const places = [...new Map(list.map(e => [byId(e.machine) ? e.machine : e.client, e])).values()]; // una riga per macchina
+      const label = e => esc(byId(e.machine)?.name || byId(e.client)?.name || 'Intervento'), color = e => byId(e.client) ? clientColor(e.client) : 'var(--muted)';
       const wd = (offset + d - 1) % 7;
       cells.push(`<button class="day ${list.length ? 'has' : ''} ${date === today() ? 'today' : ''} ${date === S.day ? 'sel' : ''} ${wd > 4 ? 'weekend' : ''}" style="--i:${d}" data-act="day" data-id="${date}">
-        <b>${d}</b>${list.length ? `<small>${sumH(list) ? fmtH(sumH(list)) + ' h' : list.length + ' att.'}</small>` : ''}
-        <span class="dots">${clients.map(c => `<i style="background:${clientColor(c)}"></i>`).join('')}</span>
-        <span class="names">${clients.slice(0, 2).map(c => `<span style="background:${clientColor(c)}">${esc(byId(c).name)}</span>`).join('')}</span></button>`);
+        <b>${d}</b>
+        <span class="dots">${places.slice(0, 4).map(e => `<i style="background:${color(e)}"></i>`).join('')}</span>
+        <span class="names">${places.slice(0, 3).map(e => `<span style="background:${color(e)}">${label(e)}</span>`).join('')}${places.length > 3 ? `<small>+${places.length - 3}</small>` : ''}</span></button>`);
     }
     return `<div class="cal-head">
         <button class="mini" data-act="month" data-id="-1" title="Mese precedente">${ic('back')}</button>
@@ -859,10 +857,6 @@ const VIEWS = {
       <div class="card cal-wrap"><div class="cal-grid ${S.slide || ''}" id="cal-grid">
         ${['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'].map(w => `<span class="wd">${w}</span>`).join('')}${cells.join('')}</div>
         ${visited.length ? `<div class="legend">${visited.map(c => `<span><i style="background:${clientColor(c)}"></i>${esc(byId(c).name)}</span>`).join('')}</div>` : ''}</div>
-      <div class="cal-sum">
-        <div class="card"><b class="count" data-to="${sumH(month)}">0</b><span class="muted">ore nel mese</span></div>
-        <div class="card"><b class="count" data-to="${Object.keys(byDay).length}">0</b><span class="muted">giorni di lavoro</span></div>
-        <div class="card"><b class="count" data-to="${visited.length}">0</b><span class="muted">clienti</span></div></div>
       <div id="day-detail" class="detail">${dayDetail()}</div>`;
   },
 
@@ -874,11 +868,11 @@ const VIEWS = {
       <label class="search" style="margin-top:14px">${ic('search')}<input data-search placeholder="Cerca documenti, clienti, macchine…" value="${esc(S.q)}"></label>
       <div id="results">${VIEWS.clientsRoot()}</div>`;
 
-    const here = machine || client, related = entriesOf(here), inComp = new Set(photoLinks().map(e => e.file)), docs = docsIn(here.id).filter(d => !inComp.has(d.id)), machines = machinesOf(client.id);
+    const here = machine || client, inComp = new Set(photoLinks().map(e => e.file)), docs = docsIn(here.id).filter(d => !inComp.has(d.id)), machines = machinesOf(client.id);
     // Intestazione: indietro, nome, e un solo menu ⋯ per le azioni meno frequenti.
     const head = `<div class="page-head"><button class="mini" data-act="crumb" data-id="${S.path.length - 1}" title="Indietro">${ic('back')}</button>
       <div class="grow"><h1>${esc(here.name)}<button class="log-q" data-act="open-log" data-id="${here.id}" title="Log attività" aria-label="Log attività">${ic('clock')}Log</button></h1><span class="muted">${machine ? (parent.id === client.id ? 'Macchina di ' : 'Parte di ' + esc(parent.name) + ' · ') + esc(client.name)
-        : `${machines.length} ${machines.length === 1 ? 'macchina' : 'macchine'}${related.length ? ' · ' + fmtH(sumH(related)) + ' h' : ''}`}</span></div>
+        : `${machines.length} ${machines.length === 1 ? 'macchina' : 'macchine'}`}</span></div>
       <button class="mini" data-act="folder-menu" data-id="${here.id}" title="Altro">${ic('more')}</button></div>`;
     return `${head}
       ${machine ? notesSection(machine) + compSection(machine) : ''}
@@ -942,7 +936,7 @@ const VIEWS = {
       const places = [...new Set(e.map(x => x.place).filter(Boolean))];
       html += `<div class="tl-item reveal ${e.length ? '' : 'doc-ev'}"><div class="card link tl-card" data-act="log-day" data-id="${date}">
         <div class="row"><b class="grow">${new Date(date + 'T12:00').toLocaleDateString('it', { weekday: 'long', day: 'numeric', month: 'long' })}</b>
-          ${sumH(e) ? `<span class="tag">${ic('clock')}${fmtH(sumH(e))} h</span>` : ''}${ic('chevron')}</div>
+          ${ic('chevron')}</div>
         ${e.map(x => `<p>${esc(x.text)}</p>`).join('') || '<p class="muted">Solo file caricati</p>'}
         ${machinesUsed.length || places.length ? `<div class="row">${machinesUsed.map(n => `<span class="tag">${ic('machine')}${esc(n)}</span>`).join('')}${places.map(p => `<span class="tag">${ic('place')}${esc(p)}</span>`).join('')}</div>` : ''}
         ${media.length ? `<div class="strip">${media.slice(0, 4).map((m, i) => `<span>${thumbHtml(m)}${i === 3 && media.length > 4 ? `<em>+${media.length - 3}</em>` : ''}</span>`).join('')}</div>` : ''}
@@ -953,7 +947,6 @@ const VIEWS = {
       ${machines.length ? `<div class="chips" style="margin-top:14px"><button class="chip ${sel ? '' : 'on'}" data-act="log-machine" data-id="">${client ? 'Tutte le macchine' : 'Tutta la macchina'}</button>${machines.map(m => `<button class="chip ${m.id === sel ? 'on' : ''}" data-act="log-machine" data-id="${m.id}">${esc(chain(m.id).slice(chain(f.id).length).map(x => byId(x).name).join(' › '))}</button>`).join('')}</div>` : ''}
       <div class="log-stats">
         <div class="card"><b class="count" data-to="${entries.length}">0</b><span class="muted">attività</span></div>
-        <div class="card"><b class="count" data-to="${sumH(entries)}">0</b><span class="muted">ore</span></div>
         <div class="card"><b class="count" data-to="${Object.keys(days).length}">0</b><span class="muted">giorni</span></div>
         <div class="card"><b class="count" data-to="${docs.length}">0</b><span class="muted">file</span></div></div>
       ${html ? `<div class="timeline">${html}</div>` : empty('history', 'Nessuna attività registrata. Tocca + per aggiungerne una.')}`;
@@ -969,7 +962,7 @@ const VIEWS = {
     const media = files.filter(x => isImage(x) || isVideo(x)), other = files.filter(x => !media.includes(x));
     return `${logHead(f, client, true)}
       <section class="day-hero"><h1>${longDate(date)}</h1>
-        <span>${list.length} attività · ${fmtH(sumH(list))} h · ${files.length} file</span>
+        <span>${list.length} attività · ${files.length} file</span>
         <div class="row"><button class="btn" data-act="new-entry-log">${ic('add')}Attività</button>
           <button class="btn" data-act="upload">${ic('upload')}Aggiungi file</button></div></section>
       <h2>Attività</h2>
@@ -1079,10 +1072,9 @@ function afterRender() {
   heroVideos();
   for (const el of document.querySelectorAll('.count')) {
     const to = +el.dataset.to, t0 = performance.now();
-    const step = t => { const p = Math.min(1, (t - t0) / 900); el.textContent = fmtH(to * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(step); };
+    const step = t => { const p = Math.min(1, (t - t0) / 900); el.textContent = Math.round(to * (1 - (1 - p) ** 3)).toLocaleString('it'); if (p < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
-  requestAnimationFrame(() => document.querySelectorAll('.bar i').forEach(b => b.style.width = b.dataset.pct + '%'));
   document.querySelectorAll('.reveal:not(.in)').forEach(el => revealer.observe(el));
   for (const el of document.querySelectorAll('[data-thumb]')) {
     const id = el.dataset.thumb, show = () => el.src = thumbs.get(id) + (el.tagName === 'VIDEO' ? '#t=0.5' : '');
@@ -1122,14 +1114,18 @@ async function trashItem(id) {
   for (const g of gone) { cache.delete(fileKey(g)); texts.delete(fileKey(g)); cached.delete(g); }
 }
 async function addFiles(files, parent, day = '') {
-  const cache = await caches.open('files'), list = items();
+  if (!localStorage.me) await askName();
+  const cache = await caches.open('files'), list = items(), added = [];
+  parent = liveId(parent);
   for (const f of files) {
     const id = newId();
+    added.push(id);
     await cache.put(fileKey(id), new Response(f, { headers: { 'Content-Type': f.type } }));
     cached.add(id);
     list.push({ id, name: f.name, mimeType: f.type || 'application/octet-stream', parents: [parent], modifiedTime: new Date().toISOString(), size: f.size, day, pending: true });
   }
   saveItems(list);
+  if (localStorage.me) signFiles(added);
 }
 
 // ---------- Collegamento a Google Drive (tramite lo script Google, vedi apps-script/Code.gs) ----------
@@ -1254,7 +1250,7 @@ async function downloadBlob(f) {
   return new Blob(parts, { type: f.mimeType });
 }
 
-// Ogni voce: { id, date, text, hours, place, client, machine, updated, deleted? }.
+// Ogni voce: { id, date, text, author, place, client, machine, updated, deleted? }.
 // Le voci eliminate restano con "deleted", così l'eliminazione arriva anche sull'altro dispositivo.
 // ponytail: le voci eliminate non vengono mai ripulite; irrilevante sotto qualche migliaio di voci.
 function merge(a, b) {
@@ -1355,20 +1351,30 @@ function context() {
 
 // from: attività da duplicare (stessi dati, nuova data)
 // Nome di chi usa il dispositivo. Può anche firmare le attività già scritte (la prima volta) o correggere quelle col nome vecchio.
+function signFiles(ids) {
+  saveEntries([...loadEntries(), ...ids.map(file => ({ id: crypto.randomUUID(), kind: 'by', file, author: localStorage.me, date: '', updated: Date.now() }))]);
+  localStorage.diaryDirty = '1';
+}
 async function askName() {
-  const prev = localStorage.me || '', mine = e => !e.deleted && !e.kind && (e.author || '') === prev, n = loadEntries().filter(mine).length;
-  const v = await sheet('Come ti chiami?', `<p class="muted">Il nome comparirà sulle attività che scrivi da questo dispositivo.</p>
+  const prev = localStorage.me || '', signable = e => !e.deleted && (!e.kind || e.kind === 'note' || e.kind === 'by');
+  const old = prev ? loadEntries().filter(e => signable(e) && e.author === prev).length : 0;
+  const unsignedFiles = () => items().filter(i => isDoc(i) && !fileBy(i.id)).map(i => i.id);
+  const free = loadEntries().filter(e => signable(e) && !e.author).length + unsignedFiles().length;
+  const check = (name, on, text) => `<label class="check"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span>${text}</span></label>`;
+  const v = await sheet('Come ti chiami?', `<p class="muted">Il nome comparirà su attività, note, foto e documenti che aggiungi da questo dispositivo.</p>
     <label>Nome<input name="me" required maxlength="40" autofocus autocomplete="off" list="authors" value="${esc(prev)}" placeholder="es. Mario Rossi"></label>
-    <datalist id="authors">${authors().filter(Boolean).map(a => `<option value="${esc(a)}">`).join('')}</datalist>
-    ${n ? `<label class="check"><input type="checkbox" name="claim" ${prev ? 'checked' : ''}><span>${prev ? `Aggiorna anche le attività firmate «${esc(prev)}» (${n})` : `Le attività già scritte senza nome sono mie (${n})`}</span></label>` : ''}`);
+    <datalist id="authors">${people().map(a => `<option value="${esc(a)}">`).join('')}</datalist>
+    ${old ? check('rename', true, `Se cambi nome, aggiorna anche ciò che è firmato «${esc(prev)}» (${old})`) : ''}
+    ${free ? check('claim', false, `Attività, note, foto e documenti già presenti senza nome sono miei (${free})`) : ''}`);
   const typed = v?.me?.trim().replace(/\s+/g, ' ');
   if (!typed) return false;
-  const me = authors().find(a => a.toLowerCase() === typed.toLowerCase() && a !== prev) || typed; // stesso nome scritto diverso: non crea una seconda persona
-  if (v.claim && me !== prev) {
-    saveEntries(loadEntries().map(e => mine(e) ? { ...e, author: me, updated: Date.now() } : e));
+  const me = people().find(a => a.toLowerCase() === typed.toLowerCase() && a !== prev) || typed; // stesso nome scritto diverso: non crea una seconda persona
+  localStorage.me = me;
+  if (v.rename && me !== prev || v.claim) {
+    saveEntries(loadEntries().map(e => signable(e) && (e.author ? v.rename && e.author === prev : v.claim) ? { ...e, author: me, updated: Date.now() } : e));
     localStorage.diaryDirty = '1';
   }
-  localStorage.me = me;
+  if (v.claim) signFiles(unsignedFiles());
   toast('Ciao ' + me.split(' ')[0] + ' 👋', 'ok');
   changed();
   return true;
@@ -1377,18 +1383,17 @@ async function askName() {
 async function editEntry(id, date, from) {
   if (!id && !localStorage.me && !await askName()) return;
   const old = loadEntries().find(x => x.id === id);
-  const e = old || (from ? { date: today(), hours: from.hours, text: from.text, place: from.place, client: from.client, machine: from.machine }
-    : { date: date || today(), hours: '', text: '', place: '', ...context() });
+  const e = old || (from ? { date: today(), text: from.text, place: from.place, client: from.client, machine: from.machine }
+    : { date: date || today(), text: '', place: '', ...context() });
   const opts = (list, sel) => list.map(f => `<option value="${f.id}" ${f.id === sel ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
   const places = [...new Set(loadEntries().map(x => x.place).filter(Boolean))];
   const p = sheet(old ? 'Modifica attività' : from ? 'Duplica attività' : 'Nuova attività', `
     <div class="row2"><label>Data<input type="date" name="date" value="${e.date}" required></label>
-      <label>Ore<input type="number" name="hours" min="0" step="0.5" inputmode="decimal" value="${e.hours || ''}" placeholder="es. 4"></label></div>
+      <label>Luogo<input name="place" list="places" value="${esc(e.place)}" placeholder="es. Stabilimento, Napoli"></label></div>
     <div class="row2"><label>Cliente<select name="client"><option value="">—</option>${opts(clientsList(), e.client)}</select></label>
       <label>Macchina<select name="machine"></select></label></div>
-    <label>Luogo<input name="place" list="places" value="${esc(e.place)}" placeholder="es. Stabilimento cliente, Napoli"></label>
     <datalist id="places">${places.map(pl => `<option value="${esc(pl)}">`).join('')}</datalist>
-    <label>Descrizione<textarea name="text" required placeholder="Cosa hai fatto? Puoi anche dettare: «oggi 6 ore da Bianchi sulla cella 1, aggiornato il PLC…»">${esc(e.text)}</textarea></label>
+    <label>Descrizione<textarea name="text" required placeholder="Cosa hai fatto? Puoi anche dettare: «oggi da Bianchi sulla cella 1, aggiornato il PLC…»">${esc(e.text)}</textarea></label>
     <div class="row">${SR ? `<button type="button" class="btn ghost" data-mic>${ic('mic')}Detta</button>` : ''}
       ${configured() && localStorage.ai ? `<button type="button" class="btn ghost" data-fill>${ic('spark')}Compila con l'assistente</button>` : ''}</div>`);
   const f = $('sheet').querySelector('form');
@@ -1407,7 +1412,7 @@ async function editEntry(id, date, from) {
   const v = await p;
   mic?.rec?.stop();
   if (!v) return;
-  const entry = { ...e, author: old ? old.author : localStorage.me, id: e.id || crypto.randomUUID(), date: v.date, hours: parseFloat(v.hours) || 0, client: v.client, machine: v.machine,
+  const entry = { ...e, author: old ? old.author : localStorage.me, id: e.id || crypto.randomUUID(), date: v.date, client: v.client, machine: v.machine,
     place: v.place.trim(), text: v.text.trim(), updated: Date.now() };
   saveEntries([...loadEntries().filter(x => x.id !== entry.id), entry]);
   localStorage.diaryDirty = '1';
@@ -1517,10 +1522,10 @@ function dictate(btn, field) {
 function aiContext() {
   const name = id => byId(id)?.name || '';
   const where = id => byId(id) ? name(chain(id)[0]) + (chain(id).length > 1 ? ' › ' + mLabel(byId(id)) : '') : '';
-  const L = [`Sei l'assistente di Digama Diary, il diario di lavoro condiviso di un gruppo di programmatori PLC che integrano celle di pallettizzazione con robot KUKA e ABB. Ti scrive ${localStorage.me || localStorage.who || 'un tecnico'}: «io» e «mie» si riferiscono alle attività firmate con questo nome.
+  const L = [`Sei l'assistente di Digama Diary, il diario di lavoro condiviso di un gruppo di programmatori PLC che integrano celle di pallettizzazione con robot KUKA e ABB. Ti scrive ${localStorage.me || localStorage.who || 'un tecnico'}: «io» e «mie» si riferiscono alle attività e note firmate con questo nome.
 Oggi è ${longDate(today())} (${today()}). Rispondi in italiano, in modo chiaro e pratico, con elenchi quando servono.
 Puoi rispondere a domande su qualsiasi argomento, non solo sul lavoro: usa le tue conoscenze.
-Quando la domanda riguarda il suo lavoro (clienti, macchine, componenti, note, attività, ore, documenti) usa i dati qui sotto e, se un dato non c'è, dillo senza inventare.
+Quando la domanda riguarda il suo lavoro (clienti, macchine, componenti, note, attività, documenti) usa i dati qui sotto e, se un dato non c'è, dillo senza inventare.
 Regole sui dati tecnici di prodotti specifici (morsetti, cablaggi, codici, parametri, allarmi, modelli di una marca):
 - Non inventare mai: niente numeri di morsetti, codici, valori o modelli che non conosci con certezza. Meglio dire «non lo so con certezza» che una risposta sicura ma sbagliata.
 - Se non sei sicuro, dillo nella prima frase, poi spiega la regola generale o la norma che si applica (per esempio la numerazione dei contatti EN 60947-5-1) e indica dove verificare: targhetta, codice esatto del modello, scheda del catalogo o manuale del costruttore.
@@ -1533,16 +1538,16 @@ Regole sui dati tecnici di prodotti specifici (morsetti, cablaggi, codici, param
   L.push('', '## Componenti delle macchine (con indirizzi IP; le note dei componenti non ti vengono mostrate perché possono contenere password)');
   for (const c of all.filter(e => e.kind === 'comp')) L.push(`- ${where(c.machine)}: ${COMP_TYPES[c.type] || c.type} «${c.name}»${c.model ? ', ' + c.model : ''}${c.ip ? ', IP ' + c.ip : ', IP non inserito'}${c.mask ? ', subnet ' + c.mask : ''}${c.pn ? ', nome PROFINET ' + c.pn : ''}${c.fw ? ', firmware/software ' + c.fw : ''}${c.serial ? ', matricola ' + c.serial : ''}${c.notes ? ' (ha anche delle note: invita a leggerle nella pagina della macchina)' : ''}`);
   L.push('', '## Note delle macchine ([x] = fatta)');
-  for (const n of all.filter(e => e.kind === 'note')) L.push(`- [${n.done ? 'x' : ' '}] ${where(n.machine)}: ${n.text}`);
+  for (const n of all.filter(e => e.kind === 'note')) L.push(`- [${n.done ? 'x' : ' '}] ${where(n.machine)}: ${n.text}${n.author ? ` (di ${n.author})` : ''}`);
   L.push('', '## Attività (dalla più recente)');
   let size = L.join('\n').length;
   for (const e of activeEntries()) {
-    const line = `- ${e.date} · ${name(e.client) || 'nessun cliente'}${e.machine && byId(e.machine) ? ' › ' + mLabel(byId(e.machine)) : ''} · ${fmtH(e.hours || 0)} h${e.author ? ' · di ' + e.author : ''}${e.place ? ' · ' + e.place : ''}: ${e.text}`;
+    const line = `- ${e.date} · ${name(e.client) || 'nessun cliente'}${e.machine && byId(e.machine) ? ' › ' + mLabel(byId(e.machine)) : ''}${e.author ? ' · di ' + e.author : ''}${e.place ? ' · ' + e.place : ''}: ${e.text}`;
     if ((size += line.length) > 12000) { L.push('- … attività più vecchie omesse'); break; } // ponytail: ~3.500 token per stare nel limite gratuito di Groq (8.000/min); alzare con un piano a pagamento
     L.push(line);
   }
   L.push('', '## Documenti e manuali');
-  for (const d of items().filter(isDoc).slice(0, 400)) L.push(`- ${d.name} (${pathLabel(d)})`);
+  for (const d of items().filter(isDoc).slice(0, 400)) L.push(`- ${d.name} (${pathLabel(d)}${fileBy(d.id) ? ', aggiunto da ' + fileBy(d.id) : ''})`);
   return L.join('\n');
 }
 
@@ -1630,17 +1635,16 @@ Indica sempre la pagina (p. N) da cui prendi ogni dato. Non dedurre unità di mi
 ` + (pick.length ? pick.map(i => `--- Pagina ${i + 1} ---\n${pages[i].slice(0, 3000)}`).join('\n\n') : '(Nessuna pagina del manuale contiene le parole cercate.)');
 }
 
-// Dal testo dettato l'assistente ricava data, ore, cliente, macchina, luogo e descrizione.
+// Dal testo dettato l'assistente ricava data, cliente, macchina, luogo e descrizione.
 async function aiFill(f, fill) {
   const machines = clientsList().map(c => `- cliente id ${c.id}: ${c.name}\n${machineTree(c.id).map(m => `  - macchina id ${m.id}: ${mLabel(m)}`).join('\n')}`).join('\n');
   const text = await ai([{ role: 'system', content: `Ricavi i dati di un'attività di lavoro dal testo dettato da un programmatore PLC. Oggi è ${today()} (${longDate(today())}).
-Rispondi SOLO con un oggetto JSON: {"date":"AAAA-MM-GG","hours":numero o null,"client":"id o vuoto","machine":"id o vuoto","place":"luogo o vuoto","text":"descrizione"}.
+Rispondi SOLO con un oggetto JSON: {"date":"AAAA-MM-GG","client":"id o vuoto","machine":"id o vuoto","place":"luogo o vuoto","text":"descrizione"}.
 La descrizione: italiano chiaro e professionale, stessi fatti del testo, niente di inventato. Usa solo questi id:\n${machines}` },
     { role: 'user', content: f.text.value }]);
   const j = JSON.parse(text.match(/\{[\s\S]*\}/)?.[0] || 'null');
   if (!j) throw new Error('L\'assistente non ha capito il testo');
   if (/^\d{4}-\d{2}-\d{2}$/.test(j.date)) f.date.value = j.date;
-  if (j.hours) f.hours.value = j.hours;
   if (byId(j.client)) { f.client.value = j.client; fill(byId(j.machine) ? j.machine : ''); }
   if (j.place) f.place.value = j.place;
   if (j.text) f.text.value = j.text;
@@ -1655,7 +1659,7 @@ function notesSection(m) {
   return `<h2>Note${list.length ? `<span class="muted" style="text-transform:none;font-weight:400;margin-left:2px">· ${open ? open + ' da fare' : 'tutte fatte'}</span>` : ''}</h2>
     <div class="card notes">${list.map(n => `<div class="note ${n.done ? 'done' : ''}">
         <button class="nchk" data-act="note-done" data-id="${n.id}" role="checkbox" aria-checked="${!!n.done}" title="${n.done ? 'Segna da fare' : 'Segna come fatta'}">${n.done ? ic('check') : ''}</button>
-        <span class="grow" data-act="edit-note" data-id="${n.id}">${esc(n.text)}</span>
+        <span class="grow" data-act="edit-note" data-id="${n.id}">${esc(n.text)}${n.author ? `<small>${esc(n.author)}</small>` : ''}</span>
         <button class="mini del" data-act="del-note" data-id="${n.id}" title="Elimina">${ic('trash')}</button></div>`).join('')}
       <form class="note-add" data-machine="${m.id}"><input name="text" placeholder="Aggiungi una nota…" autocomplete="off" enterkeyhint="done">
         <button class="mini" title="Aggiungi">${ic('add')}</button></form></div>`;
@@ -1857,7 +1861,7 @@ function copyPanel() {
       <div class="row2"><label>Indirizzo IP<input data-f="ip" inputmode="decimal" value="${esc(c.ip || '')}"></label><label>Matricola<input data-f="serial" placeholder="${esc(c.serial ? 'era ' + c.serial : 'nuova')}"></label></div></div>`).join('') : '<span class="muted">Questa macchina non ha componenti.</span>'}
     ${man ? `<label class="check"><input type="checkbox" name="man" checked>Collega anche i manuali (${man})</label>` : ''}
     ${notes ? `<label class="check"><input type="checkbox" name="notes">Copia anche le note, da rifare (${notes})</label>` : ''}
-    <span class="muted">Documenti, foto, attività, ore e sottomacchine restano sulla macchina di partenza.</span>
+    <span class="muted">Documenti, foto, attività e sottomacchine restano sulla macchina di partenza.</span>
     <button class="btn" style="justify-content:center">${ic('copy')}Crea la copia</button>`}</form>`;
 }
 function copyMachine(form) {
@@ -2060,15 +2064,17 @@ async function uploadFiles(files) {
 
 $('main').onclick = e => { const b = e.target.closest('[data-act]'); if (b) ACTIONS[b.dataset.act](b.dataset.id, b); };
 $('main').addEventListener('toggle', e => { if (e.target.dataset.fold) S.fold = e.target.open; }, true);
-$('main').onsubmit = e => {
+$('main').onsubmit = async e => {
   if (e.target.id === 'ask') { e.preventDefault(); const t = e.target.q; ask(t.value); t.value = ''; t.style.height = ''; return; }
   if (e.target.dataset.calc) return e.preventDefault();
   if (e.target.id === 'copy-form') { e.preventDefault(); return copyMachine(e.target); }
   if (!e.target.matches('.note-add')) return;
   e.preventDefault();
   const text = e.target.text.value.trim();
+  const machine = e.target.dataset.machine;
   if (!text) return;
-  saveNote({ id: crypto.randomUUID(), kind: 'note', machine: e.target.dataset.machine, text, done: false, created: Date.now(), date: '' });
+  if (!localStorage.me) await askName();
+  saveNote({ id: crypto.randomUUID(), kind: 'note', machine: liveId(machine), text, author: localStorage.me || '', done: false, created: Date.now(), date: '' });
   document.querySelector('.note-add input')?.focus();
 };
 $('main').onkeydown = e => { if (e.target.name === 'q' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.target.form.requestSubmit(); } };
@@ -2155,7 +2161,7 @@ async function showMedia() {
   const f = byId(V.list[V.i]);
   if (!f) return closeViewer();
   $('v-name').textContent = f.name;
-  $('v-info').textContent = `${V.list.length > 1 ? `${V.i + 1} di ${V.list.length} · ` : ''}${longDate(docDay(f))}`;
+  $('v-info').textContent = `${V.list.length > 1 ? `${V.i + 1} di ${V.list.length} · ` : ''}${longDate(docDay(f))}${fileBy(f.id) ? ' · ' + fileBy(f.id) : ''}`;
   $('v-stage').innerHTML = `<span class="muted">Caricamento…</span>${viewerNav()}`;
   const url = await docUrl(f.id);
   if (V.list[V.i] !== f.id || $('viewer').hidden) return; // nel frattempo hai cambiato foto o chiuso
