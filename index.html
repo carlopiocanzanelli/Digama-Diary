@@ -481,7 +481,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v5.0</span>
+  <span class="ver" title="Versione dell'app">v5.1</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -816,6 +816,8 @@ const VIEWS = {
       ${configured() ? `<h2>Altri dispositivi</h2>${row('share-link', 'newwin', 'Collega un altro dispositivo', 'Manda il link al telefono e aprilo: si collega da solo')}` : ''}
       <h2>Chi usa questo dispositivo</h2>
       ${row('my-name', 'person', localStorage.me ? esc(localStorage.me) : 'Imposta il tuo nome', 'Firma ciò che aggiungi da qui')}
+      <h2>Foto</h2>
+      ${row('photo-quality', 'camera', localStorage.fullPhotos ? 'Qualità originale' : 'Foto ridotte', localStorage.fullPhotos ? 'Ogni dettaglio, ma occupano molto più spazio. Tocca per ridurle' : 'Occupano circa 10 volte meno. Tocca per la qualità originale', `<span class="tag">${localStorage.fullPhotos ? 'Originale' : 'Ridotta'}</span>`)}
       <h2>App</h2>
       ${row('replay-intro', 'play', 'Rivedi l\'animazione iniziale', 'Digama Diary ' + document.querySelector('.ver').textContent)}`;
   },
@@ -1113,18 +1115,40 @@ async function trashItem(id) {
   const texts = await caches.open('pdftext');
   for (const g of gone) { cache.delete(fileKey(g)); texts.delete(fileKey(g)); cached.delete(g); }
 }
+// Le foto si riducono prima dell'invio (circa 10 volte più leggere, targhette ancora leggibili), salvo «Qualità originale».
+// PNG esclusi: di solito sono schermate o schemi. Se la riduzione non riesce o non conviene, resta il file originale.
+const PHOTO_SIDE = 2048, PHOTO_QUALITY = .82;
+const canShrink = f => !localStorage.fullPhotos && /^image\/(jpeg|webp|hei[cf])$/.test(f.type) && f.size > 600 * 1024;
+async function shrink(f) {
+  if (!canShrink(f)) return f;
+  try {
+    const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }), k = Math.min(1, PHOTO_SIDE / Math.max(bmp.width, bmp.height));
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) }), g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', PHOTO_QUALITY));
+    c.width = c.height = 0; // libera subito la memoria del telefono
+    return blob && blob.size < f.size * .9 ? new File([blob], f.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : f;
+  } catch { return f; }
+}
+let adding = 0; // file in preparazione: l'app non si aggiorna da sola nel frattempo
 async function addFiles(files, parent, day = '') {
-  const cache = await caches.open('files'), list = items(), added = [];
-  parent = liveId(parent);
-  for (const f of files) {
-    const id = newId();
-    added.push(id);
-    await cache.put(fileKey(id), new Response(f, { headers: { 'Content-Type': f.type } }));
-    cached.add(id);
-    list.push({ id, name: f.name, mimeType: f.type || 'application/octet-stream', parents: [parent], modifiedTime: new Date().toISOString(), size: f.size, day, pending: true });
-  }
-  saveItems(list);
-  if (localStorage.me) signFiles(added);
+  adding++;
+  try {
+    if (files.filter(canShrink).length > 2) toast('Preparo le foto…');
+    const cache = await caches.open('files'), added = [];
+    for (let f of files) {
+      f = await shrink(f);
+      const id = newId();
+      await cache.put(fileKey(id), new Response(f, { headers: { 'Content-Type': f.type } }));
+      cached.add(id);
+      added.push({ id, name: f.name, mimeType: f.type || 'application/octet-stream', modifiedTime: new Date().toISOString(), size: f.size, day, pending: true });
+    }
+    // L'elenco si legge solo ora: intanto una sincronizzazione può averlo cambiato.
+    saveItems([...items(), ...added.map(x => ({ ...x, parents: [liveId(parent)] }))]);
+    if (localStorage.me) signFiles(added.map(x => x.id));
+  } finally { adding--; }
 }
 
 // ---------- Collegamento a Google Drive (tramite lo script Google, vedi apps-script/Code.gs) ----------
@@ -1930,6 +1954,11 @@ const ACTIONS = {
   'copy-ip': ip => navigator.clipboard.writeText(ip).then(() => toast('IP ' + ip + ' copiato', 'ok')),
   'go-tab': tab => document.querySelector(`.tabbar [data-tab=${tab}]`).click(),
   'my-name': () => askName(),
+  'photo-quality'() {
+    localStorage.fullPhotos = localStorage.fullPhotos ? '' : '1';
+    toast(localStorage.fullPhotos ? 'Le nuove foto restano originali' : 'Le nuove foto vengono ridotte', 'ok');
+    render(false);
+  },
   'sync-now': () => sync(true),
   'replay-intro': () => { delete sessionStorage.introDone; location.reload(); },
   async 'share-link'() {
@@ -2237,7 +2266,7 @@ let etag = '', newVersion = '', picking = 0, retry;
 document.addEventListener('click', e => { if (e.target.type === 'file') picking = Date.now(); }, true);
 const picked = e => { if (e.target.type === 'file') setTimeout(() => picking = 0, 15000); }; // il tempo di salvare la foto
 document.addEventListener('change', picked, true); document.addEventListener('cancel', picked, true);
-const canReload = () => !busy && !$('sheet').open && $('viewer').hidden && !S.chat.length && !(S.tab === 'tools' && ['calc', 'copy'].includes(S.tool))
+const canReload = () => !busy && !adding && !$('sheet').open && $('viewer').hidden && !S.chat.length && !(S.tab === 'tools' && ['calc', 'copy'].includes(S.tool))
   && Date.now() - picking > 10 * 60 * 1000 && !document.activeElement?.matches('main input, main textarea, main select')
   && ![...document.querySelectorAll('.note-add input, #ask textarea')].some(x => x.value.trim());
 async function checkUpdate() {
