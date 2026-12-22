@@ -19,6 +19,8 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
 - **Manuali**: sezione con categorie (sottocartelle di `Manuali` su Drive), ricerca e uso offline. Dal menu ⋯ di un manuale
   puoi spostarlo in una sottocartella (anche nuova) o collegarlo a una o più macchine; dalla pagina di una macchina, «Collega» sceglie
   i manuali. I collegamenti viaggiano con il diario.
+- **Strumenti**: sezione a parte con la *Libreria codice* (blocchi SCL, AWL, KRL, RAPID con ricerca e copia, sincronizzati), le *Calcolatrici*
+  (analogiche, bit/hex, encoder, subnet) e *Copia macchina* (duplica i componenti in una nuova macchina cambiando IP e matricole).
 - **Ricerca** tra documenti, clienti e macchine. **Dal PC** puoi trascinare i file nella finestra per caricarli.
 - **Offline** puoi fare tutto: le modifiche restano sul dispositivo e il numero arancione sul pulsante ↻ indica quante aspettano di essere inviate.
 - **Sincronizzazione automatica**: parte da sola dopo ogni modifica, al ritorno di internet, quando riapri l'app e ogni 3 minuti. Il pulsante ↻ serve solo se vuoi sincronizzare subito.

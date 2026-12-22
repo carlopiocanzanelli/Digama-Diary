@@ -60,7 +60,7 @@
   @keyframes ring { 0% { box-shadow: 0 0 0 0 rgb(255 255 255 / .5); } 70%, 100% { box-shadow: 0 0 0 12px rgb(255 255 255 / 0); } }
 
   /* Navigazione */
-  .tabbar { position: fixed; z-index: 10; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(5, 1fr);
+  .tabbar { position: fixed; z-index: 10; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(6, 1fr);
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: rgb(255 255 255 / .85); backdrop-filter: blur(14px);
     border-top: 1px solid var(--line); }
   .tabbar button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px;
@@ -68,9 +68,11 @@
   .tabbar button.active { color: var(--tc, var(--navy)); font-weight: 600; }
   .tabbar [data-tab=diary] { --tc: var(--teal); } .tabbar [data-tab=calendar] { --tc: var(--violet); }
   .tabbar [data-tab=clients] { --tc: var(--orange); } .tabbar [data-tab=manuals] { --tc: var(--rose); }
+  .tabbar [data-tab=tools] { --tc: var(--navy); }
+  @media (max-width: 420px) { .tabbar button { font-size: .65rem; } }
   .tabbar button.active svg { animation: pop .4s var(--ease); }
   .tabbar .indicator { position: absolute; z-index: 0; top: 8px; left: 8px; height: calc(100% - 16px - env(safe-area-inset-bottom));
-    width: calc((100% - 16px) / 5); border-radius: 14px; background: var(--sky-soft);
+    width: calc((100% - 16px) / 6); border-radius: 14px; background: var(--sky-soft);
     transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .45s var(--ease); }
   @keyframes pop { 40% { transform: scale(1.25); } }
 
@@ -388,6 +390,25 @@
   .fab.swap svg { animation: swap .4s var(--ease); }
   @keyframes swap { from { transform: rotate(-180deg) scale(0); } }
 
+  /* Strumenti */
+  .panel { display: grid; gap: 14px; margin-bottom: 14px; }
+  .panel h3 { margin: 0; color: var(--navy); font-size: 1.05rem; }
+  .panel label { display: grid; gap: 6px; font-size: .85rem; color: var(--muted); font-weight: 500; min-width: 0; }
+  .panel label.check { display: flex; border: 0; padding: 0; color: var(--text); } .panel label.check input { width: auto; }
+  .panel input, .panel select { width: 100%; min-width: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); outline: 0; }
+  .panel input:focus, .panel select:focus { border-color: var(--sky); box-shadow: 0 0 0 4px var(--sky-soft); }
+  .panel .main input { border-color: var(--sky); font-weight: 600; }
+  .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .panels { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: start; } .panels .panel { margin: 0; }
+  .res { display: grid; gap: 6px; margin: 0; } .res:empty { display: none; }
+  .res div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--sky-soft); }
+  .res dt { color: var(--muted); font-size: .85rem; flex: none; } .res dd { margin: 0; text-align: right; overflow-wrap: anywhere; font: 600 .9rem ui-monospace, Consolas, monospace; color: var(--deep); }
+  .res .bad { background: #fdecec; color: var(--danger); }
+  .snip { padding: 14px; } .snip .acts { margin-top: 10px; } .snip b { display: block; overflow-wrap: anywhere; }
+  .snip pre { margin: 10px 0 0; padding: 12px; max-height: 180px; overflow: auto; border-radius: 10px; background: var(--deep); color: #e4f0f5; font: .8rem/1.5 ui-monospace, Consolas, monospace; tab-size: 4; }
+  dialog textarea.mono { min-height: 220px; font: .85rem/1.5 ui-monospace, Consolas, monospace; white-space: pre; overflow-x: auto; }
+  .cp { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+
   /* Finestra a scomparsa */
   dialog { border: 0; padding: 0; width: min(560px, 100%); max-height: 92vh; border-radius: 24px; background: var(--card); color: var(--text);
     box-shadow: 0 20px 60px rgb(0 3 83 / .35); }
@@ -422,7 +443,7 @@
 
   @media (min-width: 900px) {
     .tabbar { position: sticky; top: 72px; bottom: auto; width: 660px; margin: 16px auto 0; border: 0; border-radius: 18px; box-shadow: var(--shadow); padding: 6px; }
-    .tabbar .indicator { top: 6px; left: 6px; height: calc(100% - 12px); width: calc((100% - 12px) / 5); }
+    .tabbar .indicator { top: 6px; left: 6px; height: calc(100% - 12px); width: calc((100% - 12px) / 6); }
     .fab { bottom: 32px; right: 32px; }
     .tl-month { top: 140px; }
   }
@@ -457,7 +478,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v4.1</span>
+  <span class="ver" title="Versione dell'app">v4.2</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -468,6 +489,7 @@
   <button data-tab="calendar"></button>
   <button data-tab="clients"></button>
   <button data-tab="manuals"></button>
+  <button data-tab="tools"></button>
 </nav>
 <div id="intro" hidden><div class="logo">
   <img src="logo-white.png" alt="Digama">
@@ -523,6 +545,9 @@ const ICONS = {
   move: 'M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 12v-3h-4v-4h4V8l5 5-5 5z',
   manual: 'M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z',
   robot: 'M20 9V7c0-1.1-.9-2-2-2h-3c0-1.66-1.34-3-3-3S9 3.34 9 5H6c-1.1 0-2 .9-2 2v2c-1.66 0-3 1.34-3 3s1.34 3 3 3v4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-4c1.66 0 3-1.34 3-3s-1.34-3-3-3zM7.5 11.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5S9.83 13 9 13s-1.5-.67-1.5-1.5zM16 17H8v-2h8v2zm-1-4c-.83 0-1.5-.67-1.5-1.5S14.17 10 15 10s1.5.67 1.5 1.5S15.83 13 15 13z',
+  tools: 'M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z',
+  code: 'M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z',
+  calc: 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7 7h4v2H7V7zm0 8h4v2H7v-2zm6 0h4v2h-4v-2zm0-8h4v2h-4V7z',
   chip: 'M15 9H9v6h6V9zm-2 4h-2v-2h2v2zm8-2V9h-2V7c0-1.1-.9-2-2-2h-2V3h-2v2h-2V3H9v2H7c-1.1 0-2 .9-2 2v2H3v2h2v2H3v2h2v2c0 1.1.9 2 2 2h2v2h2v-2h2v2h2v-2h2c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2zm-4 6H7V7h10v10z',
   screen: 'M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H3V4h18v12z',
   bolt: 'M7 2v11h3v9l7-12h-4l4-8z',
@@ -553,8 +578,8 @@ const isImage = f => f.mimeType.startsWith('image/');
 const docDay = d => d.day || iso(new Date(d.modifiedTime)); // giorno a cui appartiene un file
 
 // ---------- Stato ----------
-const TAB_ORDER = ['home', 'diary', 'calendar', 'clients', 'manuals'];
-const S = { chat: [], mcat: '', mq: '', tab: 'home', path: [], log: null, logDay: null, logMachine: '', filter: '', q: '', month: today().slice(0, 7), day: today() };
+const TAB_ORDER = ['home', 'diary', 'calendar', 'clients', 'manuals', 'tools'];
+const S = { tool: '', cq: '', clang: '', copyFrom: '', chat: [], mcat: '', mq: '', tab: 'home', path: [], log: null, logDay: null, logMachine: '', filter: '', q: '', month: today().slice(0, 7), day: today() };
 let busy = false, again = false, progress = '', lastError = '';
 const cached = new Set();   // id dei documenti salvati sul dispositivo
 const thumbs = new Map();   // anteprime immagini già caricate
@@ -737,6 +762,31 @@ const VIEWS = {
       <form class="ask" id="ask"><textarea name="q" rows="1" placeholder="Chiedi qualsiasi cosa…" enterkeyhint="send"></textarea>
         ${SR ? `<button type="button" class="mini" data-mic title="Detta">${ic('mic')}</button>` : ''}<button class="mini send" title="Invia">${ic('send')}</button></form>
       <p class="muted ai-note">Le risposte possono contenere errori: per i dati tecnici critici verifica sempre sul manuale. Le note dei componenti (dove possono esserci password) non vengono inviate.</p>`;
+  },
+
+  // Strumenti: sezione a parte con libreria di codice, calcolatrici e copia di una macchina.
+  tools() {
+    const head = (t, sub) => `<div class="page-head"><button class="crumb" data-act="tool" data-id="" title="Indietro">${ic('back')}</button><div class="grow"><h1>${t}</h1><span class="muted">${sub}</span></div></div>`;
+    if (S.tool === 'code') return `${head('Libreria codice', 'I tuoi blocchi pronti da riutilizzare')}
+      <label class="search">${ic('search')}<input data-csearch placeholder="Cerca nel codice…" value="${esc(S.cq)}"></label>
+      <div class="chips" style="margin-top:12px;flex-wrap:wrap">${['', ...LANGS].map(l => `<button class="chip ${S.clang === l ? 'on' : ''}" data-act="code-lang" data-id="${l}">${l || 'Tutti'}</button>`).join('')}</div>
+      <div style="margin:12px 0">${addCard('Nuovo blocco di codice', 'new-code')}</div>
+      <div id="cresults">${VIEWS.codeList()}</div>`;
+    if (S.tool === 'calc') return `${head('Calcolatrici', 'Funzionano anche senza rete')}<div class="panels">${calcPanels()}</div>`;
+    if (S.tool === 'copy') return `${head('Copia macchina', 'Una nuova cella a partire da una già fatta')}${copyPanel()}`;
+    const card = (id, icon, t, sub) => `<div class="card link conn" data-act="tool" data-id="${id}"><div class="bubble">${ic(icon)}</div><div class="grow"><b>${t}</b><br><span class="muted">${sub}</span></div>${ic('chevron')}</div>`;
+    return `<div class="page-head"><h1>Strumenti</h1></div><div class="list">
+      ${card('code', 'code', 'Libreria codice', 'SCL, KRL, RAPID e altri blocchi da copiare')}
+      ${card('calc', 'calc', 'Calcolatrici', 'Analogiche, bit e hex, encoder, subnet')}
+      ${card('copy', 'copy', 'Copia macchina', 'Duplica i componenti e cambia IP e matricole')}</div>`;
+  },
+  codeList() {
+    const q = S.cq.trim().toLowerCase();
+    const list = codes().filter(c => (!S.clang || c.lang === S.clang) && `${c.title} ${c.notes} ${c.code}`.toLowerCase().includes(q));
+    if (!list.length) return empty('code', q || S.clang ? 'Nessun blocco trovato.' : 'Qui salvi i blocchi che riusi spesso, per esempio una scalatura in SCL o una routine KRL.');
+    return `<div class="list">${list.map(c => `<section class="card snip"><div class="row"><b class="grow">${esc(c.title)}</b><span class="tag">${esc(c.lang)}</span></div>
+      ${c.notes ? `<span class="muted">${esc(c.notes)}</span>` : ''}<pre>${'\n' + esc(c.code)}</pre>
+      <div class="acts"><button class="act ask-pdf" data-act="copy-code" data-id="${c.id}">${ic('copy')}Copia</button><button class="act" data-act="edit-code" data-id="${c.id}">${ic('edit')}Modifica</button><button class="act del-doc" data-act="del-code" data-id="${c.id}">${ic('trash')}Elimina</button></div></section>`).join('')}</div>`;
   },
 
   // Impostazioni: collegamento a Google Drive, altri dispositivi, informazioni sull'app.
@@ -947,7 +997,7 @@ function render(anim = true) {
     if (b.dataset.tab === S.tab) document.querySelector('.indicator').style.setProperty('--i', i);
   });
   document.querySelector('.indicator').style.opacity = TAB_ORDER.includes(S.tab) ? 1 : 0;
-  $('fab').style.display = S.tab === 'settings' || S.tab === 'assistant' ? 'none' : '';
+  $('fab').style.display = ['settings', 'assistant', 'tools'].includes(S.tab) ? 'none' : '';
   const fabIcon = S.tab === 'manuals' || S.tab === 'clients' && (!S.log || S.logDay) ? 'upload' : 'add';
   if ($('fab').dataset.icon !== fabIcon) {
     $('fab').innerHTML = ic(fabIcon); $('fab').dataset.icon = fabIcon; $('fab').title = fabIcon === 'add' ? 'Nuova attività' : 'Carica documenti';
@@ -958,7 +1008,8 @@ function render(anim = true) {
 }
 
 // Aggiorna la vista dopo una sincronizzazione, senza disturbare chi sta scrivendo nella ricerca.
-const refresh = () => { if (!$('main').contains(document.activeElement) || !document.activeElement.matches('input, textarea, select')) render(false); else updateStatus(); };
+const refresh = () => { if (S.tab === 'tools' && S.tool && S.tool !== 'code') return updateStatus(); // non cancella i numeri inseriti
+  if (!$('main').contains(document.activeElement) || !document.activeElement.matches('input, textarea, select')) render(false); else updateStatus(); };
 
 const revealer = new IntersectionObserver(list => list.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); revealer.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
 
@@ -1338,7 +1389,7 @@ const linkedMachines = id => (linkOf(id)?.machines || []).filter(byId);
 const manualsOf = machineId => manualsList().filter(d => linkedMachines(d.id).includes(machineId));
 function setLinks(manual, machines) {
   const old = linkOf(manual);
-  saveEntries([...loadEntries().filter(x => x !== old),
+  saveEntries([...loadEntries().filter(x => x.id !== old?.id),
     { id: old?.id || crypto.randomUUID(), kind: 'mlink', manual, machines, date: '', updated: Date.now() }]);
   localStorage.diaryDirty = '1';
 }
@@ -1616,10 +1667,174 @@ async function editComp(machine, id, copy) {
   changed();
 }
 
+// ---------- Strumenti: libreria di codice ----------
+const LANGS = ['SCL', 'AWL', 'KRL', 'RAPID', 'Altro'];
+const codes = () => loadEntries().filter(e => e.kind === 'code' && !e.deleted).sort((a, b) => a.title.localeCompare(b.title));
+const codeOf = id => loadEntries().find(e => e.id === id);
+async function editCode(id) {
+  const c = codeOf(id) || { title: '', lang: S.clang || 'SCL', notes: '', code: '' };
+  const v = await sheet(id ? 'Modifica blocco' : 'Nuovo blocco di codice', `
+    <label>Titolo<input name="title" required value="${esc(c.title)}" placeholder="es. Scalatura analogica"></label>
+    <div class="row2"><label>Linguaggio<select name="lang">${LANGS.map(l => `<option ${l === c.lang ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Nota<input name="notes" value="${esc(c.notes)}" placeholder="a cosa serve"></label></div>
+    <label>Codice<textarea name="code" class="mono" required spellcheck="false" autocapitalize="off" autocomplete="off">${'\n' + esc(c.code)}</textarea></label>`);
+  if (!v) return;
+  const entry = { id: id || crypto.randomUUID(), kind: 'code', title: v.title.trim(), lang: v.lang, notes: v.notes.trim(), code: v.code.trimEnd(), date: '', updated: Date.now() };
+  saveEntries([...loadEntries().filter(e => e.id !== entry.id), entry]);
+  localStorage.diaryDirty = '1';
+  toast('Blocco salvato', 'ok');
+  changed();
+}
+
+// ---------- Strumenti: calcolatrici ----------
+/* calcoli:inizio (funzioni pure, provate da test-calcoli.js) */
+const num = t => { const s = String(t).trim().replace(',', '.'); return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s) ? +s : NaN; };
+const scale = (x, a, b, c, d) => a === b ? NaN : c + (x - a) * (d - c) / (b - a);
+// Accetta 255, -1, 16#FF, 0xFF, 2#1010, 0b1010. Restituisce tutte le letture dello stesso dato.
+function readBits(text, base = 10) {
+  let t = String(text).trim().replace(/[\s_]/g, '').toLowerCase();
+  const m = /^(16#|0x|2#|0b)(.*)$/.exec(t);
+  if (m) { base = m[1] === '16#' || m[1] === '0x' ? 16 : 2; t = m[2]; }
+  if (!{ 10: /^-?\d+$/, 16: /^[0-9a-f]+$/, 2: /^[01]+$/ }[base].test(t)) return null;
+  const n = parseInt(t, base);
+  if (n > 0xFFFFFFFF || n < -0x80000000) return null;
+  const size = n < -0x8000 || n > 0xFFFF ? 32 : 16, u = size === 16 ? n & 0xFFFF : n >>> 0, v = new DataView(new ArrayBuffer(4));
+  v.setUint32(0, u);
+  const hex = u.toString(16).toUpperCase().padStart(size / 4, '0'), bin = u.toString(2).padStart(size, '0');
+  return { size, unsigned: u, signed: size === 16 ? v.getInt16(2) : v.getInt32(0), hex, bin: bin.match(/.{4}/g).join(' '),
+    swapped: hex.match(/../g).reverse().join(''), bits: [...bin].reverse().flatMap((b, i) => b === '1' ? [i] : []), real: size === 32 ? v.getFloat32(0) : null };
+}
+const ipNum = t => { const p = String(t).trim().split('.'); return p.length === 4 && p.every(x => /^\d{1,3}$/.test(x) && +x < 256) ? p.reduce((n, x) => n * 256 + +x, 0) : null; };
+const ipText = n => [24, 16, 8, 0].map(b => n >>> b & 255).join('.');
+function subnet(ip, mask) {
+  const a = ipNum(ip), t = String(mask).trim().replace(/^\//, '');
+  let bits = /^\d{1,2}$/.test(t) && +t <= 32 ? +t : null;
+  if (bits === null) {
+    const m = ipNum(t); if (m === null) return null;
+    const b = m.toString(2).padStart(32, '0'); if (!/^1*0*$/.test(b)) return null;
+    bits = b.replace(/0/g, '').length;
+  }
+  if (a === null) return null;
+  const size = 2 ** (32 - bits), net = Math.floor(a / size) * size, last = net + size - 1, small = bits >= 31;
+  return { bits, mask: ipText(2 ** 32 - size), net, last, first: small ? net : net + 1, end: small ? last : last - 1, hosts: small ? size : size - 2 };
+}
+// Encoder: impulsi per mm, con riduzione (giri encoder per ogni giro in uscita).
+const pulsesPerMm = (ppr, quad, ratio, mmRev) => ppr * quad * ratio / mmRev;
+/* calcoli:fine */
+const nice = (n, d = 4) => Number.isFinite(n) ? n.toLocaleString('it', { maximumFractionDigits: d, useGrouping: false }) : '';
+const SIGNALS = { '4–20 mA': [4, 20], '0–20 mA': [0, 20], '0–10 V': [0, 10] };
+const resRows = rows => rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+const resBad = t => `<div class="bad">${t}</div>`;
+const inp = (name, label, value = '', ph = '', mode = 'decimal') => `<label>${label}<input name="${name}" value="${value}" placeholder="${ph}" inputmode="${mode}" autocomplete="off" autocapitalize="off"></label>`;
+const calcPanels = () => `
+  <form class="card panel" data-calc="analog"><h3>Scalatura analogica</h3>
+    <div class="row3"><label>Segnale<select name="type">${Object.keys(SIGNALS).map(k => `<option>${k}</option>`).join('')}</select></label>${inp('lo', 'Valore min', '0', '', 'text')}${inp('hi', 'Valore max', '100', '', 'text')}</div>
+    <div class="row3 main">${inp('sig', 'mA / V')}${inp('raw', 'Grezzo PLC', '', '0–27648', 'text')}${inp('val', 'Valore reale', '', '', 'text')}</div>
+    <span class="muted">Scrivi in una delle tre caselle: le altre si calcolano da sole. Grezzo Siemens S7: 0–27648.</span><dl class="res"></dl></form>
+  <form class="card panel" data-calc="bits"><h3>Bit, byte ed esadecimale</h3>
+    <div class="row2 main"><label>Formato<select name="base"><option value="10">Decimale</option><option value="16">Esadecimale</option><option value="2">Binario</option></select></label>${inp('n', 'Numero', '', 'es. 255 o 16#FF', 'text')}</div><dl class="res"></dl></form>
+  <form class="card panel" data-calc="encoder"><h3>Encoder: impulsi e millimetri</h3>
+    <div class="row3">${inp('ppr', 'Impulsi/giro', '1024')}<label>Fronti<select name="quad"><option value="1">x1</option><option value="2">x2</option><option value="4" selected>x4</option></select></label>${inp('ratio', 'Riduzione', '1')}</div>
+    <div class="row2"><label>Trasmissione<select name="mode"><option value="mm">mm per giro</option><option value="dia">Diametro puleggia (mm)</option></select></label>${inp('dev', 'Misura', '', 'es. 200')}</div>
+    <div class="row3 main">${inp('pul', 'Impulsi', '', '', 'text')}${inp('mm', 'Millimetri', '', '', 'text')}${inp('speed', 'm/min')}</div>
+    <span class="muted">Riduzione = giri encoder per ogni giro della puleggia.</span><dl class="res"></dl></form>
+  <form class="card panel" data-calc="subnet"><h3>Subnet</h3>
+    <div class="row2 main">${inp('ip', 'Indirizzo IP', '', '192.168.0.10')}${inp('mask', 'Subnet mask o /prefisso', '255.255.255.0', '', 'text')}</div>
+    ${inp('ip2', 'Altro IP da confrontare (facoltativo)', '', '192.168.0.20')}<dl class="res"></dl></form>`;
+const CALC = {
+  analog(f, from) {
+    const [a, b] = SIGNALS[f.type.value], lo = num(f.lo.value), hi = num(f.hi.value);
+    // Cambiando segnale o scala resta fermo l'ultimo valore scritto a mano.
+    if (['sig', 'raw', 'val'].includes(from)) f.dataset.src = from;
+    const src = f.dataset.src; if (!src) return '';
+    const x = num(f[src].value), others = ['sig', 'raw', 'val'].filter(k => k !== src);
+    if (!Number.isFinite(x) || !Number.isFinite(lo) || !Number.isFinite(hi) || lo === hi) { others.forEach(k => f[k].value = ''); return f[src].value.trim() ? resBad('Controlla i numeri: minimo e massimo devono essere diversi.') : ''; }
+    const p = src === 'sig' ? scale(x, a, b, 0, 1) : src === 'raw' ? x / 27648 : scale(x, lo, hi, 0, 1);
+    const out = { sig: nice(scale(p, 0, 1, a, b)), raw: String(Math.round(p * 27648)), val: nice(scale(p, 0, 1, lo, hi)) };
+    others.forEach(k => f[k].value = out[k]);
+    return p < 0 || p > 1 ? resBad('Fuori dal campo nominale del segnale.') : resRows([['Percentuale', nice(p * 100, 2) + ' %']]);
+  },
+  bits(f) {
+    if (!f.n.value.trim()) return '';
+    const r = readBits(f.n.value, +f.base.value);
+    if (!r) return resBad('Numero non valido per questo formato, o più grande di 32 bit.');
+    return resRows([['Senza segno', r.unsigned], [r.size === 16 ? 'INT' : 'DINT', r.signed], ['Hex', '16#' + r.hex], ['Binario', r.bin], ['Bit a 1', r.bits.join(', ') || 'nessuno'],
+      ['Byte invertiti', '16#' + r.swapped], ...(r.size === 32 ? [['Letto come REAL', String(r.real)]] : [])].map(([k, v]) => [k, String(v)]));
+  },
+  encoder(f, from) {
+    const dev = num(f.dev.value) * (f.mode.value === 'dia' ? Math.PI : 1), ppr = num(f.ppr.value), ratio = num(f.ratio.value), k = pulsesPerMm(ppr, +f.quad.value, ratio, dev);
+    if (['pul', 'mm'].includes(from)) f.dataset.src = from;
+    const src = f.dataset.src;
+    if (!(k > 0) || !Number.isFinite(k)) { if (src) f[src === 'pul' ? 'mm' : 'pul'].value = ''; return f.dev.value.trim() ? resBad('Impulsi, riduzione e misura devono essere maggiori di zero.') : ''; }
+    if (src === 'pul') f.mm.value = nice(num(f.pul.value) / k);
+    if (src === 'mm') { const n = num(f.mm.value) * k; f.pul.value = Number.isFinite(n) ? String(Math.round(n)) : ''; }
+    const v = num(f.speed.value);
+    return resRows([['Impulsi per mm', nice(k)], ['mm per impulso', nice(1 / k, 6)], ...(Number.isFinite(v) ? [['Frequenza canale A', nice(v * 1000 / 60 * ppr * ratio / dev / 1000, 3) + ' kHz']] : [])]);
+  },
+  subnet(f) {
+    if (!f.ip.value.trim()) return '';
+    const r = subnet(f.ip.value, f.mask.value);
+    if (!r) return resBad('Indirizzo IP o subnet mask non validi.');
+    const b = ipNum(f.ip2.value), two = f.ip2.value.trim();
+    return resRows([['Rete', `${ipText(r.net)}/${r.bits}`], ['Subnet mask', r.mask], ['Da', ipText(r.first)], ['A', ipText(r.end)], ['Broadcast', r.bits >= 31 ? 'non usato' : ipText(r.last)], ['Dispositivi', String(r.hosts)]])
+      + (!two ? '' : b === null ? resBad('Il secondo IP non è valido.') : b === ipNum(f.ip.value) ? resBad('I due IP sono uguali: conflitto!') : b >= r.net && b <= r.last ? resRows([['Stessa rete', 'sì, si vedono']]) : resBad('I due IP sono in reti diverse: serve un router.'));
+  },
+};
+function runCalc(f, from) { f.querySelector('.res').innerHTML = CALC[f.dataset.calc](f, from) || ''; }
+
+// ---------- Strumenti: copia macchina ----------
+function copyPanel() {
+  const groups = clientsList().map(c => ({ c, ms: machineTree(c.id) })).filter(g => g.ms.length);
+  if (!groups.length) return empty('machine', 'Non ci sono ancora macchine da copiare: creane una nella sezione Clienti.');
+  const from = byId(S.copyFrom), comps = from ? compsOf(from.id) : [], man = from ? manualsOf(from.id).length : 0, notes = from ? notesOf(from.id).length : 0;
+  return `<form class="card panel" id="copy-form">
+    <label>Macchina da copiare<select name="from" required><option value="">Scegli…</option>${groups.map(g => `<optgroup label="${esc(g.c.name)}">${g.ms.map(m => `<option value="${m.id}" ${m.id === S.copyFrom ? 'selected' : ''}>${esc(mLabel(m))}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    ${!from ? '' : `<div class="row2"><label>Cliente di destinazione<select name="to">${clientsList().map(c => `<option value="${c.id}" ${c.id === chain(from.id)[0] ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+      <label>Nome nuova macchina<input name="name" required value="${esc(from.name)} (copia)"></label></div>
+    <h3>Componenti: ${comps.length}</h3>${comps.length ? comps.map(c => `<div class="cp" data-comp="${c.id}"><label class="check"><input type="checkbox" checked><b>${esc(c.name)}</b><span class="muted">${COMP_TYPES[c.type] || 'Altro'}${c.model ? ' · ' + esc(c.model) : ''}</span></label>
+      <div class="row2"><label>Indirizzo IP<input data-f="ip" inputmode="decimal" value="${esc(c.ip || '')}"></label><label>Matricola<input data-f="serial" placeholder="${esc(c.serial ? 'era ' + c.serial : 'nuova')}"></label></div></div>`).join('') : '<span class="muted">Questa macchina non ha componenti.</span>'}
+    ${man ? `<label class="check"><input type="checkbox" name="man" checked>Collega anche i manuali (${man})</label>` : ''}
+    ${notes ? `<label class="check"><input type="checkbox" name="notes">Copia anche le note, da rifare (${notes})</label>` : ''}
+    <span class="muted">Documenti, attività e ore restano sulla macchina di partenza.</span>
+    <button class="btn" style="justify-content:center">${ic('copy')}Crea la copia</button>`}</form>`;
+}
+function copyMachine(form) {
+  const f = form.elements, from = liveId(f.from.value), to = liveId(f.to.value), name = f.name.value.trim();
+  if (!byId(from) || !byId(to)) return toast('Macchina o cliente non più presente: riprova.', 'err');
+  if (!name) return toast('Scrivi il nome della nuova macchina', 'err');
+  if (foldersIn(to).some(m => m.name.toLowerCase() === name.toLowerCase())) return toast('Questo cliente ha già una macchina con questo nome', 'err');
+  createFolder(name, to);
+  const id = items().at(-1).id, now = Date.now(), fresh = [];
+  for (const row of form.querySelectorAll('[data-comp]')) {
+    if (!row.querySelector('input[type=checkbox]').checked) continue;
+    const c = loadEntries().find(e => e.id === row.dataset.comp); if (!c) continue;
+    fresh.push({ ...c, id: crypto.randomUUID(), machine: id, updated: now, ip: row.querySelector('[data-f=ip]').value.trim(), serial: row.querySelector('[data-f=serial]').value.trim() });
+  }
+  if (f.notes?.checked) for (const n of notesOf(from)) fresh.push({ ...n, id: crypto.randomUUID(), machine: id, done: false, updated: now });
+  saveEntries([...loadEntries(), ...fresh]);
+  if (f.man?.checked) for (const d of manualsOf(from)) setLinks(d.id, [...linkedMachines(d.id), id]);
+  localStorage.diaryDirty = '1';
+  S.copyFrom = ''; S.tool = ''; S.tab = 'clients'; S.path = chain(id); S.log = S.logDay = null;
+  toast('Macchina copiata ✓', 'ok');
+  render('fwd'); scrollTo(0, 0); autoSync();
+}
+
 // ---------- Azioni ----------
 const ACTIONS = {
   connect: () => connect(),
   'new-comp': id => editComp(id),
+  tool: id => { S.tool = id; S.copyFrom = ''; render(id ? 'fwd' : 'back'); scrollTo(0, 0); },
+  'code-lang': l => { S.clang = l; render(false); },
+  'new-code': () => editCode(),
+  'edit-code': id => editCode(id),
+  'copy-code': id => navigator.clipboard.writeText(codeOf(id).code).then(() => toast('Codice copiato', 'ok'), () => toast('Copia non riuscita', 'err')),
+  async 'del-code'(id, el) {
+    if (!await confirmSheet(`Eliminare «${esc(codeOf(id).title)}»?`, 'Verrà rimosso su tutti i dispositivi.')) return;
+    await fadeOut(el.closest('.card'));
+    saveEntries(loadEntries().map(x => x.id === id ? { ...x, deleted: true, updated: Date.now() } : x));
+    localStorage.diaryDirty = '1';
+    changed();
+  },
   ask: q => ask(q),
   'ask-pdf': id => { countView(id); if (location.hash) history.replaceState(null, '', location.pathname + location.search); S.chatDoc = id; S.chat = []; S.back = S.tab; S.log = S.logDay = null; S.tab = 'assistant'; render('fwd'); scrollTo(0, 0); },
   'chat-doc-off': () => { S.chatDoc = ''; S.chat = []; S.tab = S.back || 'manuals'; render('back'); },
@@ -1775,6 +1990,8 @@ $('main').onclick = e => { const b = e.target.closest('[data-act]'); if (b) ACTI
 $('main').addEventListener('toggle', e => { if (e.target.dataset.fold) S.fold = e.target.open; }, true);
 $('main').onsubmit = e => {
   if (e.target.id === 'ask') { e.preventDefault(); const t = e.target.q; ask(t.value); t.value = ''; t.style.height = ''; return; }
+  if (e.target.dataset.calc) return e.preventDefault();
+  if (e.target.id === 'copy-form') { e.preventDefault(); return copyMachine(e.target); }
   if (!e.target.matches('.note-add')) return;
   e.preventDefault();
   const text = e.target.text.value.trim();
@@ -1785,16 +2002,20 @@ $('main').onsubmit = e => {
 $('main').onchange = e => { if (e.target.matches('[data-filter]')) { S.filter = e.target.value; render(false); } };
 $('main').onkeydown = e => { if (e.target.name === 'q' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.target.form.requestSubmit(); } };
 $('main').addEventListener('click', e => { const b = e.target.closest('#ask [data-mic]'); if (b) dictate(b, $('ask').q); });
+$('main').onchange = e => { if (e.target.closest('#copy-form') && e.target.name === 'from') { S.copyFrom = e.target.value; render(false); } };
 $('main').oninput = e => {
+  const calc = e.target.closest('[data-calc]'); if (calc) runCalc(calc, e.target.name);
+  if (e.target.matches('[data-csearch]')) { S.cq = e.target.value; $('cresults').innerHTML = VIEWS.codeList(); }
   if (e.target.name === 'q') { e.target.style.height = ''; e.target.style.height = Math.min(e.target.scrollHeight, 160) + 'px'; }
   if (e.target.matches('[data-search]')) { S.q = e.target.value; $('results').innerHTML = VIEWS.clientsRoot(); afterRender(); }
   if (e.target.matches('[data-msearch]')) { S.mq = e.target.value; $('mresults').innerHTML = VIEWS.manualsList(); afterRender(); }
 };
-const TABS = { home: ['home', 'Home'], diary: ['book', 'Diario'], calendar: ['calendar', 'Calendario'], clients: ['client', 'Clienti'], manuals: ['manual', 'Manuali'] };
+const TABS = { home: ['home', 'Home'], diary: ['book', 'Diario'], calendar: ['calendar', 'Calendario'], clients: ['client', 'Clienti'], manuals: ['manual', 'Manuali'], tools: ['tools', 'Strumenti'] };
 document.querySelectorAll('.tabbar button').forEach(b => {
   b.innerHTML = ic(TABS[b.dataset.tab][0]) + TABS[b.dataset.tab][1];
   b.onclick = () => {
     const to = b.dataset.tab, dir = TAB_ORDER.indexOf(to) > TAB_ORDER.indexOf(S.tab) ? 'fwd' : 'back';
+    S.tool = '';
     if (to === 'clients') { S.path = []; S.log = S.logDay = null; }
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     if (to !== 'clients') S.log = S.logDay = null;
