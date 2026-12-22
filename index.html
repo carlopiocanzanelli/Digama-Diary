@@ -481,7 +481,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v4.9</span>
+  <span class="ver" title="Versione dell'app">v5.0</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -575,7 +575,7 @@ const fileKey = id => new Request('drive-file/' + id);
 const longDate = d => new Date(d + 'T12:00').toLocaleDateString('it', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const toB64 = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.readAsDataURL(blob); });
 const fromB64 = (data, type) => fetch(`data:${type};base64,${data}`).then(r => r.blob());
-const APP_URL = 'https://carlopiocanzanelli.github.io/Digama-Diary/'; // indirizzo pubblicato, usato nel link di collegamento
+const APP_URL = location.origin + location.pathname; // usato nel link di collegamento: segue da solo un cambio di indirizzo
 const CHUNK = 8 * 1024 * 1024; // stessa misura dei pezzi in apps-script/Code.gs
 const isVideo = f => f.mimeType.startsWith('video/');
 const isImage = f => f.mimeType.startsWith('image/');
@@ -2229,6 +2229,50 @@ addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; doc
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; document.body.classList.remove('drag'); uploadFiles([...e.dataTransfer.files]); });
 
+// ---------- Aggiornamento automatico ----------
+// Ogni 3 minuti, e quando si torna sull'app, chiede al sito solo l'impronta della pagina (ETag); se è cambiata legge la versione
+// e ricarica, ma mai mentre si scrive, si caricano file o è aperta una finestra: in quel caso riprova più tardi.
+const versionOf = html => />v(\d+(?:\.\d+)+)</.exec(html)?.[1];
+let etag = '', newVersion = '', picking = 0, retry;
+document.addEventListener('click', e => { if (e.target.type === 'file') picking = Date.now(); }, true);
+const picked = e => { if (e.target.type === 'file') setTimeout(() => picking = 0, 15000); }; // il tempo di salvare la foto
+document.addEventListener('change', picked, true); document.addEventListener('cancel', picked, true);
+const canReload = () => !busy && !$('sheet').open && $('viewer').hidden && !S.chat.length && !(S.tab === 'tools' && ['calc', 'copy'].includes(S.tool))
+  && Date.now() - picking > 10 * 60 * 1000 && !document.activeElement?.matches('main input, main textarea, main select')
+  && ![...document.querySelectorAll('.note-add input, #ask textarea')].some(x => x.value.trim());
+async function checkUpdate() {
+  if (!navigator.onLine || document.hidden) return;
+  try {
+    if (!newVersion) {
+      const page = location.pathname + location.search, tag = (await fetch(page, { method: 'HEAD', cache: 'no-store' })).headers.get('ETag');
+      if (tag && tag === etag) return;
+      const r = await fetch(page, { cache: 'reload' }), v = r.ok && versionOf(await r.text());
+      if (!v) return;
+      if ('v' + v === document.querySelector('.ver').textContent) { etag = tag; return; }
+      if (sessionStorage.updatedTo === v) return; // già provato: niente ricariche a ripetizione
+      newVersion = v;
+    }
+    if (!canReload()) { clearTimeout(retry); retry = setTimeout(checkUpdate, 15000); return; }
+    sessionStorage.updatedTo = newVersion;
+    sessionStorage.resume = JSON.stringify({ tab: S.tab, path: S.path, mcat: S.mcat, tool: S.tool, month: S.month, day: S.day, y: scrollY });
+    location.reload();
+  } catch {} // sito non raggiungibile: si riprova al prossimo giro
+}
+// Dopo l'aggiornamento si torna dove si era.
+function resume() {
+  const r = JSON.parse(sessionStorage.resume || 'null');
+  if (!r) return;
+  delete sessionStorage.resume;
+  const { y, ...state } = r;
+  Object.assign(S, state);
+  render(false); scrollTo(0, y);
+  toast('App aggiornata alla ' + document.querySelector('.ver').textContent, 'ok');
+}
+document.addEventListener('visibilitychange', () => setTimeout(checkUpdate, 1500));
+addEventListener('online', checkUpdate);
+setInterval(checkUpdate, 3 * 60 * 1000);
+setTimeout(checkUpdate, 10000);
+
 addEventListener('online', autoSync);
 addEventListener('offline', updateStatus);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
@@ -2239,6 +2283,7 @@ setInterval(autoSync, 3 * 60 * 1000);
   (await (await caches.open('files')).keys()).forEach(r => cached.add(r.url.split('/').pop()));
   intro();
   render();
+  resume();
   if (!await connectFromLink()) { route(); autoSync(); } // aperta da un link di collegamento o da una pagina del Log
   // Il nome si chiede una volta sola per dispositivo, finita l'intro; poi si cambia dalle Impostazioni.
   if (localStorage.me || localStorage.nameAsked) return;

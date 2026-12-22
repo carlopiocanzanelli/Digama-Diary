@@ -24,6 +24,7 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
 - **Strumenti**: sezione a parte con la *Libreria codice* (blocchi SCL, AWL, KRL, RAPID con ricerca e copia, sincronizzati), le *Calcolatrici*
   (analogiche, bit/hex, encoder, subnet) e *Copia macchina* (duplica i componenti cambiando IP e matricole; scegli tu dove va: cliente esistente, dentro un'altra macchina o nuovo cliente).
 - **Ricerca** tra documenti, clienti e macchine. **Dal PC** puoi trascinare i file nella finestra per caricarli.
+- **Aggiornamento automatico**: l'app controlla da sola se c'è una versione nuova e si ricarica restando sulla stessa pagina, mai mentre scrivi o carichi file.
 - **Offline** puoi fare tutto: le modifiche restano sul dispositivo e il numero arancione sul pulsante ↻ indica quante aspettano di essere inviate.
 - **Sincronizzazione automatica**: parte da sola dopo ogni modifica, al ritorno di internet, quando riapri l'app e ogni 3 minuti. Il pulsante ↻ serve solo se vuoi sincronizzare subito.
 
@@ -98,6 +99,12 @@ Non vengono salvati per l'uso offline: senza connessione si vede lo sfondo color
 ## Installare l'app sul telefono
 - **Android (Chrome)**: apri l'indirizzo dell'app, poi menu ⋮ → **Aggiungi a schermata Home**.
 - **iPhone (Safari)**: apri l'indirizzo, poi **Condividi** → **Aggiungi alla schermata Home**.
+
+## Usare un indirizzo proprio
+
+1. Nel pannello DNS del dominio aggiungi un record **CNAME** (es. nome `app`) che punta a `carlopiocanzanelli.github.io`.
+2. Solo quando il record è attivo, aggiungi alla repository il file `CNAME` con l'indirizzo completo, poi attiva **Enforce HTTPS** in Settings → Pages.
+3. Prima del cambio sincronizza tutti i dispositivi; dopo, ricollegali una volta con «Collega un altro dispositivo»: con un indirizzo nuovo il browser riparte da zero.
 
 ## Per chi sviluppa
 - L'app è un unico file `index.html` più `sw.js` (funzionamento offline) e `manifest.json`.
