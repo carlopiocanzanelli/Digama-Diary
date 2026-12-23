@@ -25,13 +25,34 @@ function doPost(e) {
   try {
     const req = JSON.parse(e.postData.contents);
     const key = props.getProperty('KEY');
-    if (!key || req.key !== key) throw new Error('Chiave segreta non valida');
-    if (!ACTIONS[req.action]) throw new Error('Azione sconosciuta: ' + req.action);
+    if (!key || !sameKey(req.key, key)) throw new Error('Chiave segreta non valida');
+    if (!Object.prototype.hasOwnProperty.call(ACTIONS, req.action)) throw new Error('Azione sconosciuta: ' + req.action);
     res = { result: ACTIONS[req.action](req) };
   } catch (err) {
     res = { error: String((err && err.message) || err) };
   }
   return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Confronto che dura sempre uguale: dal tempo di risposta non si indovina la chiave un carattere alla volta.
+// La chiave è un UUID casuale (122 bit): provarle tutte non è praticabile, quindi non serve un blocco (che un estraneo userebbe per chiudere fuori voi).
+function sameKey(a, b) {
+  if (typeof a !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+// Nome valido per file e cartelle: diario.json è riservato, altrimenti un file caricato con quel nome potrebbe prenderne il posto.
+function okName(n) {
+  n = String(n || '').slice(0, 250).trim();
+  if (!n || n.toLowerCase() === DIARY_FILE) throw new Error('Nome non valido');
+  return n;
+}
+// Elemento modificabile: non la cartella principale né il diario.
+function editable(id, folder) {
+  const x = getItem(id, folder);
+  if (x.getId() === rootFolder().getId() || (!folder && x.getName() === DIARY_FILE)) throw new Error('Elemento protetto');
+  return x;
 }
 
 // Assistente IA: qualsiasi servizio con API in stile OpenAI (/chat/completions).
@@ -68,14 +89,14 @@ const ACTIONS = {
     return { text: String(text).replace(/<think>[\s\S]*?<\/think>/g, '').trim(), model };
   },
   list: () => { const out = []; walk(rootFolder(), out, true); return out; },
-  createFolder: r => { const p = getItem(r.parent, true); return meta(p.createFolder(r.name), p.getId(), true); },
+  createFolder: r => { const p = getItem(r.parent, true); return meta(p.createFolder(okName(r.name)), p.getId(), true); },
   // Caricamento a pezzi (upload "resumable" di Drive): uploadStart apre la sessione, uploadChunk invia ogni pezzo.
   uploadStart: r => {
-    const p = getItem(r.parent, true);
+    const p = getItem(r.parent, true), name = okName(r.name), mime = /^[\w.+-]+\/[\w.+-]+$/.test(r.mimeType || '') ? r.mimeType : 'application/octet-stream';
     const res = UrlFetchApp.fetch(SESSION_PREFIX, {
       method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
-      headers: Object.assign(auth(), { 'X-Upload-Content-Type': r.mimeType, 'X-Upload-Content-Length': String(r.size) }),
-      payload: JSON.stringify({ name: r.name, parents: [p.getId()], description: r.day ? 'giorno:' + r.day : '' }),
+      headers: Object.assign(auth(), { 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(r.size) }),
+      payload: JSON.stringify({ name: name, parents: [p.getId()], description: /^\d{4}-\d{2}-\d{2}$/.test(r.day || '') ? 'giorno:' + r.day : '' }),
     });
     if (res.getResponseCode() !== 200) throw new Error('Drive ha rifiutato il caricamento (' + res.getResponseCode() + ')');
     const h = res.getHeaders();
@@ -104,10 +125,10 @@ const ACTIONS = {
     if (res.getResponseCode() >= 300) throw new Error('Download non riuscito (' + res.getResponseCode() + ')');
     return { data: Utilities.base64Encode(res.getContent()), size: size };
   },
-  rename: r => { getItem(r.id, r.folder).setName(r.name); return true; },
-  trash: r => { getItem(r.id, r.folder).setTrashed(true); return true; },
+  rename: r => { const n = okName(r.name); editable(r.id, r.folder).setName(n); return true; },
+  trash: r => { editable(r.id, r.folder).setTrashed(true); return true; },
   // Sposta un file in un'altra cartella (sempre dentro Digama Diary).
-  move: r => { getItem(r.id, false).moveTo(getItem(r.to, true)); return true; },
+  move: r => { editable(r.id, false).moveTo(getItem(r.to, true)); return true; },
   // Unisce il diario ricevuto con quello su Drive (vince la modifica più recente di ogni voce) e lo salva.
   diary: r => {
     const lock = LockService.getScriptLock();
@@ -117,16 +138,41 @@ const ACTIONS = {
       let file = null;
       while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) { file = f; break; } }
       const remote = file ? JSON.parse(file.getBlob().getDataAsString() || '[]') : [];
-      const merged = merge(remote, r.entries || []);
+      const merged = merge(remote, clean(r.entries));
       const text = JSON.stringify(merged);
       if (!file) root.createFile(DIARY_FILE, text, 'application/json');
-      else if (text !== JSON.stringify(remote)) file.setContent(text);
+      else if (text !== JSON.stringify(remote)) { backup(JSON.stringify(remote)); file.setContent(text); }
       return merged;
     } finally {
       lock.releaseLock();
     }
   },
 };
+
+// Accetta solo voci ben formate. Una data nel futuro vincerebbe per sempre sulle modifiche vere: si riporta ad adesso.
+function clean(list) {
+  if (!Array.isArray(list) || list.length > 50000) throw new Error('Diario non valido');
+  const now = Date.now();
+  return list.filter(e => e && typeof e === 'object' && !Array.isArray(e) && typeof e.id === 'string' && /^[\w.:-]{1,100}$/.test(e.id) && isFinite(e.updated) && typeof e.updated === 'number' && JSON.stringify(e).length < 300000)
+    .map(e => e.updated > now + 864e5 ? Object.assign({}, e, { updated: now }) : e);
+}
+
+// Una copia del diario al giorno, prima della prima modifica, in una cartella che l'app non può toccare: restano le ultime 30.
+function backup(text) {
+  try {
+    const day = new Date().toISOString().slice(0, 10);
+    if (props.getProperty('BACKUP_DAY') === day) return;
+    let dir = null;
+    const id = props.getProperty('BACKUP_ROOT');
+    if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) dir = f; } catch (e) {} }
+    if (!dir) { dir = DriveApp.createFolder(ROOT_NAME + ' Backup'); props.setProperty('BACKUP_ROOT', dir.getId()); }
+    dir.createFile('diario-' + day + '.json', text, 'application/json');
+    props.setProperty('BACKUP_DAY', day);
+    const old = [], it = dir.getFiles();
+    while (it.hasNext()) { const f = it.next(); if (!f.isTrashed() && /^diario-\d{4}-\d{2}-\d{2}\.json$/.test(f.getName())) old.push(f); }
+    old.sort((a, b) => (a.getName() < b.getName() ? 1 : -1)).slice(30).forEach(f => f.setTrashed(true));
+  } catch (e) { console.warn('Backup non riuscito: ' + e); } // un backup mancato non deve fermare la sincronizzazione
+}
 
 function merge(a, b) {
   const m = new Map();

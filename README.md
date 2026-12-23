@@ -62,6 +62,11 @@ Lo script lavora solo dentro la cartella "Digama Diary" e non scade mai, quindi 
 5. Nell'app tocca la rotellina **⚙** in alto a destra → **Google Drive**, incolla URL e chiave e tocca **Collega**.
    Fallo una volta su ogni dispositivo (PC e telefono).
 
+**Protezioni:** lo script accetta solo richieste con la chiave, solo dentro la cartella «Digama Diary», e scarta le voci malformate. Prima della prima modifica
+di ogni giorno salva una copia del diario nella cartella **«Digama Diary Backup»** del tuo Drive (ultime 30), che l'app non può toccare: per tornare indietro
+sostituisci il contenuto di `diario.json` con quello della copia. L'app esegue solo il proprio codice e parla solo con Google e con jsDelivr (lettore PDF, verificato).
+Non è protetto ciò che sta sul dispositivo se qualcuno lo sblocca, né il Drive se qualcuno entra nel tuo account Google: usa la verifica in due passaggi.
+
 La chiave segreta è come una password: non condividerla. Se pensi che qualcuno l'abbia vista, cancella la proprietà `KEY`
 in **Impostazioni progetto → Proprietà script**, esegui di nuovo **setup** e inserisci la nuova chiave nei tuoi dispositivi.
 
@@ -114,4 +119,5 @@ Non vengono salvati per l'uso offline: senza connessione si vede lo sfondo color
 ## Per chi sviluppa
 - L'app è un unico file `index.html` più `sw.js` (funzionamento offline) e `manifest.json`.
 - Prova dello script senza Google: `node apps-script/test.js`
+- Prova della sicurezza: `node test-sicurezza.js`. **Dopo ogni modifica a `index.html`** esegui `node test-sicurezza.js scrivi`: aggiorna le impronte del codice, senza le quali il browser blocca la pagina.
 - Pubblicazione: ogni push sul ramo `main` aggiorna GitHub Pages.

@@ -65,7 +65,7 @@ const ctx = {
   Utilities: { getUuid: () => 'chiave-123', base64Decode: s => [...Buffer.from(s, 'base64')], base64Encode: b => Buffer.from(b).toString('base64') },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   Session: { getEffectiveUser: () => ({ getEmail: () => 'x@y' }) },
-  Logger: { log: m => console.log('  log:', m) },
+  console, Logger: { log: m => console.log('  log:', m) },
 };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[2] || __dirname + '/Code.gs', 'utf8') + '\nthis.setup = setup; this.doPost = doPost; this.CHUNK = CHUNK;', ctx);
@@ -152,4 +152,21 @@ props.set('AI_KEY', 'sbagliata');
 assert.match(post('ai', { messages: [{ role: 'user', content: 'x' }] }).error, /Assistente \(401\): Invalid API key/);
 assert.match(post('ai', { messages: [] }).error, /non valida/);
 assert.match(post('ai', { messages: [{ role: 'user', content: 'x' }] }, 'chiave-errata').error, /Chiave segreta/);
+// attacchi: chiavi strane, elementi protetti, diario sostituito o avvelenato
+for (const k of [null, '', 0, true, {}, ['chiave-123'], 'chiave-124', 'chiave-1234']) assert.match(post('hello', {}, k).error, /Chiave segreta/);
+for (const a of ['constructor', '__proto__', 'toString']) assert.match(post(a).error, /sconosciuta/);
+const diaryFile = [...store.values()].find(x => x.name === 'diario.json');
+assert.match(post('trash', { id: root, folder: true }).error, /protetto/); assert.match(post('rename', { id: root, folder: true, name: 'x' }).error, /protetto/);
+assert.match(post('trash', { id: diaryFile.id, folder: false }).error, /protetto/); assert.match(post('move', { id: diaryFile.id, to: c.id }).error, /protetto/);
+assert.match(post('uploadStart', { name: 'Diario.json', parent: root, mimeType: 'application/json', size: 1 }).error, /Nome/); assert.match(post('rename', { id: v.id, name: 'diario.json' }).error, /Nome/);
+const bad = ok('diary', { entries: [{ id: '"><img src=x>', updated: 5 }, { id: 'senzadata' }, null, 'x', [], { id: 'e1', text: 'futuro', updated: 9e15 }] });
+assert.deepEqual(bad.map(e => e.id), ['e1', 'e2']); assert.ok(bad[0].updated <= Date.now());
+ok('diary', { entries: [{ id: 'e1', text: 'corretto', updated: Date.now() + 1000 }] }); assert.equal(ok('diary', { entries: [] })[0].text, 'corretto');
+assert.match(post('diary', { entries: {} }).error, /non valido/); assert.match(post('diary', {}).error, /non valido/);
+// backup: uno al giorno, massimo 30, fuori dalla portata dell'app
+const dir = store.get(props.get('BACKUP_ROOT')), copies = () => [...store.values()].filter(x => x.parent === dir.id && !x.trashed);
+assert.equal(copies().length, 1); assert.equal(JSON.parse(copies()[0].bytes)[0].text, 'vecchio');
+assert.match(post('trash', { id: dir.id, folder: true }).error, /non trovato/); assert.match(post('trash', { id: copies()[0].id, folder: false }).error, /non trovato/);
+for (let i = 10; i < 45; i++) dir.createFile(`diario-2020-01-${i}.json`, '[]'); props.set('BACKUP_DAY', ''); ok('diary', { entries: [{ id: 'e3', text: 'x', updated: 1 }] });
+assert.equal(copies().length, 30); assert.ok(copies().some(x => !x.name.includes('2020')));
 console.log('Tutti i controlli dello script Google sono passati.');
