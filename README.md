@@ -23,7 +23,11 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
   i manuali. I collegamenti viaggiano con il diario.
 - **Strumenti**: sezione a parte con la *Libreria codice* (blocchi SCL, AWL, KRL, RAPID con ricerca e copia, sincronizzati), le *Calcolatrici*
   (analogiche, bit/hex, encoder, subnet) e *Copia macchina* (duplica i componenti cambiando IP e matricole; scegli tu dove va: cliente esistente, dentro un'altra macchina o nuovo cliente).
-- **Ricerca** tra documenti, clienti e macchine. **Dal PC** puoi trascinare i file nella finestra per caricarli.
+- **Ricerca unica** (Home e Clienti): IP, matricole, clienti, macchine, note, attività, codice e documenti. Il testo delle note dei componenti non viene mostrato nei risultati.
+- **IP**: un avviso segnala gli IP doppi nella stessa macchina (sottomacchine comprese); dal menu ⋯ di un cliente o di una macchina si crea la lista per Excel, senza le note.
+- **Etichetta QR**: dal menu ⋯ della macchina; inquadrandola si apre la scheda, solo sui dispositivi collegati. Contiene l'indirizzo dell'app: se l'indirizzo cambia, controlla che le etichette già stampate funzionino ancora.
+- **Aspetto**: tema automatico, chiaro o scuro (Impostazioni), foto di copertina per ogni macchina, frecce e disegni sulle foto (si salva sempre una copia).
+- **Dal PC** puoi trascinare i file nella finestra per caricarli.
 - **Aggiornamento automatico**: l'app controlla da sola se c'è una versione nuova e si ricarica restando sulla stessa pagina, mai mentre scrivi o carichi file.
 - **Offline** puoi fare tutto: le modifiche restano sul dispositivo e il numero arancione sul pulsante ↻ indica quante aspettano di essere inviate.
 - **Sincronizzazione automatica**: parte da sola dopo ogni modifica, al ritorno di internet, quando riapri l'app e ogni 3 minuti. Il pulsante ↻ serve solo se vuoi sincronizzare subito.

@@ -8,6 +8,12 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#000353">
+<script>
+  // Tema: automatico (segue il dispositivo), chiaro o scuro. Qui in alto, così la pagina non lampeggia all'apertura.
+  const darkMode = matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme() { const t = localStorage.theme || 'auto'; document.documentElement.dataset.theme = t === 'auto' ? (darkMode.matches ? 'dark' : 'light') : t; }
+  applyTheme(); darkMode.addEventListener('change', applyTheme);
+</script>
 <style>
   /* Colori Digama s.r.l. (da meccanicadigama.com) */
   :root {
@@ -15,9 +21,18 @@
     --bg: #f3f5f9; --card: #fff; --text: #1d1f24; --muted: #6b7280; --line: #e3e6ec;
     --danger: #c62828; --ok: #2e7d32; --warn: #ef6c00;
     --radius: 18px; --shadow: 0 6px 24px rgb(0 37 117 / .09);
+    --link: var(--navy); --ink: var(--deep); /* testi blu: cambiano nel tema scuro */
+    --danger-soft: #fdecec; --warn-soft: #fff3e0; --bar: rgb(255 255 255 / .85); --dash: rgb(0 37 117 / .2);
+    color-scheme: light;
     --ease: cubic-bezier(.2, .8, .2, 1);
     /* Colori di accento: ogni area ha il suo */
     --amber: #f59e0b; --teal: #0ea5a4; --violet: #6d28d9; --rose: #e11d48; --orange: #f97316;
+  }
+  :root[data-theme=dark] {
+    --navy: #2a56b5; --deep: #0b1445; --link: #9cc3ff; --ink: #e8eefc; --sky-soft: #1d2c44;
+    --bg: #0e1420; --card: #182032; --text: #e6e9f0; --muted: #9ba6b8; --line: #2c374b; --violet: #a78bfa;
+    --danger: #ef6262; --danger-soft: #3a1c24; --warn: #ff9d45; --warn-soft: #3a2815; --ok: #4caf50;
+    --bar: rgb(20 27 42 / .88); --dash: rgb(156 195 255 / .3); --shadow: 0 6px 24px rgb(0 0 0 / .35); color-scheme: dark;
   }
   /* Sfondo con aloni colorati che si muovono piano */
   body::before { content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none;
@@ -31,7 +46,7 @@
   html, body { overflow-x: clip; } /* le animazioni che entrano di lato non devono allargare la pagina sul telefono */
   svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
   button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
-  h2 { font-size: 1rem; color: var(--navy); margin: 28px 0 12px; letter-spacing: .02em; text-transform: uppercase;
+  h2 { font-size: 1rem; color: var(--link); margin: 28px 0 12px; letter-spacing: .02em; text-transform: uppercase;
     display: flex; align-items: center; gap: 8px; }
   h2 .more { margin-left: auto; font-size: .82rem; color: var(--sky); text-transform: none; letter-spacing: 0; }
   h2::before { content: ""; width: 6px; height: 18px; border-radius: 3px; background: linear-gradient(var(--orange), var(--sky)); flex: none; }
@@ -61,14 +76,14 @@
 
   /* Navigazione */
   .tabbar { position: fixed; z-index: 10; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(6, 1fr);
-    padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: rgb(255 255 255 / .85); backdrop-filter: blur(14px);
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--bar); backdrop-filter: blur(14px);
     border-top: 1px solid var(--line); }
   .tabbar button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px;
     font-size: .72rem; color: var(--muted); transition: color .3s; border-radius: 14px; }
-  .tabbar button.active { color: var(--tc, var(--navy)); font-weight: 600; }
+  .tabbar button.active { color: var(--tc, var(--link)); font-weight: 600; }
   .tabbar [data-tab=diary] { --tc: var(--teal); } .tabbar [data-tab=calendar] { --tc: var(--violet); }
   .tabbar [data-tab=clients] { --tc: var(--orange); } .tabbar [data-tab=manuals] { --tc: var(--rose); }
-  .tabbar [data-tab=tools] { --tc: var(--navy); }
+  .tabbar [data-tab=tools] { --tc: var(--link); }
   @media (max-width: 420px) { .tabbar button { font-size: .65rem; } }
   .tabbar button.active svg { animation: pop .4s var(--ease); }
   .tabbar .indicator { position: absolute; z-index: 0; top: 8px; left: 8px; height: calc(100% - 16px - env(safe-area-inset-bottom));
@@ -109,20 +124,20 @@
   .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 12px; font-weight: 500;
     background: var(--navy); color: #fff; transition: transform .2s var(--ease), filter .2s; }
   .btn:hover { filter: brightness(1.15); } .btn:active { transform: scale(.95); }
-  .btn.ghost { background: var(--sky-soft); color: var(--navy); }
-  .btn.danger { background: #fdecec; color: var(--danger); }
+  .btn.ghost { background: var(--sky-soft); color: var(--link); }
+  .btn.danger { background: var(--danger-soft); color: var(--danger); }
   .btn svg { width: 18px; height: 18px; }
-  .mini { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; color: var(--navy); transition: background .2s, transform .2s; }
+  .mini { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; color: var(--link); transition: background .2s, transform .2s; }
   .mini:hover { background: var(--sky-soft); } .mini:active { transform: scale(.88); }
   .mini.del { color: var(--danger); }
   .mini svg { width: 20px; height: 20px; }
   .tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 99px; font-size: .78rem;
-    background: var(--sky-soft); color: var(--navy); }
+    background: var(--sky-soft); color: var(--link); }
   .tag svg { width: 14px; height: 14px; }
-  .tag.wait { background: #fff3e0; color: var(--warn); }
+  .tag.wait { background: var(--warn-soft); color: var(--warn); }
   .muted { color: var(--muted); font-size: .85rem; }
   .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
-  .chip { flex: none; padding: 8px 14px; border-radius: 99px; background: var(--card); color: var(--navy); box-shadow: var(--shadow);
+  .chip { flex: none; padding: 8px 14px; border-radius: 99px; background: var(--card); color: var(--link); box-shadow: var(--shadow);
     font-size: .85rem; font-weight: 500; transition: background .25s, color .25s, transform .2s; }
   .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
   .chip svg { width: 17px; height: 17px; flex: none; } .chip small { opacity: .65; }
@@ -157,7 +172,7 @@
   .stat:nth-child(3) .bubble { --c1: #a78bfa; --c2: var(--violet); --i: 2; }
   .stat:nth-child(4) .bubble { --c1: #fb7185; --c2: var(--rose); --i: 3; }
   @keyframes bob { 50% { transform: translateY(-4px) rotate(-4deg); } }
-  .stat b { display: block; font-size: 1.5rem; color: var(--deep); }
+  .stat b { display: block; font-size: 1.5rem; color: var(--ink); }
 
   .entry { display: grid; grid-template-columns: 58px 1fr; gap: 14px; }
   .datebadge { display: grid; place-content: center; text-align: center; height: 62px; border-radius: 14px; color: #fff;
@@ -174,23 +189,23 @@
   .doc { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
   .acts { display: flex; gap: 6px; }
   .act { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px; padding: 0 12px; border-radius: 10px;
-    background: var(--sky-soft); color: var(--navy); font-size: .8rem; font-weight: 500; white-space: nowrap; transition: filter .2s, transform .2s; }
+    background: var(--sky-soft); color: var(--link); font-size: .8rem; font-weight: 500; white-space: nowrap; transition: filter .2s, transform .2s; }
   .act:hover { filter: brightness(.95); } .act:active { transform: scale(.95); }
   .act svg { width: 17px; height: 17px; flex: none; }
   .act.ask-pdf { background: var(--navy); color: #fff; }
-  .act.del-doc { background: #fdecec; color: var(--danger); }
+  .act.del-doc { background: var(--danger-soft); color: var(--danger); }
   @media (max-width: 640px) { .doc { flex-wrap: wrap; } .doc > .grow { flex: 1 1 calc(100% - 58px); }
     .doc .acts { width: 100%; } .act { flex: 1; padding: 0 6px; } }
   .fold { margin-top: 18px; padding: 0 16px; }
-  .fold summary { display: flex; align-items: center; gap: 10px; min-height: 54px; cursor: pointer; list-style: none; color: var(--navy); }
+  .fold summary { display: flex; align-items: center; gap: 10px; min-height: 54px; cursor: pointer; list-style: none; color: var(--link); }
   .fold summary::-webkit-details-marker { display: none; }
   .fold summary svg { width: 22px; height: 22px; flex: none; } .fold summary svg:last-child { transition: transform .25s var(--ease); }
   .fold[open] summary svg:last-child { transform: rotate(90deg); }
   .fold .doc { box-shadow: none; border: 1px solid var(--sky-soft); }
   .fold > .btn { margin: 12px 0 16px; }
   .doc .thumb { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: 10px; overflow: hidden;
-    background: var(--sky-soft); color: var(--navy); }
-  .doc .thumb.pdf { background: #fdecec; color: var(--danger); }
+    background: var(--sky-soft); color: var(--link); }
+  .doc .thumb.pdf { background: var(--danger-soft); color: var(--danger); }
   .doc .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
   .doc:hover .thumb img { transform: scale(1.12); }
   .doc b { display: block; font-weight: 500; overflow-wrap: anywhere; }
@@ -199,13 +214,13 @@
   @keyframes pulse { 50% { box-shadow: 0 0 0 4px rgb(46 125 50 / .15); } }
 
   .page-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
-  .page-head h1 { margin: 0; font-size: 1.35rem; color: var(--deep); overflow-wrap: anywhere; }
+  .page-head h1 { margin: 0; font-size: 1.35rem; color: var(--ink); overflow-wrap: anywhere; }
   .log-q { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 3px 9px 3px 6px; vertical-align: 4px; border-radius: 99px;
     background: var(--navy); color: #fff; font-size: .75rem; font-weight: 600; line-height: 1; white-space: nowrap; transition: background .2s, transform .2s var(--ease); }
   .log-q:hover { background: var(--sky); } .log-q:active { transform: scale(.94); }
   .log-q svg { width: 15px; height: 15px; }
-  .add-card { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 76px; color: var(--navy); font-weight: 500;
-    background: transparent; box-shadow: none; border: 2px dashed rgb(0 37 117 / .2); }
+  .add-card { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 76px; color: var(--link); font-weight: 500;
+    background: transparent; box-shadow: none; border: 2px dashed var(--dash); }
   .add-card:hover { background: var(--sky-soft); border-color: var(--sky); }
 
   .search { display: flex; align-items: center; gap: 8px; padding: 4px 14px; background: var(--card); border-radius: 14px;
@@ -217,16 +232,16 @@
 
   .empty { text-align: center; padding: 36px 16px; color: var(--muted); }
   .empty .bubble { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 12px; border-radius: 24px;
-    background: var(--sky-soft); color: var(--navy); animation: float2 3s ease-in-out infinite; }
+    background: var(--sky-soft); color: var(--link); animation: float2 3s ease-in-out infinite; }
   .empty .bubble svg { width: 34px; height: 34px; }
   @keyframes float2 { 50% { transform: translateY(-6px); } }
 
   /* Log */
   .log-head { display: flex; align-items: center; gap: 12px; }
-  .log-head h1 { margin: 0; font-size: 1.35rem; color: var(--deep); }
+  .log-head h1 { margin: 0; font-size: 1.35rem; color: var(--ink); }
   .log-stats { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); margin: 16px 0; }
   .log-stats .card { padding: 12px 8px; text-align: center; }
-  .log-stats b { display: block; font-size: 1.3rem; color: var(--deep); }
+  .log-stats b { display: block; font-size: 1.3rem; color: var(--ink); }
   .log-stats .muted { font-size: .75rem; }
   .timeline { position: relative; padding-left: 30px; }
   .timeline::before { content: ""; position: absolute; left: 11px; top: 6px; bottom: 0; width: 2px; border-radius: 2px;
@@ -239,11 +254,11 @@
     background: var(--navy); box-shadow: 0 0 0 4px var(--sky-soft); }
   .tl-item.doc-ev::before { background: var(--sky); }
   .tl-item.in::before { animation: pop .5s var(--ease) .15s; }
-  .tl-card b { text-transform: capitalize; color: var(--deep); }
+  .tl-card b { text-transform: capitalize; color: var(--ink); }
   .tl-card p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 4px 0; }
   .strip { display: flex; gap: 6px; margin-top: 8px; }
   .strip span { position: relative; width: 52px; height: 52px; border-radius: 10px; overflow: hidden; background: var(--sky-soft);
-    display: grid; place-items: center; color: var(--navy); }
+    display: grid; place-items: center; color: var(--link); }
   .strip img, .strip video { width: 100%; height: 100%; object-fit: cover; }
   .strip .play { position: absolute; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgb(0 3 83 / .6); color: #fff; }
   .strip .play svg { width: 14px; height: 14px; }
@@ -251,13 +266,13 @@
 
 
   .doc-chip { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 12px; }
-  .doc-chip .thumb { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: #fdecec; color: var(--danger); }
+  .doc-chip .thumb { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--danger-soft); color: var(--danger); }
   .doc-chip b, .doc-chip .muted { display: block; overflow-wrap: anywhere; }
   .chat { display: grid; gap: 10px; padding: 4px 0 8px; }
   .msg { max-width: 88%; padding: 10px 14px; border-radius: 16px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; animation: fadeUp .3s var(--ease) both; }
   .msg.me { justify-self: end; background: var(--navy); color: #fff; border-bottom-right-radius: 4px; }
   .msg.ai { justify-self: start; background: var(--card); box-shadow: var(--shadow); border-bottom-left-radius: 4px; }
-  .msg.err { justify-self: start; background: #fdecec; color: var(--danger); }
+  .msg.err { justify-self: start; background: var(--danger-soft); color: var(--danger); }
   .typing { display: flex; gap: 5px; } .typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--sky); animation: blink 1.2s infinite; }
   .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
   @keyframes blink { 50% { opacity: .25; } }
@@ -285,11 +300,11 @@
   .folder b.todo { display: inline; color: var(--warn); font-weight: 600; }
   .comps { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-items: start; }
   .comp .row { flex-wrap: nowrap; gap: 4px; }
-  .comp .bubble { display: grid; place-items: center; width: 40px; height: 40px; margin-right: 6px; border-radius: 12px; background: var(--sky-soft); color: var(--navy); flex: none; }
+  .comp .bubble { display: grid; place-items: center; width: 40px; height: 40px; margin-right: 6px; border-radius: 12px; background: var(--sky-soft); color: var(--link); flex: none; }
   .comp b { display: block; overflow-wrap: anywhere; } .comp small { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
   .comp .mini { width: 32px; height: 32px; } .comp .mini svg { width: 18px; height: 18px; }
   .ip { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 6px 12px; border-radius: 10px; background: var(--bg);
-    font: 600 1.05rem ui-monospace, Consolas, monospace; color: var(--deep); }
+    font: 600 1.05rem ui-monospace, Consolas, monospace; color: var(--ink); }
   .ip small { font-weight: 400; color: var(--muted); font-size: .8rem; } .ip svg { width: 16px; height: 16px; color: var(--sky); }
   .ip:active { transform: scale(.96); }
   .comp dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 10px 0 0; }
@@ -302,7 +317,7 @@
   .comp dd { margin: 2px 0 0; font-size: .9rem; font-weight: 500; overflow-wrap: anywhere; white-space: pre-wrap; }
   .check { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--line); font-weight: 400; }
   .check input { width: 20px; height: 20px; accent-color: var(--navy); flex: none; }
-  .check-group { display: block; margin: 14px 0 2px; color: var(--navy); }
+  .check-group { display: block; margin: 14px 0 2px; color: var(--link); }
   .menu { display: grid; gap: 8px; margin: 8px 0; }
   .menu .btn { justify-content: flex-start; }
 
@@ -313,7 +328,7 @@
   .day-hero .row { margin-top: 12px; }
   .day-hero .btn { background: rgb(255 255 255 / .18); }
   .gallery { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
-  .media { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--sky-soft); color: var(--navy);
+  .media { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--sky-soft); color: var(--link);
     display: grid; place-items: center; cursor: pointer; animation: fadeUp .45s var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms);
     transition: transform .25s var(--ease), box-shadow .25s; }
   .media:hover { transform: scale(1.04); box-shadow: 0 10px 24px rgb(0 37 117 / .2); }
@@ -342,7 +357,7 @@
 
   /* Calendario */
   .cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-  .cal-head h1 { flex: 1; margin: 0; font-size: 1.35rem; color: var(--deep); text-transform: capitalize; }
+  .cal-head h1 { flex: 1; margin: 0; font-size: 1.35rem; color: var(--ink); text-transform: capitalize; }
   .cal-wrap { overflow: hidden; padding: 12px; }
   .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; touch-action: pan-y; }
   .cal-grid.from-right { animation: inR .4s var(--ease); } .cal-grid.from-left { animation: inL .4s var(--ease); }
@@ -353,7 +368,7 @@
   .day:hover { transform: scale(1.06); }
   .day b { font-size: .95rem; font-weight: 500; }
   .day.has { background: var(--sky-soft); }
-  .day.has b { font-weight: 700; color: var(--navy); }
+  .day.has b { font-weight: 700; color: var(--link); }
   .day.today { box-shadow: inset 0 0 0 2px var(--sky); }
   .day.weekend b { color: var(--muted); }
   .day.sel { background: linear-gradient(150deg, var(--navy), var(--deep)); color: #fff; transform: scale(1.06); box-shadow: 0 8px 20px rgb(0 37 117 / .35); }
@@ -368,7 +383,7 @@
     .day .names span { font-size: .68rem; padding: 1px 6px; border-radius: 6px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .day .dots { display: none; }
   }
-  .visit { border-left: 5px solid; } .visit .row b { overflow-wrap: anywhere; color: var(--navy); } .visit p { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .visit { border-left: 5px solid; } .visit .row b { overflow-wrap: anywhere; color: var(--link); } .visit p { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; }
   .legend i { width: 10px; height: 10px; border-radius: 50%; }
@@ -379,7 +394,7 @@
   .detail-head .btn { background: rgb(255 255 255 / .2); }
 
   .conn { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
-  .conn .bubble { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--sky-soft); color: var(--navy); }
+  .conn .bubble { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--sky-soft); color: var(--link); }
 
   /* FAB */
   .fab { position: fixed; z-index: 11; right: 20px; bottom: calc(86px + env(safe-area-inset-bottom)); display: grid; place-items: center;
@@ -394,9 +409,27 @@
   .shoot { margin-bottom: 12px; } .shoot .btn { justify-content: center; }
   @media (hover: hover) and (pointer: fine) { .touch { display: none !important; } } /* su PC la fotocamera non si apre */
 
+  /* Copertina, risultati, etichetta QR */
+  .folder .bubble.cover { flex: none; width: 56px; height: 56px; overflow: hidden; background: var(--sky-soft); } .cover img { width: 100%; height: 100%; object-fit: cover; }
+  .cover-wide { display: block; width: 100%; height: 170px; padding: 0; overflow: hidden; border-radius: var(--radius); box-shadow: var(--shadow); }
+  .pick .media.sel { outline: 4px solid var(--sky); }
+  .list > .conn { margin-top: 0; } .conn b, .conn .muted { overflow-wrap: anywhere; }
+  .found { animation: found 2.4s ease-out; } @keyframes found { 0%, 60% { box-shadow: 0 0 0 4px var(--orange); } }
+  .clash { margin: 8px 0 0; color: var(--danger); font-size: .82rem; font-weight: 600; } .ip.dup { background: var(--danger-soft); color: var(--danger); }
+  .qr-img { width: 100%; border-radius: 12px; border: 1px solid var(--line); }
+  #label { display: none; }
+  @media print { body > *:not(#label), body::before { display: none !important; } body { background: #fff; } #label { display: block; } #label img { width: 80mm; } }
+
+  /* Disegno sulle foto */
+  .v-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  .ink-bar { display: none; } .drawing .ink-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .drawing .v-bottom, .drawing .v-nav, .drawing .v-top button { display: none !important; } .drawing .v-stage img { cursor: crosshair !important; }
+  .ink-bar button { min-width: 42px; height: 42px; padding: 0 12px; border-radius: 12px; background: rgb(255 255 255 / .14); color: #fff; font-size: .85rem; font-weight: 600; }
+  .ink-bar button.on { outline: 3px solid #fff; } .ink-bar [data-color] { padding: 0; border-radius: 50%; } .ink-bar [data-ink=save] { background: var(--sky); }
+
   /* Strumenti */
   .panel { display: grid; gap: 14px; margin-bottom: 14px; }
-  .panel h3 { margin: 0; color: var(--navy); font-size: 1.05rem; }
+  .panel h3 { margin: 0; color: var(--link); font-size: 1.05rem; }
   .panel label { display: grid; gap: 6px; font-size: .85rem; color: var(--muted); font-weight: 500; min-width: 0; }
   .panel label.check { display: flex; border: 0; padding: 0; color: var(--text); } .panel label.check input { width: auto; }
   .panel input, .panel select { width: 100%; min-width: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); outline: 0; }
@@ -407,8 +440,8 @@
   .panel [hidden] { display: none; }
   .res { display: grid; gap: 6px; margin: 0; } .res:empty { display: none; }
   .res div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--sky-soft); }
-  .res dt { color: var(--muted); font-size: .85rem; flex: none; } .res dd { margin: 0; text-align: right; overflow-wrap: anywhere; font: 600 .9rem ui-monospace, Consolas, monospace; color: var(--deep); }
-  .res .bad { background: #fdecec; color: var(--danger); }
+  .res dt { color: var(--muted); font-size: .85rem; flex: none; } .res dd { margin: 0; text-align: right; overflow-wrap: anywhere; font: 600 .9rem ui-monospace, Consolas, monospace; color: var(--ink); }
+  .res .bad { background: var(--danger-soft); color: var(--danger); }
   .snip { padding: 14px; } .snip .acts { margin-top: 10px; } .snip b { display: block; overflow-wrap: anywhere; }
   .snip pre { margin: 10px 0 0; padding: 12px; max-height: 180px; overflow: auto; border-radius: 10px; background: var(--deep); color: #e4f0f5; font: .8rem/1.5 ui-monospace, Consolas, monospace; tab-size: 4; }
   dialog textarea.mono { min-height: 220px; font: .85rem/1.5 ui-monospace, Consolas, monospace; white-space: pre; overflow-x: auto; }
@@ -423,7 +456,7 @@
   @keyframes sheetIn { from { transform: translateY(40px); opacity: 0; } }
   @keyframes fade { from { opacity: 0; } }
   dialog form { display: grid; gap: 14px; padding: 22px 22px calc(22px + env(safe-area-inset-bottom)); }
-  dialog h3 { margin: 0; color: var(--navy); font-size: 1.2rem; }
+  dialog h3 { margin: 0; color: var(--link); font-size: 1.2rem; }
   dialog label { display: grid; gap: 6px; font-size: .85rem; color: var(--muted); font-weight: 500; }
   dialog input, dialog select, dialog textarea { width: 100%; min-width: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg);
     transition: border-color .2s, box-shadow .2s; outline: 0; }
@@ -443,7 +476,7 @@
   @keyframes toastIn { from { opacity: 0; transform: translateY(-24px) scale(.95); } }
 
   body.drag::after { content: "Rilascia qui per caricare"; position: fixed; inset: 12px; z-index: 30; display: grid; place-items: center;
-    border: 3px dashed var(--sky); border-radius: 24px; background: rgb(228 240 245 / .9); color: var(--navy); font-size: 1.3rem; font-weight: 600;
+    border: 3px dashed var(--sky); border-radius: 24px; background: var(--sky-soft); color: var(--link); font-size: 1.3rem; font-weight: 600;
     animation: fade .2s; }
 
   @media (min-width: 900px) {
@@ -483,7 +516,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v5.5</span>
+  <span class="ver" title="Versione dell'app">v6.0</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -508,15 +541,17 @@
 <input type="file" id="pick-photo" multiple hidden accept="image/*">
 <div id="viewer" hidden>
   <div class="v-top"><b id="v-name"></b>
-    <button id="v-q" hidden></button><button class="icon-btn" id="v-del" title="Elimina foto" hidden></button><button class="icon-btn" id="v-dl" title="Scarica"></button><button class="icon-btn" id="v-close" title="Chiudi"></button></div>
+    <button id="v-q" hidden></button><button class="icon-btn" id="v-edit" title="Disegna sulla foto" hidden></button><button class="icon-btn" id="v-del" title="Elimina foto" hidden></button><button class="icon-btn" id="v-dl" title="Scarica"></button><button class="icon-btn" id="v-close" title="Chiudi"></button></div>
   <div class="v-stage" id="v-stage"></div>
   <div class="v-bottom" id="v-info"></div>
+  <div class="ink-bar" id="ink-bar"></div>
 </div>
+<div id="label"></div>
 
 <script>
 const DIARY_FILE = 'diario.json';
 const FOLDER = 'application/vnd.google-apps.folder';
-const COLORS = ['#002575', '#5392AB', '#7b5cd6', '#00897b', '#ef6c00', '#c2185b', '#6d4c41', '#1e88e5'];
+const COLORS = ['var(--navy)', '#5392AB', '#7b5cd6', '#00897b', '#ef6c00', '#c2185b', '#6d4c41', '#1e88e5'];
 
 const ICONS = {
   home: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
@@ -524,6 +559,7 @@ const ICONS = {
   calendar: 'M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z',
   client: 'M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z',
   machine: 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+  qr: 'M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM13 13h2v2h-2zm2 2h2v2h-2zm-2 2h2v2h-2zm4 0h2v2h-2zm2 2h2v2h-2zm-4 0h2v2h-2zm2-6h2v2h-2zm2 2h2v2h-2z',
   add: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
   spark: 'M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z',
   send: 'M2.01 21 23 12 2.01 3 2 10l15 2-15 2z',
@@ -720,9 +756,9 @@ const addCard = (label, act = 'new-folder', id = '') => `<button class="card lin
 
 function folderCard(f, i, act) {
   const all = descendants(f.id), nDocs = all.filter(isDoc).length, nSub = foldersIn(f.id).length;
-  const todo = notesOf(f.id).filter(n => !n.done).length;
+  const cover = act === 'open-machine' && coverOf(f.id), todo = notesOf(f.id).filter(n => !n.done).length;
   return `<div class="card link folder" style="--i:${i}" data-act="${act}" data-id="${f.id}">
-    <div class="bubble" ${act === 'open-client' ? `style="background:${clientColor(f.id)}"` : ''}>${ic(act === 'open-client' ? 'client' : 'machine')}</div>
+    ${cover ? `<div class="bubble cover">${thumbHtml(cover)}</div>` : `<div class="bubble" ${act === 'open-client' ? `style="background:${clientColor(f.id)}"` : ''}>${ic(act === 'open-client' ? 'client' : 'machine')}</div>`}
     <div class="grow"><b>${esc(f.name)}</b><span class="muted">${act === 'open-client' ? nSub + ' macchine · ' : nSub ? nSub + (nSub === 1 ? ' sottomacchina · ' : ' sottomacchine · ') : ''}${nDocs} documenti${todo ? ` · <b class="todo">${todo} ${todo === 1 ? 'nota' : 'note'} da fare</b>` : ''}</span>
       ${f.pending ? '<br><span class="tag wait">da inviare a Drive</span>' : ''}</div>
     ${ic('chevron')}</div>`;
@@ -753,12 +789,12 @@ const VIEWS = {
     const stat = (icon, n, label, tab) => `<div class="card link stat" data-act="go-tab" data-id="${tab}"><div class="bubble">${ic(icon)}</div><div><b class="count" data-to="${n}">0</b><span class="muted">${label}</span></div></div>`;
     return `<section class="hero vid" data-video="robot-bianco"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${me || localStorage.who ? ', ' + esc((me || localStorage.who).split(' ')[0]) : ''} <span class="wave">👋</span></h1>
         <p>${longDate(today())}</p></section>
-      <div class="stats">${stat('calendar', week, 'interventi questa settimana', 'calendar')}${stat('book', entries.length, 'attività nel diario', 'diary')}${stat('client', clientsList().length, 'clienti', 'clients')}${stat('file', docs.length, 'documenti', 'manuals')}</div>
+      <label class="search" style="margin-top:14px">${ic('search')}<input data-search placeholder="Cerca IP, matricole, note, clienti…" value="${esc(S.q)}"></label>
+      <div id="results">${S.q.trim() ? searchResults(S.q) : `<div class="stats">${stat('calendar', week, 'interventi questa settimana', 'calendar')}${stat('book', entries.length, 'attività nel diario', 'diary')}${stat('client', clientsList().length, 'clienti', 'clients')}${stat('file', docs.length, 'documenti', 'manuals')}</div>
       <h2>Ultime attività${entries.length > 3 ? more('diary', 'Vedi tutte') : ''}</h2>
       ${entries.length ? `<div class="list stagger">${entries.slice(0, 3).map(entryCard).join('')}</div>` : empty('book', 'Il diario è vuoto. Tocca + per scrivere la prima attività.')}
       <h2>Documenti più visti</h2>
-      ${top.length ? `<div class="list stagger">${top.map((d, i) => docRow(d, i, true)).join('')}</div>` : empty('file', 'Qui compariranno i documenti che apri più spesso.')}
-`;
+      ${top.length ? `<div class="list stagger">${top.map((d, i) => docRow(d, i, true)).join('')}</div>` : empty('file', 'Qui compariranno i documenti che apri più spesso.')}`}</div>`;
   },
 
   // Assistente IA: risponde sui dati del diario (il modello e la chiave stanno nello script Google).
@@ -822,6 +858,8 @@ const VIEWS = {
       ${configured() ? `<h2>Altri dispositivi</h2>${row('share-link', 'newwin', 'Collega un altro dispositivo', 'Manda il link al telefono e aprilo: si collega da solo')}` : ''}
       <h2>Chi usa questo dispositivo</h2>
       ${row('my-name', 'person', localStorage.me ? esc(localStorage.me) : 'Imposta il tuo nome', 'Firma ciò che aggiungi da qui')}
+      <h2>Aspetto</h2>
+      <div class="chips">${[['auto', 'Automatico'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([k, l]) => `<button class="chip ${(localStorage.theme || 'auto') === k ? 'on' : ''}" data-act="theme" data-id="${k}">${l}</button>`).join('')}</div>
       <h2>App</h2>
       ${row('replay-intro', 'play', 'Rivedi l\'animazione iniziale', 'Digama Diary ' + document.querySelector('.ver').textContent)}`;
   },
@@ -871,7 +909,7 @@ const VIEWS = {
     if (S.path.some(id => !byId(id))) { S.path = []; return VIEWS.clients(); }
     const client = byId(S.path[0]), machine = S.path.length > 1 ? byId(S.path.at(-1)) : null, parent = byId(S.path.at(-2));
     if (!client) return `<div class="hero vid" data-video="braccio-primo-piano"><h1>Clienti</h1><span>${clientsList().length} clienti · ${clientsList().reduce((n, c) => n + machinesOf(c.id).length, 0)} macchine</span></div>
-      <label class="search" style="margin-top:14px">${ic('search')}<input data-search placeholder="Cerca documenti, clienti, macchine…" value="${esc(S.q)}"></label>
+      <label class="search" style="margin-top:14px">${ic('search')}<input data-search placeholder="Cerca IP, matricole, note, clienti…" value="${esc(S.q)}"></label>
       <div id="results">${VIEWS.clientsRoot()}</div>`;
 
     const here = machine || client, inComp = new Set(photoLinks().map(e => e.file)), docs = docsIn(here.id).filter(d => !inComp.has(d.id)), machines = machinesOf(client.id);
@@ -880,7 +918,9 @@ const VIEWS = {
       <div class="grow"><h1>${esc(here.name)}<button class="log-q" data-act="open-log" data-id="${here.id}" title="Log attività" aria-label="Log attività">${ic('clock')}Log</button></h1><span class="muted">${machine ? (parent.id === client.id ? 'Macchina di ' : 'Parte di ' + esc(parent.name) + ' · ') + esc(client.name)
         : `${machines.length} ${machines.length === 1 ? 'macchina' : 'macchine'}`}</span></div>
       <button class="mini" data-act="folder-menu" data-id="${here.id}" title="Altro">${ic('more')}</button></div>`;
+    const cover = machine && coverOf(machine.id);
     return `${head}
+      ${cover ? `<button class="cover-wide cover" data-act="open-doc" data-id="${cover.id}" title="Apri la foto">${thumbHtml(cover)}</button>` : ''}
       ${machine ? notesSection(machine) + compSection(machine) : ''}
       ${!machine ? `<h2>Macchine</h2><div class="grid stagger">${machines.map((m, i) => folderCard(m, i, 'open-machine')).join('')}${addCard('Nuova macchina')}</div>` : ''}
       ${machine ? machineManuals(machine) : ''}
@@ -889,13 +929,7 @@ const VIEWS = {
   },
 
   clientsRoot() {
-    const q = S.q.trim().toLowerCase();
-    if (q) {
-      const folders = items().filter(i => isFolder(i) && i.id !== root() && i.name.toLowerCase().includes(q));
-      const docs = items().filter(i => isDoc(i) && (i.name + ' ' + pathLabel(i)).toLowerCase().includes(q));
-      return `${folders.length ? `<h2>Clienti e macchine</h2><div class="grid stagger">${folders.map((f, i) => folderCard(f, i, isClient(f) ? 'open-client' : 'open-machine')).join('')}</div>` : ''}
-        <h2>Documenti</h2>${docs.length ? docsList(docs, true) : empty('search', 'Nessun risultato.')}`;
-    }
+    if (S.q.trim()) return searchResults(S.q);
     const clients = clientsList(), general = docsIn(root());
     return `<h2>Clienti</h2><div class="grid stagger">${clients.map((c, i) => folderCard(c, i, 'open-client')).join('')}${addCard('Nuovo cliente')}</div>
       ${general.length ? `<h2>Documenti generali</h2>${docsList(general)}` : ''}`;
@@ -979,6 +1013,34 @@ const VIEWS = {
       ${other.length ? `<h2>Documenti</h2>${docsList(other)}` : ''}`;
   },
 };
+
+// Ricerca unica: componenti (IP, matricole…), clienti e macchine, note, attività, codice e documenti. Tutte le parole devono esserci.
+const plain = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function searchResults(q) {
+  const words = plain(q).split(/\s+/).filter(Boolean), has = (...t) => { const x = plain(t.join(' ')); return words.every(w => x.includes(w)); };
+  const map = new Map(items().map(i => [i.id, i])), memo = {}, rid = root();
+  const path = id => memo[id] ??= !map.has(id) || id === rid ? '' : [path(map.get(id).parents?.[0]), map.get(id).name].filter(Boolean).join(' › ');
+  const live = loadEntries().filter(e => !e.deleted), types = Object.keys(COMP_TYPES);
+  const comps = live.filter(e => e.kind === 'comp' && map.has(e.machine) && has(e.name, COMP_TYPES[e.type], ...COMP_FIELDS.map(f => e[f[0]]), path(e.machine))).sort((a, b) => types.indexOf(a.type) - types.indexOf(b.type));
+  const folders = [...map.values()].filter(i => isFolder(i) && i.id !== rid && !path(i.id).startsWith(MANUALS + ' ›') && path(i.id) !== MANUALS && has(i.name));
+  const notes = live.filter(e => e.kind === 'note' && map.has(e.machine) && has(e.text, path(e.machine))).sort((a, b) => a.done - b.done);
+  const acts = activeEntries().filter(e => has(e.text, e.place, e.author, path(e.client), path(e.machine)));
+  const code = codes().filter(c => has(c.title, c.lang, c.notes, c.code));
+  const docs = [...map.values()].filter(i => isDoc(i) && has(i.name, path(i.parents?.[0])));
+  const line = (act, id, icon, title, sub, extra = '') => `<div class="card link conn" data-act="${act}" data-id="${id}"><div class="bubble">${ic(icon)}</div><div class="grow"><b>${esc(title)}</b><br><span class="muted">${esc(sub)}</span></div>${extra || ic('chevron')}</div>`;
+  // Dove è stato trovato; il testo delle note dei componenti non si mostra, perché può contenere password.
+  const why = c => COMP_FIELDS.filter(([k]) => k !== 'ip' && c[k] && words.some(w => plain(c[k]).includes(w))).map(([k, l]) => k === 'notes' ? 'trovato nelle note' : `${l}: ${c[k]}`).join(' · ');
+  const part = (title, list, html, cls = 'list') => list.length ? `<h2>${title}<span class="muted" style="font-weight:400">${list.length}</span></h2><div class="${cls}">${list.slice(0, 30).map(html).join('')}</div>${list.length > 30 ? '<p class="muted">Mostro i primi 30: aggiungi una parola per restringere.</p>' : ''}` : '';
+  return part('Componenti', comps, c => line('find-comp', c.id, COMP_ICON[c.type] || 'info', c.name, [path(c.machine), why(c)].filter(Boolean).join(' · '), c.ip ? `<span class="tag">${esc(c.ip)}</span>` : ''))
+    + part('Clienti e macchine', folders, (f, i) => folderCard(f, i, isClient(f) ? 'open-client' : 'open-machine'), 'grid')
+    + part('Note', notes, n => line('find-note', n.id, n.done ? 'check' : 'edit', n.text, path(n.machine)))
+    + part('Attività', acts, entryCard) + part('Codice', code, c => line('find-code', c.id, 'code', c.title, [c.lang, c.notes].filter(Boolean).join(' · ')))
+    + part('Documenti', docs, (d, i) => docRow(d, i, true)) || empty('search', 'Nessun risultato.');
+}
+function flash(id) {
+  const el = document.querySelector(`[data-card="${id}"]`);
+  if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('found'); }
+}
 
 // Dati comuni alle pagine del Log, per il cliente o la macchina aperti (ed eventuale macchina filtrata).
 function logData() {
@@ -1716,7 +1778,7 @@ const notesOf = id => loadEntries().filter(e => e.kind === 'note' && e.machine =
 function notesSection(m) {
   const list = notesOf(m.id), open = list.filter(n => !n.done).length;
   return `<h2>Note${list.length ? `<span class="muted" style="text-transform:none;font-weight:400;margin-left:2px">· ${open ? open + ' da fare' : 'tutte fatte'}</span>` : ''}</h2>
-    <div class="card notes">${list.map(n => `<div class="note ${n.done ? 'done' : ''}">
+    <div class="card notes">${list.map(n => `<div class="note ${n.done ? 'done' : ''}" data-card="${n.id}">
         <button class="nchk" data-act="note-done" data-id="${n.id}" role="checkbox" aria-checked="${!!n.done}" title="${n.done ? 'Segna da fare' : 'Segna come fatta'}">${n.done ? ic('check') : ''}</button>
         <span class="grow" data-act="edit-note" data-id="${n.id}">${esc(n.text)}${n.author ? `<small>${esc(n.author)}</small>` : ''}</span>
         <button class="mini del" data-act="del-note" data-id="${n.id}" title="Elimina">${ic('trash')}</button></div>`).join('')}
@@ -1757,17 +1819,100 @@ async function addPhotos(comp, files) {
   changed();
 }
 
+// IP doppi: si confrontano tutti i componenti della macchina e delle sue sottomacchine, che di solito stanno sulla stessa rete.
+function ipClashes(machine) {
+  const top = chain(machine)[1] || machine, inside = new Set([top, ...machineTree(top).map(m => m.id)]), by = new Map(), out = new Map();
+  for (const c of loadEntries()) if (c.kind === 'comp' && !c.deleted && inside.has(c.machine))
+    for (const n of new Set((String(c.ip || '').match(/\d{1,3}(?:\.\d{1,3}){3}/g) || []).map(ipNum))) if (n) by.set(n, [...by.get(n) || [], c]);
+  for (const list of by.values()) if (list.length > 1) for (const c of list)
+    out.set(c.id, [...new Set([...out.get(c.id) || [], ...list.filter(x => x !== c).map(x => x.name + (x.machine === c.machine ? '' : ` (${byId(x.machine).name})`))])]);
+  return out;
+}
+// Lista della rete per Excel, di un cliente intero o di una macchina. Le note restano fuori: possono contenere password.
+function exportIps(id) {
+  const f = byId(id), machines = [...isClient(f) ? [] : [f], ...machineTree(id)], cols = COMP_FIELDS.filter(([k]) => k !== 'notes');
+  const rows = machines.flatMap(m => { const clash = ipClashes(m.id); return compsOf(m.id).filter(c => c.ip).sort((a, b) => (ipNum(a.ip) ?? Infinity) - (ipNum(b.ip) ?? Infinity) || 0)
+    .map(c => [byId(chain(m.id)[0]).name, mLabel(m), COMP_TYPES[c.type] || 'Altro', c.name, ...cols.map(([k]) => c[k] || ''), clash.has(c.id) ? 'IP doppio: ' + clash.get(c.id).join(', ') : '']); });
+  if (!rows.length) return toast('Nessun componente con un IP', 'err');
+  saveBlob(new Blob([xlsx([['Cliente', 'Macchina', 'Tipo', 'Nome', ...cols.map(c => c[1]), 'Controllo'], ...rows])], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Lista IP ${f.name} ${today()}.xlsx`);
+}
+// Dal telefono apre «Condividi» (email, WhatsApp, file); dal PC scarica.
+async function saveBlob(blob, name) {
+  const file = new File([blob], name.replace(/[\\/:*?"<>|]/g, '-'), { type: blob.type });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
+  const href = URL.createObjectURL(file);
+  Object.assign(document.createElement('a'), { href, download: file.name }).click();
+  setTimeout(() => URL.revokeObjectURL(href), 60000);
+}
+
+// ---------- Copertina ed etichetta QR della macchina ----------
+// La copertina è una voce { kind: 'cover', machine, file }: si sincronizza con il diario.
+const coverEntry = id => loadEntries().filter(e => e.kind === 'cover' && e.machine === id).sort((a, b) => b.updated - a.updated)[0];
+const coverOf = id => { const f = byId(coverEntry(id)?.file); return f && isImage(f) && cached.has(f.id) ? f : null; };
+async function pickCover(id) {
+  const photos = descendants(id).filter(isImage), now = coverEntry(id)?.file;
+  if (!photos.length) return toast('Prima aggiungi una foto alla macchina, poi sceglila come copertina', 'err');
+  const p = sheet('Foto di copertina', `<div class="gallery pick">${photos.map(f => `<button class="media ${f.id === now ? 'sel' : ''}" value="${f.id}" title="${esc(f.name)}">${thumbHtml(f)}</button>`).join('')}</div>
+    ${byId(now) ? '<button class="btn ghost" value="none">Togli la copertina</button>' : ''}`, null);
+  afterRender();
+  const v = await p;
+  if (!v) return;
+  id = liveId(id);
+  const old = coverEntry(id);
+  saveEntries([...loadEntries().filter(e => e.id !== old?.id), { id: old?.id || crypto.randomUUID(), kind: 'cover', machine: id, file: v === 'none' ? '' : liveId(v), date: '', updated: Date.now() }]);
+  localStorage.diaryDirty = '1';
+  changed();
+}
+// Il QR contiene solo l'indirizzo della scheda: senza l'app collegata non mostra nulla.
+function labelCanvas(m) {
+  const code = qr(APP_URL + '#/m/' + m.id), n = code.length, c = Object.assign(document.createElement('canvas'), { width: 1000, height: 500 }), g = c.getContext('2d');
+  const px = Math.floor(460 / (n + 8)), x0 = 20 + px * 4, y0 = Math.round((500 - px * n) / 2), left = x0 + px * (n + 4), wide = 1000 - left - 30;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 1000, 500); g.fillStyle = '#000';
+  code.forEach((row, y) => row.forEach((on, x) => on && g.fillRect(x0 + x * px, y0 + y * px, px, px)));
+  const write = (text, size, weight, y, max) => { // a capo per parole, più piccolo se non ci sta
+    for (; ; size -= 4) {
+      g.font = `${weight} ${size}px Roboto, "Segoe UI", Arial, sans-serif`;
+      const lines = [''];
+      for (const w of text.split(/\s+/)) { const t = (lines.at(-1) + ' ' + w).trim(); if (g.measureText(t).width <= wide || !lines.at(-1)) lines[lines.length - 1] = t; else lines.push(w); }
+      if (size > 20 && (lines.length > max || lines.some(l => g.measureText(l).width > wide))) continue;
+      lines.slice(0, max).forEach((l, i) => g.fillText(l, left, y + size + i * size * 1.15, wide));
+      return y + lines.slice(0, max).length * size * 1.15;
+    }
+  };
+  const y = write(m.name, 68, 700, 70, 3);
+  write(byId(chain(m.id)[0]).name, 40, 400, y + 14, 2);
+  g.fillStyle = '#002575'; g.font = '700 28px Roboto, "Segoe UI", Arial, sans-serif'; g.fillText('DIGAMA DIARY', left, 440);
+  return c;
+}
+async function qrLabel(id) {
+  if (isLocal(id)) return toast('Macchina non ancora su Drive: collegati a internet e riprova tra poco', 'err');
+  const m = byId(id), c = labelCanvas(m), src = c.toDataURL();
+  const a = await sheet('Etichetta QR', `<img class="qr-img" src="${src}" alt="QR di ${esc(m.name)}"><p class="muted">Stampala e mettila nel quadro: inquadrandola si apre questa scheda, solo sui dispositivi collegati all'app.</p>
+    <div class="menu"><button class="btn" value="print">${ic('file')}Stampa</button><button class="btn ghost" value="save">${ic('download')}Salva immagine</button></div>`, null);
+  if (a === 'save') c.toBlob(b => saveBlob(b, `QR ${m.name}.png`));
+  if (a === 'print') { const img = new Image(); img.src = src; await img.decode(); $('label').replaceChildren(img); print(); }
+}
+// Aperta inquadrando un'etichetta. Una macchina creata su un altro dispositivo può non essere ancora arrivata: si sincronizza e si aspetta.
+async function openQr(id) {
+  if (!byId(id) && configured() && navigator.onLine) {
+    toast('Cerco la macchina…'); sync();
+    do await new Promise(r => setTimeout(r, 300)); while (!byId(id) && busy);
+  }
+  if (byId(id)) return ACTIONS['open-machine'](id);
+  toast(configured() ? 'Macchina non trovata: forse è stata eliminata o serve internet' : 'Questo browser non è collegato all\'app: usa il link «Collega un altro dispositivo»', 'err');
+}
+
 function compSection(m) {
-  const links = photoLinks();
+  const links = photoLinks(), clash = ipClashes(m.id);
   const list = compsOf(m.id);
   const dd = (k, v) => k === 'notes' ? `<div class="wide"><dt>Note</dt><dd>${esc(v)}</dd></div>` : `<div><dt>${COMP_FIELDS.find(f => f[0] === k)[1]}</dt><dd>${esc(v)}</dd></div>`;
-  return `<h2>Componenti</h2><div class="grid comps">${list.map(c => `<section class="card comp">
+  return `<h2>Componenti</h2><div class="grid comps">${list.map(c => `<section class="card comp" data-card="${c.id}">
       <div class="row"><div class="bubble">${ic(COMP_ICON[c.type] || 'info')}</div>
         <div class="grow"><small class="muted">${COMP_TYPES[c.type] || 'Altro'}</small><b>${esc(c.name)}</b></div>
         <button class="mini" data-act="edit-comp" data-id="${c.id}" title="Modifica">${ic('edit')}</button>
         <button class="mini" data-act="dup-comp" data-id="${c.id}" title="Duplica">${ic('copy')}</button>
         <button class="mini del" data-act="del-comp" data-id="${c.id}" title="Elimina">${ic('trash')}</button></div>
-      ${c.ip ? `<button class="ip" data-act="copy-ip" data-id="${esc(c.ip)}" title="Copia indirizzo IP">${esc(c.ip)}${c.mask ? `<small>/${esc(c.mask)}</small>` : ''}${ic('copy')}</button>` : ''}
+      ${c.ip ? `<button class="ip ${clash.has(c.id) ? 'dup' : ''}" data-act="copy-ip" data-id="${esc(c.ip)}" title="Copia indirizzo IP">${esc(c.ip)}${c.mask ? `<small>/${esc(c.mask)}</small>` : ''}${ic('copy')}</button>` : ''}${clash.has(c.id) ? `<p class="clash">IP doppio: lo usa anche ${esc(clash.get(c.id).join(', '))}</p>` : ''}
       <dl>${['model', 'pn', 'fw', 'serial', 'notes'].filter(k => c[k]).map(k => dd(k, c[k])).join('')}</dl>
       <div class="photos">${photosOf(c.id, links).map(p => `<button class="media" data-act="comp-photo" data-id="${p.id}" data-comp="${c.id}" title="${esc(p.name)}">${thumbHtml(p)}${p.pending ? '<span class="wait"></span>' : ''}</button>`).join('')}<button class="media add touch" data-act="shoot" data-id="${c.id}" title="Scatta una foto a ${esc(c.name)}">${ic('camera')}Scatta</button><button class="media add" data-act="add-photo" data-id="${c.id}" title="Carica foto di ${esc(c.name)}">${ic('image')}Carica</button></div></section>`).join('')}
     ${addCard('Aggiungi componente', 'new-comp', m.id)}</div>`;
@@ -1788,6 +1933,8 @@ async function editComp(machine, id, copy) {
   saveEntries([...loadEntries().filter(x => x.id !== comp.id), comp]);
   localStorage.diaryDirty = '1';
   toast('Componente salvato', 'ok');
+  const same = ipClashes(comp.machine).get(comp.id);
+  if (same) toast(`Attenzione: IP ${comp.ip} usato anche da ${same.join(', ')}`, 'err');
   changed();
 }
 
@@ -1811,6 +1958,83 @@ async function editCode(id) {
 }
 
 // ---------- Strumenti: calcolatrici ----------
+/* qr:inizio (funzioni pure, provate da test-calcoli.js) */
+// QR Code: solo testo a byte, correzione M, versioni 1-10 (fino a 213 caratteri).
+function qr(text) {
+  const data = new TextEncoder().encode(text), ECC = [10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BLOCKS = [1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+  const room = v => { let n = (16 * v + 128) * v + 64; if (v > 1) { const a = Math.floor(v / 7) + 2; n -= (25 * a - 10) * a - 55; if (v > 6) n -= 36; } return n >> 3; };
+  let v = 1; while (v <= 10 && data.length + (v > 9 ? 3 : 2) > room(v) - ECC[v - 1] * BLOCKS[v - 1]) v++;
+  if (v > 10) throw new Error('Testo troppo lungo per il QR');
+  const nb = BLOCKS[v - 1], ne = ECC[v - 1], total = room(v), cap = total - ne * nb, size = v * 4 + 17;
+  let bits = '0100' + data.length.toString(2).padStart(v > 9 ? 16 : 8, '0') + [...data].map(b => b.toString(2).padStart(8, '0')).join('');
+  bits += '0'.repeat(Math.min(4, cap * 8 - bits.length)); bits += '0'.repeat(-bits.length & 7);
+  const words = bits.match(/.{8}/g).map(b => parseInt(b, 2)); for (let i = 0; words.length < cap; i++) words.push(i % 2 ? 17 : 236);
+  // Reed-Solomon
+  const mul = (a, b) => { let r = 0; for (let i = 7; i >= 0; i--) { r = r << 1 ^ (r >>> 7) * 0x11D; if (b >>> i & 1) r ^= a; } return r; };
+  const gen = Array(ne).fill(0); gen[ne - 1] = 1;
+  for (let i = 0, r = 1; i < ne; i++, r = mul(r, 2)) for (let j = 0; j < ne; j++) gen[j] = mul(gen[j], r) ^ (gen[j + 1] || 0);
+  const short = nb - total % nb, len = Math.floor(total / nb) - ne, blocks = [];
+  for (let i = 0, k = 0; i < nb; i++) {
+    const d = words.slice(k, k += len + (i >= short)), e = Array(ne).fill(0);
+    for (const b of d) { const f = b ^ e.shift(); e.push(0); gen.forEach((g, j) => e[j] ^= mul(g, f)); }
+    blocks.push([d, e]);
+  }
+  const out = []; for (let i = 0; i <= len; i++) for (const [d] of blocks) if (i < d.length) out.push(d[i]); for (let i = 0; i < ne; i++) for (const [, e] of blocks) out.push(e[i]);
+  // Disegno
+  const M = Array.from({ length: size }, () => Array(size).fill(null)), set = (x, y, on) => { if (x >= 0 && y >= 0 && x < size && y < size) M[y][x] = !!on; };
+  const eye = (cx, cy, r) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.max(Math.abs(x), Math.abs(y)); set(cx + x, cy + y, r === 4 ? d !== 2 && d !== 4 : d !== 1); } };
+  for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  eye(3, 3, 4); eye(size - 4, 3, 4); eye(3, size - 4, 4);
+  if (v > 1) {
+    const na = Math.floor(v / 7) + 2, step = Math.ceil((size - 13) / (na * 2 - 2)) * 2, pos = [6]; for (let i = 0; i < na - 1; i++) pos.splice(1, 0, size - 7 - i * step);
+    pos.forEach((y, i) => pos.forEach((x, j) => { if (!(i === 0 && j === 0 || i === 0 && j === na - 1 || i === na - 1 && j === 0)) eye(x, y, 2); }));
+  }
+  const format = (m, mask) => {
+    let r = mask; for (let i = 0; i < 10; i++) r = r << 1 ^ (r >>> 9) * 0x537;
+    const f = (mask << 10 | r) ^ 0x5412, on = i => f >>> i & 1, put = (x, y, i) => m[y][x] = !!on(i);
+    for (let i = 0; i < 6; i++) put(8, i, i); put(8, 7, 6); put(8, 8, 7); put(7, 8, 8); for (let i = 9; i < 15; i++) put(14 - i, 8, i);
+    for (let i = 0; i < 8; i++) put(size - 1 - i, 8, i); for (let i = 8; i < 15; i++) put(8, size - 15 + i, i); m[size - 8][8] = true;
+  };
+  format(M, 0);
+  if (v > 6) { let r = v; for (let i = 0; i < 12; i++) r = r << 1 ^ (r >>> 11) * 0x1F25; const b = v << 12 | r; for (let i = 0; i < 18; i++) { const a = size - 11 + i % 3, c = Math.floor(i / 3); set(a, c, b >>> i & 1); set(c, a, b >>> i & 1); } }
+  const free = M.map(r => r.map(x => x === null)); let k = 0;
+  for (let right = size - 1; right > 0; right -= 2) { if (right === 6) right = 5; for (let i = 0; i < size; i++) for (let j = 0; j < 2; j++) {
+    const x = right - j, y = (right + 1 & 2) === 0 ? size - 1 - i : i; if (free[y][x]) { M[y][x] = k < out.length * 8 && !!(out[k >> 3] >>> 7 - (k & 7) & 1); k++; } } }
+  // Tra le 8 maschere si prende quella con meno zone uniformi: si legge meglio.
+  const MASK = [(x, y) => (x + y) % 2, (x, y) => y % 2, x => x % 3, (x, y) => (x + y) % 3, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2, (x, y) => x * y % 2 + x * y % 3, (x, y) => (x * y % 2 + x * y % 3) % 2, (x, y) => ((x + y) % 2 + x * y % 3) % 2];
+  let best, low = Infinity;
+  MASK.forEach((f, i) => {
+    const m = M.map((r, y) => r.map((on, x) => free[y][x] ? on !== (f(x, y) === 0) : on)); format(m, i);
+    let p = 0; const line = s => { for (const t of s.match(/0{5,}|1{5,}/g) || []) p += t.length - 2; p += 40 * (s.match(/(?=00001011101|10111010000)/g) || []).length; };
+    for (let y = 0; y < size; y++) { line(m[y].map(Number).join('')); line(m.map(r => +r[y]).join('')); for (let x = 0; y && x < size - 1; x++) if (m[y][x] === m[y][x + 1] && m[y][x] === m[y - 1][x] && m[y][x] === m[y - 1][x + 1]) p += 3; }
+    if (p < low) { low = p; best = m; }
+  });
+  return best;
+}
+// File Excel con un foglio di soli testi (così matricole e zeri iniziali restano com'erano): righe → byte del .xlsx.
+function xlsx(rows) {
+  const x = t => String(t).replace(/[\0-\x08\x0B\x0C\x0E-\x1F]/g, '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), col = i => String.fromCharCode(65 + i), W = 'http://schemas.openxmlformats.org/', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const last = col(rows[0].length - 1) + rows.length, wide = rows[0].map((_, i) => Math.min(50, Math.max(...rows.map(r => String(r[i]).length)) + 3));
+  const files = {
+    '[Content_Types].xml': `${H}<Types xmlns="${W}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+    '_rels/.rels': `${H}<Relationships xmlns="${W}package/2006/relationships"><Relationship Id="rId1" Type="${W}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml': `${H}<workbook xmlns="${W}spreadsheetml/2006/main" xmlns:r="${W}officeDocument/2006/relationships"><sheets><sheet name="Lista IP" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': `${H}<Relationships xmlns="${W}package/2006/relationships"><Relationship Id="rId1" Type="${W}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${W}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    'xl/styles.xml': `${H}<styleSheet xmlns="${W}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="49" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+    'xl/worksheets/sheet1.xml': `${H}<worksheet xmlns="${W}spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${wide.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r, y) => `<row r="${y + 1}">${r.map((t, i) => `<c r="${col(i)}${y + 1}" s="${y ? 0 : 1}" t="inlineStr"><is><t xml:space="preserve">${x(t)}</t></is></c>`).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${last}"/></worksheet>`,
+  };
+  const crc = b => { let c = -1; for (const v of b) { c ^= v; for (let i = 0; i < 8; i++) c = c >>> 1 ^ (c & 1 ? 0xEDB88320 : 0); } return ~c >>> 0; };
+  const num = (n, size) => Array.from({ length: size }, (_, i) => Math.floor(n / 256 ** i) & 255), enc = new TextEncoder(), body = [], dir = []; let at = 0;
+  for (const [name, text] of Object.entries(files)) { // zip senza compressione
+    const n = enc.encode(name), d = enc.encode(text), head = [...num(20, 2), ...num(0, 4), ...num(0, 2), ...num(33, 2), ...num(crc(d), 4), ...num(d.length, 4), ...num(d.length, 4), ...num(n.length, 2), 0, 0];
+    dir.push(Uint8Array.from([0x50, 0x4B, 1, 2, 20, 0, ...head, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...num(at, 4), ...n]));
+    const h = Uint8Array.from([0x50, 0x4B, 3, 4, ...head, ...n]); body.push(h, d); at += h.length + d.length;
+  }
+  const size = dir.reduce((n, d) => n + d.length, 0), c = dir.length, all = [...body, ...dir, Uint8Array.from([0x50, 0x4B, 5, 6, 0, 0, 0, 0, ...num(c, 2), ...num(c, 2), ...num(size, 4), ...num(at, 4), 0, 0])];
+  const out = new Uint8Array(all.reduce((n, d) => n + d.length, 0)); let k = 0; for (const d of all) { out.set(d, k); k += d.length; }
+  return out;
+}
+/* qr:fine */
 /* calcoli:inizio (funzioni pure, provate da test-calcoli.js) */
 const num = t => { const s = String(t).trim().replace(',', '.'); return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s) ? +s : NaN; };
 const scale = (x, a, b, c, d) => a === b ? NaN : c + (x - a) * (d - c) / (b - a);
@@ -2010,8 +2234,14 @@ const ACTIONS = {
   async 'folder-menu'(id) {
     const a = await sheet(esc(byId(id).name), `<div class="menu">
       <button class="btn ghost" value="upload">${ic('upload')}Carica file</button>
+      <button class="btn ghost" value="ips">${ic('lan')}Lista IP per Excel</button>
+      ${isClient(byId(id)) ? '' : `<button class="btn ghost" value="qr">${ic('qr')}Etichetta QR</button><button class="btn ghost" value="cover">${ic('image')}Foto di copertina</button>`}
       <button class="btn ghost" value="rename">${ic('edit')}Rinomina</button>
       <button class="btn danger" value="del">${ic('trash')}Elimina</button></div>`, null);
+    id = liveId(id);
+    if (a === 'ips') exportIps(id);
+    if (a === 'qr') qrLabel(id);
+    if (a === 'cover') pickCover(id);
     if (a === 'upload') ACTIONS.upload();
     if (a === 'rename') ACTIONS.rename(id);
     if (a === 'del') ACTIONS['del-folder'](id);
@@ -2062,8 +2292,12 @@ const ACTIONS = {
     S.month = target;
     render(false);
   },
-  'open-client': id => { S.path = [id]; S.q = ''; render('fwd'); scrollTo(0, 0); },
-  'open-machine': id => { S.path = chain(id); S.q = ''; render('fwd'); scrollTo(0, 0); },
+  'find-comp': id => { ACTIONS['open-machine'](loadEntries().find(e => e.id === id).machine); flash(id); },
+  'find-note': id => { ACTIONS['open-machine'](loadEntries().find(e => e.id === id).machine); flash(id); },
+  'find-code': id => { S.tab = 'tools'; S.tool = 'code'; S.clang = ''; S.cq = codeOf(id).title; S.q = ''; render('fwd'); scrollTo(0, 0); },
+  theme: t => { localStorage.theme = t; applyTheme(); render(false); },
+  'open-client': id => { S.tab = 'clients'; S.log = S.logDay = null; S.path = [id]; S.q = ''; render('fwd'); scrollTo(0, 0); },
+  'open-machine': id => { S.tab = 'clients'; S.log = S.logDay = null; S.path = chain(id); S.q = ''; render('fwd'); scrollTo(0, 0); },
   'open-log': id => location.hash = '#/log/' + id,
   'log-day': date => location.hash = `#/log/${S.log}/${date}`,
   'log-back': () => location.hash = S.logDay ? '#/log/' + S.log : '',
@@ -2148,7 +2382,10 @@ $('main').oninput = e => {
   const calc = e.target.closest('[data-calc]'); if (calc) runCalc(calc, e.target.name);
   if (e.target.matches('[data-csearch]')) { S.cq = e.target.value; $('cresults').innerHTML = VIEWS.codeList(); }
   if (e.target.name === 'q') { e.target.style.height = ''; e.target.style.height = Math.min(e.target.scrollHeight, 160) + 'px'; }
-  if (e.target.matches('[data-search]')) { S.q = e.target.value; $('results').innerHTML = VIEWS.clientsRoot(); afterRender(); }
+  if (e.target.matches('[data-search]')) { S.q = e.target.value;
+    if (S.q.trim() || S.tab === 'clients') $('results').innerHTML = VIEWS.clientsRoot();
+    else { const t = document.createElement('template'); t.innerHTML = VIEWS.home(); $('results').innerHTML = t.content.querySelector('#results').innerHTML; }
+    afterRender(); }
   if (e.target.matches('[data-msearch]')) { S.mq = e.target.value; $('mresults').innerHTML = VIEWS.manualsList(); afterRender(); }
 };
 const TABS = { home: ['home', 'Home'], diary: ['book', 'Diario'], calendar: ['calendar', 'Calendario'], clients: ['client', 'Clienti'], manuals: ['manual', 'Manuali'], tools: ['tools', 'Strumenti'] };
@@ -2156,7 +2393,7 @@ document.querySelectorAll('.tabbar button').forEach(b => {
   b.innerHTML = ic(TABS[b.dataset.tab][0]) + TABS[b.dataset.tab][1];
   b.onclick = () => {
     const to = b.dataset.tab, dir = TAB_ORDER.indexOf(to) > TAB_ORDER.indexOf(S.tab) ? 'fwd' : 'back';
-    S.tool = '';
+    S.tool = ''; S.q = '';
     if (to === 'clients') { S.path = []; S.log = S.logDay = null; }
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     if (to !== 'clients') S.log = S.logDay = null;
@@ -2183,6 +2420,8 @@ async function connectFromLink() {
 }
 
 function route() {
+  const m = /^#\/m\/([\w-]+)$/.exec(location.hash); // etichetta QR di una macchina
+  if (m) { history.replaceState(null, '', location.pathname + location.search); return openQr(m[1]); }
   const [, id, day] = location.hash.match(/^#\/log\/([^/]+)(?:\/(\d{4}-\d{2}-\d{2}))?$/) || [];
   const depth = id ? (day ? 2 : 1) : 0, prev = S.log ? (S.logDay ? 2 : 1) : 0;
   if (id) {
@@ -2209,6 +2448,7 @@ function openViewer(id, list, canDelete) {
   showMedia();
 }
 function closeViewer() {
+  if (D.on) stopInk();
   $('viewer').hidden = true;
   $('v-stage').innerHTML = '';
   document.body.style.overflow = '';
@@ -2219,7 +2459,7 @@ async function showMedia() {
   const f = byId(V.list[V.i]);
   if (!f) return closeViewer();
   $('v-name').textContent = f.name;
-  $('v-q').hidden = true;
+  $('v-q').hidden = $('v-edit').hidden = true;
   $('v-info').textContent = `${V.list.length > 1 ? `${V.i + 1} di ${V.list.length} · ` : ''}${longDate(docDay(f))}${fileBy(f.id) ? ' · ' + fileBy(f.id) : ''}`;
   $('v-stage').innerHTML = `<span class="muted">Caricamento…</span>${viewerNav()}`;
   const url = await docUrl(f.id);
@@ -2232,7 +2472,7 @@ async function showMedia() {
     V.small = Math.max(img.naturalWidth, img.naturalHeight) === PHOTO_SIDE;
     $('v-q').textContent = V.small ? 'Ridotta' : 'Originale';
     $('v-q').title = V.small ? 'Tocca per la qualità originale' : 'Tocca per ridurla e risparmiare spazio';
-    $('v-q').hidden = false;
+    $('v-q').hidden = $('v-edit').hidden = false;
   };
 }
 $('v-q').onclick = async () => {
@@ -2279,6 +2519,7 @@ function zoomTo(k, x, y) {
   Z.x = Math.min(mx, Math.max(-mx, x)); Z.y = Math.min(my, Math.max(-my, y));
   img.style.transform = Z.k > 1 ? `translate(${Z.x}px, ${Z.y}px) scale(${Z.k})` : '';
   img.style.cursor = Z.k > 1 ? 'grab' : 'zoom-in';
+  if (D.c) D.c.style.transform = img.style.transform;
 }
 // Ingrandisce tenendo fermo il punto sotto il cursore.
 function zoomAt(k, e) {
@@ -2293,25 +2534,101 @@ $('v-stage').onpointerdown = e => {
   Z.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (zoomImg()) try { $('v-stage').setPointerCapture(e.pointerId); } catch {} // il dito si è già alzato
   grip();
+  if (D.on) { Z.swipe = null; D.cur = Z.fingers.size === 1 ? { tool: D.tool, color: D.color, w: Math.max(zoomImg().naturalWidth, zoomImg().naturalHeight) / 160 / Math.sqrt(Z.k), pts: [inkPoint(e)] } : null; ink(); }
 };
 $('v-stage').onpointermove = e => {
   if (!Z.fingers.has(e.pointerId)) return;
   Z.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (D.on && Z.fingers.size === 1) { if (D.cur) { D.cur.pts.push(inkPoint(e)); ink(); } return; } // due dita: zoom anche mentre si disegna
   const s = Z.start, m = middle(), k = s.d && m.d ? Math.min(10, Math.max(1, s.k * m.d / s.d)) : s.k;
   if (k > 1 || s.k > 1) zoomTo(k, m.x - (s.x - s.tx) * k / s.k, m.y - (s.y - s.ty) * k / s.k);
 };
 $('v-stage').onpointerup = $('v-stage').onpointercancel = e => {
   if (!Z.fingers.delete(e.pointerId)) return;
   grip();
+  if (D.on) {
+    const c = D.cur; D.cur = null;
+    if (c && e.type === 'pointerup' && c.pts.some(p => Math.hypot(p.x - c.pts[0].x, p.y - c.pts[0].y) > c.w * 2)) D.shapes.push(c);
+    return ink();
+  }
   const dx = e.clientX - Z.swipe;
   if (e.type === 'pointerup' && Z.swipe !== null && Math.abs(dx) > 50) stepViewer(dx < 0 ? 1 : -1);
   Z.swipe = null;
 };
 $('v-stage').addEventListener('wheel', e => { if (zoomImg()) { e.preventDefault(); zoomAt(Z.k * Math.exp(-Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1))) * .003), e); if (Z.fingers.size) grip(); } }, { passive: false });
-$('v-stage').ondblclick = e => { if (!e.target.closest('[data-v]')) zoomAt(Z.k > 1 ? 1 : 3, e); };
+$('v-stage').ondblclick = e => { if (!D.on && !e.target.closest('[data-v]')) zoomAt(Z.k > 1 ? 1 : 3, e); };
 addEventListener('resize', () => zoomTo(Z.k, Z.x, Z.y));
+
+// Frecce, cerchi e penna sulle foto. Si salva sempre una copia: la foto di partenza non cambia.
+const D = { on: false, tool: 'arrow', color: '#ff2a2a', shapes: [], cur: null, c: null, k: 1 };
+function inkPoint(e) { // dal dito al punto della foto, anche ingrandita
+  const img = zoomImg(), r = img.getBoundingClientRect(), W = img.naturalWidth, H = img.naturalHeight, fit = Math.min(r.width / W, r.height / H), clamp = (n, m) => Math.min(m, Math.max(0, n));
+  return { x: clamp((e.clientX - r.left - (r.width - W * fit) / 2) / fit, W), y: clamp((e.clientY - r.top - (r.height - H * fit) / 2) / fit, H) };
+}
+function paint(g, shapes) {
+  g.lineCap = g.lineJoin = 'round';
+  for (const s of shapes) for (const [color, w] of [['rgb(0 0 0 / .5)', s.w * 1.7], [s.color, s.w]]) { // bordo scuro: si vede su ogni sfondo
+    const a = s.pts[0], b = s.pts.at(-1);
+    g.strokeStyle = color; g.lineWidth = w; g.beginPath();
+    if (s.tool === 'pen') s.pts.forEach(p => g.lineTo(p.x, p.y));
+    else if (s.tool === 'circle') g.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(a.x - b.x) / 2, Math.abs(a.y - b.y) / 2, 0, 0, 7);
+    else {
+      const t = Math.atan2(b.y - a.y, b.x - a.x), l = Math.min(s.w * 6, Math.hypot(b.x - a.x, b.y - a.y) / 2), tip = d => [b.x - l * Math.cos(t + d), b.y - l * Math.sin(t + d)];
+      g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.moveTo(...tip(.5)); g.lineTo(b.x, b.y); g.lineTo(...tip(-.5));
+    }
+    g.stroke();
+  }
+}
+function ink() {
+  if (!D.c) return;
+  const g = D.c.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, D.c.width, D.c.height); g.scale(D.k, D.k);
+  paint(g, D.cur ? [...D.shapes, D.cur] : D.shapes);
+}
+function inkBar() {
+  const b = (kind, v, label, on, style = '') => `<button data-${kind}="${v}" class="${on ? 'on' : ''}" style="${style}" title="${label}">${kind === 'color' ? '' : label}</button>`;
+  $('ink-bar').innerHTML = [['arrow', 'Freccia'], ['circle', 'Cerchio'], ['pen', 'Penna']].map(([v, l]) => b('tool', v, l, D.tool === v)).join('')
+    + [['#ff2a2a', 'Rosso'], ['#ffd500', 'Giallo'], ['#22d3ee', 'Azzurro']].map(([v, l]) => b('color', v, l, D.color === v, 'background:' + v)).join('')
+    + b('ink', 'undo', 'Annulla ultimo') + b('ink', 'exit', 'Esci') + b('ink', 'save', 'Salva');
+}
+function startInk() {
+  const img = zoomImg(); if (!img?.naturalWidth) return;
+  D.k = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
+  D.c = Object.assign(document.createElement('canvas'), { width: Math.round(img.naturalWidth * D.k), height: Math.round(img.naturalHeight * D.k) });
+  img.after(D.c); D.on = true; D.shapes = []; D.cur = null;
+  $('viewer').classList.add('drawing'); inkBar(); zoomTo(Z.k, Z.x, Z.y);
+}
+function stopInk() { D.c?.remove(); D.c = D.cur = null; D.on = false; D.shapes = []; $('viewer').classList.remove('drawing'); zoomTo(Z.k, Z.x, Z.y); }
+const exitInk = async () => { if (!D.shapes.length || await sheet('Uscire senza salvare?', '<p class="muted">I segni sulla foto andranno persi.</p>', 'Esci', true)) stopInk(); };
+async function saveInk() {
+  if (!D.shapes.length) return toast('Disegna qualcosa sulla foto, poi salva');
+  const btn = $('ink-bar').querySelector('[data-ink=save]'); btn.disabled = true;
+  try {
+    const img = zoomImg(), k = Math.min(1, 4000 / Math.max(img.naturalWidth, img.naturalHeight)), c = Object.assign(document.createElement('canvas'), { width: Math.round(img.naturalWidth * k), height: Math.round(img.naturalHeight * k) }), g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); g.scale(k, k); paint(g, D.shapes);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)), f = byId(V.list[V.i]);
+    if (!blob || !f) throw new Error('Non riesco a salvare la foto: riprova');
+    await addFiles([new File([blob], f.name.replace(/( \(segnata\))?\.\w+$/, '') + ' (segnata).jpg', { type: 'image/jpeg' })], f.parents[0], docDay(f));
+    const n = items().at(-1).id, link = photoLinks().find(e => e.file === liveId(f.id)); // se era la foto di un componente, anche la copia
+    if (link) { saveEntries([...loadEntries(), { id: crypto.randomUUID(), kind: 'cphoto', comp: link.comp, file: n, created: Date.now(), date: '', updated: Date.now() }]); localStorage.diaryDirty = '1'; }
+    stopInk();
+    V.list = [...V.list.slice(0, V.i + 1), n, ...V.list.slice(V.i + 1)]; V.i++;
+    changed(); showMedia();
+    toast('Salvata una copia: la foto di partenza resta', 'ok');
+  } catch (e) { toast(e.message, 'err'); btn.disabled = false; }
+}
+$('v-edit').innerHTML = ic('edit');
+$('v-edit').onclick = startInk;
+$('ink-bar').onclick = e => {
+  const d = e.target.closest('button')?.dataset; if (!d) return;
+  if (d.tool || d.color) { D.tool = d.tool || D.tool; D.color = d.color || D.color; inkBar(); }
+  if (d.ink === 'undo') { D.shapes.pop(); ink(); }
+  if (d.ink === 'exit') exitInk();
+  if (d.ink === 'save') saveInk();
+};
 addEventListener('keydown', e => {
   if ($('viewer').hidden || $('sheet').open) return;
+  if (D.on) { if (e.key === 'Escape') { e.preventDefault(); exitInk(); } if (e.key === 'z' && (e.ctrlKey || e.metaKey)) { D.shapes.pop(); ink(); } return; }
   if (e.key === 'Escape') closeViewer();
   if (e.key === 'ArrowRight') stepViewer(1);
   if (e.key === 'ArrowLeft') stepViewer(-1);

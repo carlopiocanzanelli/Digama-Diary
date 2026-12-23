@@ -18,3 +18,15 @@ assert.deepEqual(s('200.0.0.1', '0').slice(0, 2), ['0.0.0.0', '0.0.0.0']); asser
 assert.equal(s('10.0.0.1', '255.0.255.0'), null); assert.equal(s('10.0.0.256', '24'), null); assert.equal(ipNum('1.2.3'), null);
 assert.equal(pulsesPerMm(1024, 4, 1, 200), 20.48);
 console.log('Calcolatrici: tutti i controlli sono passati.');
+
+// QR ed Excel. Con «node test-calcoli.js cartella» scrive anche i file, per controllarli con un lettore vero.
+const { qr, xlsx } = new Function(/\/\* qr:inizio[^]*?\/\* qr:fine \*\//.exec(src)[0] + '; return { qr, xlsx };')();
+const side = n => qr('x'.repeat(n)).length;
+assert.deepEqual([side(14), side(15), side(62), side(63), side(106), side(107), side(213)], [21, 25, 33, 37, 41, 45, 57]); assert.throws(() => qr('x'.repeat(214)));
+const book = xlsx([['Nome', 'Matricola'], ['PLC <1> & "2"', '000123']]); assert.equal(String.fromCharCode(...book.slice(0, 2)), 'PK');
+if (process.argv[2]) {
+  const fs = require('fs'), out = process.argv[2] + '/';
+  fs.writeFileSync(out + 'prova.xlsx', book);
+  fs.writeFileSync(out + 'qr.json', JSON.stringify([1, 14, 40, 62, 84, 88, 106, 122, 152, 180, 213].map(n => { const t = ('https://carlopiocanzanelli.github.io/Digama-Diary/#/m/1AbC_dEf-GhI' + 'jK7'.repeat(70)).slice(0, n); return [t, qr(t).map(r => r.map(Number))]; })));
+}
+console.log('QR ed Excel: tutti i controlli sono passati.');
