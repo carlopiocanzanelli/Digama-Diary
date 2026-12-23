@@ -25,7 +25,7 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
   (analogiche, bit/hex, encoder, subnet) e *Copia macchina* (duplica i componenti cambiando IP e matricole; scegli tu dove va: cliente esistente, dentro un'altra macchina o nuovo cliente).
 - **Ricerca unica** (Home e Clienti): IP, matricole, clienti, macchine, note, attività, codice e documenti. Il testo delle note dei componenti non viene mostrato nei risultati.
 - **IP**: un avviso segnala gli IP doppi nella stessa macchina (sottomacchine comprese); dal menu ⋯ di un cliente o di una macchina si crea la lista per Excel, senza le note.
-- **Etichetta QR**: dal menu ⋯ della macchina; inquadrandola si apre la scheda, solo sui dispositivi collegati. Contiene l'indirizzo dell'app: se l'indirizzo cambia, controlla che le etichette già stampate funzionino ancora.
+- **Etichetta QR**: dal menu ⋯ della macchina; inquadrandola si apre la scheda, solo sui dispositivi collegati e dopo la **password dei QR** (comune, si imposta in Impostazioni; nel diario c'è solo la sua impronta). Contiene l'indirizzo dell'app: se l'indirizzo cambia, controlla che le etichette già stampate funzionino ancora.
 - **Aspetto**: tema automatico, chiaro o scuro (Impostazioni), foto di copertina per ogni macchina, frecce e disegni sulle foto (si salva sempre una copia).
 - **Dal PC** puoi trascinare i file nella finestra per caricarli.
 - **Aggiornamento automatico**: l'app controlla da sola se c'è una versione nuova e si ricarica restando sulla stessa pagina, mai mentre scrivi o carichi file.

@@ -420,6 +420,10 @@
   #label { display: none; }
   @media print { body > *:not(#label), body::before { display: none !important; } body { background: #fff; } #label { display: block; } #label img { width: 80mm; } }
 
+  #lock { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; background: var(--bg); }
+  #lock[open] { display: grid; place-items: center; animation: none; } #lock form { width: min(380px, 100%); text-align: center; } #lock .btn { justify-content: center; }
+  #lock .bubble { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto; border-radius: 24px; background: var(--sky-soft); color: var(--link); }
+
   /* Disegno sulle foto */
   .v-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
   .ink-bar { display: none; } .drawing .ink-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
@@ -516,7 +520,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v6.0</span>
+  <span class="ver" title="Versione dell'app">v6.1</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -535,6 +539,7 @@
 <main id="main"></main>
 <button id="fab" class="fab"></button>
 <dialog id="sheet"></dialog>
+<dialog id="lock"></dialog>
 <div id="toasts"></div>
 <input type="file" id="pick" multiple hidden accept="image/*,video/*,application/pdf">
 <input type="file" id="pick-camera" hidden accept="image/*" capture="environment">
@@ -858,6 +863,8 @@ const VIEWS = {
       ${configured() ? `<h2>Altri dispositivi</h2>${row('share-link', 'newwin', 'Collega un altro dispositivo', 'Manda il link al telefono e aprilo: si collega da solo')}` : ''}
       <h2>Chi usa questo dispositivo</h2>
       ${row('my-name', 'person', localStorage.me ? esc(localStorage.me) : 'Imposta il tuo nome', 'Firma ciò che aggiungi da qui')}
+      <h2>Etichette QR</h2>
+      ${row('qr-pass', 'shield', qrPass() ? 'Password impostata' : 'Imposta la password', qrPass() ? 'Tocca per cambiarla su tutti i dispositivi' : 'Si chiede ogni volta che si apre una macchina dal QR')}
       <h2>Aspetto</h2>
       <div class="chips">${[['auto', 'Automatico'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([k, l]) => `<button class="chip ${(localStorage.theme || 'auto') === k ? 'on' : ''}" data-act="theme" data-id="${k}">${l}</button>`).join('')}</div>
       <h2>App</h2>
@@ -1886,19 +1893,67 @@ function labelCanvas(m) {
 }
 async function qrLabel(id) {
   if (isLocal(id)) return toast('Macchina non ancora su Drive: collegati a internet e riprova tra poco', 'err');
+  if (!qrPass() && !await setQrPass()) return; // niente etichette senza password
   const m = byId(id), c = labelCanvas(m), src = c.toDataURL();
-  const a = await sheet('Etichetta QR', `<img class="qr-img" src="${src}" alt="QR di ${esc(m.name)}"><p class="muted">Stampala e mettila nel quadro: inquadrandola si apre questa scheda, solo sui dispositivi collegati all'app.</p>
+  const a = await sheet('Etichetta QR', `<img class="qr-img" src="${src}" alt="QR di ${esc(m.name)}"><p class="muted">Stampala e mettila nel quadro: inquadrandola si apre questa scheda, solo sui dispositivi collegati all'app e con la password dei QR.</p>
     <div class="menu"><button class="btn" value="print">${ic('file')}Stampa</button><button class="btn ghost" value="save">${ic('download')}Salva immagine</button></div>`, null);
   if (a === 'save') c.toBlob(b => saveBlob(b, `QR ${m.name}.png`));
   if (a === 'print') { const img = new Image(); img.src = src; await img.decode(); $('label').replaceChildren(img); print(); }
 }
+// Password comune chiesta a ogni apertura da QR. Nel diario c'è solo la sua impronta (PBKDF2), mai la password: { kind: 'qrpass', salt, hash }.
+const qrPass = () => loadEntries().find(e => e.kind === 'qrpass' && !e.deleted);
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+async function passHash(text, salt) {
+  const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(text.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 300000 }, key, 256));
+}
+async function setQrPass() {
+  const v = await sheet(qrPass() ? 'Cambia la password dei QR' : 'Password dei QR', `<p class="muted">Verrà chiesta ogni volta che si apre una macchina dal QR. È la stessa per tutti i dispositivi: comunicala solo al tuo collega.</p>
+    <label>Nuova password (almeno 6 caratteri)<input name="pass" required minlength="6" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`);
+  if (!v) return false;
+  const salt = crypto.randomUUID(), hash = await passHash(v.pass, salt);
+  saveEntries([...loadEntries().filter(e => e.id !== 'qrpass'), { id: 'qrpass', kind: 'qrpass', salt, hash, date: '', updated: Date.now() }]);
+  localStorage.diaryDirty = '1';
+  toast('Password dei QR salvata', 'ok');
+  changed();
+  return true;
+}
+// Copre tutta l'app finché la password non è giusta. Dopo 5 errori si aspetta mezzo minuto.
+let unlocking;
+const unlock = () => unlocking ||= new Promise(done => {
+  const d = $('lock'); let ok = false;
+  d.innerHTML = `<form method="dialog"><div class="bubble">${ic('shield')}</div><h3>Scheda protetta</h3><p class="muted">Inserisci la password dei QR.</p>
+    <input type="password" name="pass" required autocomplete="off" autofocus aria-label="Password"><p class="clash" role="alert"></p><button class="btn">Apri</button></form>`;
+  const f = d.querySelector('form'), say = t => f.querySelector('.clash').textContent = t, btn = f.querySelector('button');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    if (btn.disabled) return;
+    const wait = Math.ceil((+(localStorage.qrWait || 0) - Date.now()) / 1000);
+    if (wait > 0) return say(`Troppi tentativi: riprova tra ${wait} secondi`);
+    btn.disabled = true; say('');
+    const p = qrPass(); ok = !p || await passHash(f.pass.value, p.salt) === p.hash;
+    btn.disabled = false;
+    if (ok) { delete localStorage.qrTries; delete localStorage.qrWait; unlocking = null; d.close(); return done(); }
+    const n = +(localStorage.qrTries || 0) + 1;
+    localStorage.qrTries = n % 5; if (n >= 5) localStorage.qrWait = Date.now() + 30000;
+    say('Password sbagliata'); f.pass.value = ''; f.pass.focus();
+  };
+  d.oncancel = e => e.preventDefault(); // Esc non la salta
+  d.onclose = () => ok ? d.innerHTML = '' : d.showModal();
+  d.showModal();
+});
+
 // Aperta inquadrando un'etichetta. Una macchina creata su un altro dispositivo può non essere ancora arrivata: si sincronizza e si aspetta.
 async function openQr(id) {
+  let asked = !!qrPass();
+  if (asked) await unlock();
   if (!byId(id) && configured() && navigator.onLine) {
     toast('Cerco la macchina…'); sync();
     do await new Promise(r => setTimeout(r, 300)); while (!byId(id) && busy);
   }
-  if (byId(id)) return ACTIONS['open-machine'](id);
+  if (!asked && qrPass()) { asked = true; await unlock(); } // arrivata ora con la sincronizzazione
+  history.replaceState(null, '', location.pathname + location.search); // solo adesso: ricaricando la pagina prima, la password si richiede
+  if (byId(id)) { ACTIONS['open-machine'](id); if (!asked) toast('QR senza password: impostala da Impostazioni ⚙'); return; }
   toast(configured() ? 'Macchina non trovata: forse è stata eliminata o serve internet' : 'Questo browser non è collegato all\'app: usa il link «Collega un altro dispositivo»', 'err');
 }
 
@@ -2216,6 +2271,7 @@ const ACTIONS = {
   'copy-ip': ip => navigator.clipboard.writeText(ip).then(() => toast('IP ' + ip + ' copiato', 'ok')),
   'go-tab': tab => document.querySelector(`.tabbar [data-tab=${tab}]`).click(),
   'my-name': () => askName(),
+  'qr-pass': () => setQrPass(),
   'sync-now': () => sync(true),
   'replay-intro': () => { delete sessionStorage.introDone; location.reload(); },
   async 'share-link'() {
@@ -2421,7 +2477,7 @@ async function connectFromLink() {
 
 function route() {
   const m = /^#\/m\/([\w-]+)$/.exec(location.hash); // etichetta QR di una macchina
-  if (m) { history.replaceState(null, '', location.pathname + location.search); return openQr(m[1]); }
+  if (m) return openQr(m[1]);
   const [, id, day] = location.hash.match(/^#\/log\/([^/]+)(?:\/(\d{4}-\d{2}-\d{2}))?$/) || [];
   const depth = id ? (day ? 2 : 1) : 0, prev = S.log ? (S.logDay ? 2 : 1) : 0;
   if (id) {
@@ -2682,7 +2738,7 @@ let etag = '', newVersion = '', picking = 0, retry;
 document.addEventListener('click', e => { if (e.target.type === 'file') picking = Date.now(); }, true);
 const picked = e => { if (e.target.type === 'file') setTimeout(() => picking = 0, 15000); }; // il tempo di salvare la foto
 document.addEventListener('change', picked, true); document.addEventListener('cancel', picked, true);
-const canReload = () => !busy && !adding && !$('sheet').open && $('viewer').hidden && !S.chat.length && !(S.tab === 'tools' && ['calc', 'copy'].includes(S.tool))
+const canReload = () => !busy && !adding && !$('sheet').open && !$('lock').open && $('viewer').hidden && !S.chat.length && !(S.tab === 'tools' && ['calc', 'copy'].includes(S.tool))
   && Date.now() - picking > 10 * 60 * 1000 && !document.activeElement?.matches('main input, main textarea, main select')
   && ![...document.querySelectorAll('.note-add input, #ask textarea')].some(x => x.value.trim());
 async function checkUpdate() {
@@ -2733,7 +2789,7 @@ setInterval(autoSync, 3 * 60 * 1000);
   if (!await connectFromLink()) { route(); autoSync(); } // aperta da un link di collegamento o da una pagina del Log
   // Il nome si chiede una volta sola per dispositivo, finita l'intro; poi si cambia dalle Impostazioni.
   if (localStorage.me || localStorage.nameAsked) return;
-  while ($('intro') && !$('intro').hidden || $('sheet').open) await new Promise(r => setTimeout(r, 200));
+  while ($('intro') && !$('intro').hidden || $('sheet').open || $('lock').open) await new Promise(r => setTimeout(r, 200));
   if (localStorage.me) return;
   localStorage.nameAsked = '1';
   askName();
