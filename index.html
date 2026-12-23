@@ -523,7 +523,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v6.2</span>
+  <span class="ver" title="Versione dell'app">v6.3</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -868,6 +868,7 @@ const VIEWS = {
       ${row('my-name', 'person', localStorage.me ? esc(localStorage.me) : 'Imposta il tuo nome', 'Firma ciò che aggiungi da qui')}
       <h2>Sicurezza</h2>
       ${row('qr-pass', 'shield', qrPass() ? 'Password impostata' : 'Imposta la password', qrPass() ? 'Si chiede all\'apertura e dai QR. Tocca per cambiarla su tutti i dispositivi' : 'Si chiede all\'apertura dell\'app e ogni volta che si inquadra un QR')}
+      ${qrPass() ? row('rec-pass', 'history', recPass() ? 'Password di recupero impostata' : 'Imposta la password di recupero', recPass() ? 'Serve se dimentichi l\'altra. Tocca per cambiarla' : 'Per rientrare se dimentichi la password') : ''}
       <h2>Aspetto</h2>
       <div class="chips">${[['auto', 'Automatico'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([k, l]) => `<button class="chip ${(localStorage.theme || 'auto') === k ? 'on' : ''}" data-act="theme" data-id="${k}">${l}</button>`).join('')}</div>
       <h2>App</h2>
@@ -1906,21 +1907,38 @@ async function qrLabel(id) {
 }
 // Password comune chiesta all'apertura dell'app, dopo 15 minuti in secondo piano e a ogni QR. Nel diario c'è solo la sua impronta (PBKDF2), mai la password: { kind: 'qrpass', salt, hash }.
 const qrPass = () => loadEntries().find(e => e.kind === 'qrpass' && !e.deleted);
+// Password di recupero, stessa forma: serve solo a sceglierne una nuova. Finché non è impostata vale la chiave dello script, per non restare chiusi fuori.
+const recPass = () => loadEntries().find(e => e.kind === 'recpass' && !e.deleted);
+const passOk = async (text, p) => await passHash(text, p.salt) === p.hash;
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 async function passHash(text, salt) {
   const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(text.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 300000 }, key, 256));
 }
+async function savePass(kind, text) {
+  const salt = crypto.randomUUID(), hash = await passHash(text, salt);
+  saveEntries([...loadEntries().filter(e => e.id !== kind), { id: kind, kind, salt, hash, date: '', updated: Date.now() }]);
+  localStorage.diaryDirty = '1';
+}
+const passField = (name, label) => `<label>${label}<input name="${name}" required minlength="6" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`;
 async function setQrPass() {
   const v = await sheet(qrPass() ? 'Cambia la password' : 'Password dell\'app', `<p class="muted">Verrà chiesta all'apertura dell'app e ogni volta che si inquadra un QR. È la stessa per tutti i dispositivi: comunicala solo al tuo collega.</p>
-    <label>Nuova password (almeno 6 caratteri)<input name="pass" required minlength="6" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`);
+    ${passField('pass', 'Nuova password (almeno 6 caratteri)')}${recPass() ? '' : passField('rec', 'Password di recupero, se dimentichi l\'altra')}`);
   if (!v) return false;
-  const salt = crypto.randomUUID(), hash = await passHash(v.pass, salt);
-  saveEntries([...loadEntries().filter(e => e.id !== 'qrpass'), { id: 'qrpass', kind: 'qrpass', salt, hash, date: '', updated: Date.now() }]);
-  localStorage.diaryDirty = '1';
+  if (v.rec ? v.rec === v.pass : recPass() && await passOk(v.pass, recPass())) { toast('Le due password devono essere diverse', 'err'); return false; }
+  await savePass('qrpass', v.pass);
+  if (v.rec) await savePass('recpass', v.rec);
   toast('Password salvata', 'ok');
   changed();
   return true;
+}
+async function setRecPass() {
+  const v = await sheet('Password di recupero', `<p class="muted">Serve solo se dimentichi la password dell'app: la inserisci e ne scegli una nuova. Conservala in un posto sicuro, fuori dall'app.</p>${passField('rec', 'Password di recupero (almeno 6 caratteri)')}`);
+  if (!v) return;
+  if (await passOk(v.rec, qrPass())) return toast('Le due password devono essere diverse', 'err');
+  await savePass('recpass', v.rec);
+  toast('Password di recupero salvata', 'ok');
+  changed();
 }
 // Copre tutta l'app finché la password non è giusta. Dopo 5 errori si aspetta mezzo minuto.
 let unlocking;
@@ -1928,22 +1946,22 @@ const unlock = () => unlocking ||= new Promise(done => {
   const d = $('lock'); let ok = false;
   d.innerHTML = `<form method="dialog"><div class="bubble">${ic('shield')}</div><h3>Digama Diary</h3><p class="muted">Inserisci la password.</p>
     <input type="password" name="pass" required autocomplete="off" autofocus aria-label="Password"><p class="clash" role="alert"></p><button class="btn">Apri</button>
-    ${configured() ? '<button type="button" class="btn ghost" data-lost>Password dimenticata?</button>' : ''}</form>`;
+    ${recPass() || configured() ? '<button type="button" class="btn ghost" data-lost>Password dimenticata?</button>' : ''}</form>`;
   const f = d.querySelector('form'), say = t => f.querySelector('.clash').textContent = t, btn = f.querySelector('button');
-  let lost = false; // recupero: con la chiave segreta dello script si sceglie una password nuova
-  if (configured()) f.querySelector('[data-lost]').onclick = e => { lost = true; e.target.remove(); f.querySelector('.muted').textContent = 'Inserisci la chiave segreta dello script Google: poi sceglierai una nuova password.'; f.pass.value = ''; f.pass.focus(); say(''); };
+  let lost = false; // recupero: poi si sceglie una password nuova
+  if (f.querySelector('[data-lost]')) f.querySelector('[data-lost]').onclick = e => { lost = true; e.target.remove(); f.querySelector('.muted').textContent = `Inserisci la ${recPass() ? 'password di recupero' : 'chiave segreta dello script Google'}: poi sceglierai una nuova password.`; f.pass.value = ''; f.pass.focus(); say(''); };
   f.onsubmit = async e => {
     e.preventDefault();
     if (btn.disabled) return;
     const wait = Math.ceil((+(localStorage.qrWait || 0) - Date.now()) / 1000);
     if (wait > 0) return say(`Troppi tentativi: riprova tra ${wait} secondi`);
     btn.disabled = true; say('');
-    const p = qrPass(); ok = !p || (lost ? f.pass.value.trim() === localStorage.scriptKey : await passHash(f.pass.value, p.salt) === p.hash);
+    const p = qrPass(); ok = !p || (lost && !recPass() ? f.pass.value.trim() === localStorage.scriptKey : await passOk(f.pass.value, lost ? recPass() : p));
     btn.disabled = false;
     if (ok) { delete localStorage.qrTries; delete localStorage.qrWait; unlocking = null; d.close(); done(); if (lost) setTimeout(setQrPass, 300); return; }
     const n = +(localStorage.qrTries || 0) + 1;
     localStorage.qrTries = n % 5; if (n >= 5) localStorage.qrWait = Date.now() + 30000;
-    say(lost ? 'Chiave sbagliata' : 'Password sbagliata'); f.pass.value = ''; f.pass.focus();
+    say(lost && !recPass() ? 'Chiave sbagliata' : 'Password sbagliata'); f.pass.value = ''; f.pass.focus();
   };
   d.oncancel = e => e.preventDefault(); // Esc non la salta
   d.onclose = () => ok ? d.innerHTML = '' : d.showModal();
@@ -2290,6 +2308,7 @@ const ACTIONS = {
   'go-tab': tab => document.querySelector(`.tabbar [data-tab=${tab}]`).click(),
   'my-name': () => askName(),
   'qr-pass': () => setQrPass(),
+  'rec-pass': () => setRecPass(),
   'only-exit': () => { delete sessionStorage.only; delete sessionStorage.resume; location.replace(location.pathname); },
   'sync-now': () => sync(true),
   'replay-intro': () => { delete sessionStorage.introDone; location.reload(); },
