@@ -13,7 +13,7 @@ assert.equal(cleanEntries([null, 1, 'x', [], { id: x, updated: 1 }, { id: 'a' },
 for (const k of ['client', 'machine', 'manual', 'comp', 'file']) assert.equal(one({ kind: 'cphoto', [k]: x })[k], '');
 assert.deepEqual(one({ kind: 'mlink', machines: ['ok', x, 3] }).machines, ['ok']); assert.deepEqual(one({ kind: 'views', counts: { ok: 2, [x]: 1, b: x } }).counts, { ok: 2 });
 assert.equal(one({ kind: 'comp', type: 'constructor' }).type, 'other'); assert.equal(one({ kind: 'comp', name: { a: 1 } }).name, ''); assert.equal(one({ kind: 'code' }).title, '');
-assert.equal(one({ kind: 'part', group: x }).group, 'mec'); assert.equal(one({ kind: 'part', group: 'ele' }).group, 'ele'); assert.equal(one({ kind: 'part', name: { a: 1 } }).name, '');
+assert.equal(one({ kind: 'mfile', group: x }).group, 'sch'); assert.equal(one({ kind: 'mfile', group: 'lay' }).group, 'lay'); assert.equal(one({ kind: 'part', group: x }).group, 'mec'); assert.equal(one({ kind: 'part', group: 'ele' }).group, 'ele'); assert.equal(one({ kind: 'part', name: { a: 1 } }).name, '');
 assert.ok(one({ updated: 9e15 }).updated <= Date.now()); assert.match(one({ date: x, text: 'c' }).date, /^\d{4}-\d\d-\d\d$/); assert.throws(() => cleanEntries({}));
 const good = { id: 'e-1', updated: now, date: '2026-12-10', text: '<b>&"', client: 'C1', machine: 'local-1', author: 'Carlo', place: '', hours: 2, deleted: true }; assert.deepEqual(cleanEntries([good])[0], good);
 const it = cleanItems([{ id: x }, { id: 'f', name: 'a.pdf', mimeType: 'text/html;base64,x', parents: ['p', x], modifiedTime: 'boh', size: '7', day: x }]); assert.equal(it.length, 1);

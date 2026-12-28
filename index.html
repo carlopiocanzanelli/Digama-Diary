@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Il browser esegue solo il codice di questa pagina (impronte aggiornate da «node test-sicurezza.js scrivi») e parla solo con questi indirizzi. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-zoWqLurUTjyOqmHRYBCePmt1rTF1eXCwJoaNbfuusqo=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-5255JvQgFZPm61bkq65D4qwvz5H121apHdoT7UzaCJ0=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Digama Diary</title>
@@ -231,8 +231,9 @@
 
   .page-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
   .page-head h1 { margin: 0; font-size: 1.35rem; color: var(--ink); overflow-wrap: anywhere; }
-  .log-q { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 3px 9px 3px 6px; vertical-align: 4px; border-radius: 99px;
+  .log-q { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px 3px 6px; border-radius: 99px;
     background: var(--navy); color: #fff; font-size: .75rem; font-weight: 600; line-height: 1; white-space: nowrap; transition: background .2s, transform .2s var(--ease); }
+  .pills { display: inline-flex; gap: 6px; vertical-align: 4px; }
   .log-q:hover { background: var(--sky); } .log-q:active { transform: scale(.94); }
   .log-q svg { width: 15px; height: 15px; }
   .add-card { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 76px; color: var(--link); font-weight: 500;
@@ -539,7 +540,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v7.1</span>
+  <span class="ver" title="Versione dell'app">v7.2</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -775,7 +776,7 @@ function docRow(f, i, showPath = false, canDelete = true, manual = false) {
 const addCard = (label, act = 'new-folder', id = '') => `<button class="card link add-card" data-act="${act}" data-id="${id}">${ic('add')}${label}</button>`;
 
 function folderCard(f, i, act) {
-  const all = descendants(f.id), nDocs = all.filter(isDoc).length, nSub = foldersIn(f.id).length;
+  const all = descendants(f.id), sheets = sheetGroups(), nDocs = all.filter(i => isDoc(i) && !sheets.has(i.id)).length, nSub = foldersIn(f.id).length;
   const cover = coverOf(f.id), todo = notesOf(f.id).filter(n => !n.done).length;
   return `<div class="card link folder" style="--i:${i}" data-act="${act}" data-id="${f.id}">
     ${cover ? `<div class="bubble cover">${thumbHtml(cover)}</div>` : `<div class="bubble" ${act === 'open-client' ? `style="background:${clientColor(f.id)}"` : ''}>${ic(act === 'open-client' ? 'client' : 'machine')}</div>`}
@@ -803,7 +804,7 @@ const VIEWS = {
   home() {
     const h = new Date().getHours(), entries = activeEntries(), ws = weekStart();
     const me = localStorage.me, week = entries.filter(e => e.date >= ws).length;
-    const docs = items().filter(isDoc);
+    const sheets = sheetGroups(), docs = items().filter(i => isDoc(i) && !sheets.has(i.id));
     const more = (tab, label) => `<button class="more" data-act="go-tab" data-id="${tab}">${label}</button>`;
     const stat = (icon, n, label, tab) => `<div class="card link stat" data-act="go-tab" data-id="${tab}"><div class="bubble">${ic(icon)}</div><div><b class="count" data-to="${n}">0</b><span class="muted">${label}</span></div></div>`;
     return `<section class="hero vid" data-video="robot-bianco"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${me ? ', ' + esc(me.split(' ')[0]) : ''} <span class="wave">👋</span></h1>
@@ -925,16 +926,16 @@ const VIEWS = {
       <label class="search" style="margin-top:14px">${ic('search')}<input data-search placeholder="Cerca IP, matricole, note, clienti…" value="${esc(S.q)}"></label>
       <div id="results">${VIEWS.clientsRoot()}</div>`;
 
-    const here = machine || client, inComp = new Set(photoLinks().map(e => e.file)), parts = partGroups(), docs = docsIn(here.id).filter(d => !inComp.has(d.id) && !parts.has(d.id) && (machine || d.id !== coverEntry(client.id)?.file)), machines = machinesOf(client.id);
+    const here = machine || client, inComp = new Set(photoLinks().map(e => e.file)), parts = new Map([...partGroups(), ...sheetGroups()]), docs = docsIn(here.id).filter(d => !inComp.has(d.id) && !parts.has(d.id) && (machine || d.id !== coverEntry(client.id)?.file)), machines = machinesOf(client.id);
     // Intestazione: indietro, nome, e un solo menu ⋯ per le azioni meno frequenti.
     const head = `<div class="page-head">${S.only ? `<button class="mini" data-act="only-exit" title="Esci">${ic('close')}</button>` : `<button class="mini" data-act="crumb" data-id="${S.path.length - 1}" title="Indietro">${ic('back')}</button>`}
-      <div class="grow"><h1>${esc(here.name)}<button class="log-q" data-act="open-log" data-id="${here.id}" title="Log attività" aria-label="Log attività">${ic('clock')}Log</button></h1><span class="muted">${machine ? (parent.id === client.id ? 'Macchina di ' : 'Parte di ' + esc(parent.name) + ' · ') + esc(client.name)
+      <div class="grow"><h1>${esc(here.name)} <span class="pills"><button class="log-q" data-act="open-log" data-id="${here.id}" title="Log attività" aria-label="Log attività">${ic('clock')}Log</button>${machine ? notesButton(machine.id) : ''}</span></h1><span class="muted">${machine ? (parent.id === client.id ? 'Macchina di ' : 'Parte di ' + esc(parent.name) + ' · ') + esc(client.name)
         : `${machines.length} ${machines.length === 1 ? 'macchina' : 'macchine'}`}</span></div>
       <button class="mini" data-act="folder-menu" data-id="${here.id}" title="Altro">${ic('more')}</button></div>`;
     const cover = coverOf(here.id);
     return `${head}
       ${cover ? `<button class="cover-wide cover" data-act="open-doc" data-id="${cover.id}" title="Apri la foto">${thumbHtml(cover)}</button>` : ''}
-      ${machine ? notesSection(machine) + compSection(machine) + partsSection(machine) : ''}
+      ${machine ? (S.notes ? notesSection(machine) : '') + sheetsSection(machine) + compSection(machine) + partsSection(machine) : ''}
       ${!machine ? `<h2>Macchine</h2><div class="grid stagger">${machines.map((m, i) => folderCard(m, i, 'open-machine')).join('')}${addCard('Nuova macchina')}</div>` : ''}
       ${machine ? machineManuals(machine) : ''}
       ${machine ? `<h2${docs.length ? '' : ' class="touch"'}>Documenti</h2><div class="row2 touch shoot"><button class="btn" data-act="shoot">${ic('camera')}Scatta foto</button><button class="btn" data-act="gallery">${ic('image')}Galleria</button></div>${docs.length ? docsList(docs) : ''}`
@@ -1040,7 +1041,7 @@ function searchResults(q) {
   const notes = live.filter(e => e.kind === 'note' && map.has(e.machine) && has(e.text, path(e.machine))).sort((a, b) => a.done - b.done);
   const acts = activeEntries().filter(e => has(e.text, e.place, e.author, path(e.client), path(e.machine)));
   const code = codes().filter(c => has(c.title, c.lang, c.notes, c.code));
-  const docs = [...map.values()].filter(i => isDoc(i) && has(i.name, path(i.parents?.[0])));
+  const sheets = sheetGroups(), docs = [...map.values()].filter(i => isDoc(i) && has(i.name, SHEETS[sheets.get(i.id)], path(i.parents?.[0])));
   const line = (act, id, icon, title, sub, extra = '') => `<div class="card link conn" data-act="${act}" data-id="${id}"><div class="bubble">${ic(icon)}</div><div class="grow"><b>${esc(title)}</b><br><span class="muted">${esc(sub)}</span></div>${extra || ic('chevron')}</div>`;
   // Dove è stato trovato; il testo delle note dei componenti non si mostra, perché può contenere password.
   const why = c => COMP_FIELDS.filter(([k]) => k !== 'ip' && c[k] && words.some(w => plain(c[k]).includes(w))).map(([k, l]) => k === 'notes' ? 'trovato nelle note' : `${l}: ${c[k]}`).join(' · ');
@@ -1050,7 +1051,7 @@ function searchResults(q) {
     + part('Ricambi', parts, p => line('find-part', p.id, PART_ICON[p.group], p.name, [path(p.machine), PART_GROUPS[p.group], p.pn, p.brand].filter(Boolean).join(' · ')))
     + part('Note', notes, n => line('find-note', n.id, n.done ? 'check' : 'edit', n.text, path(n.machine)))
     + part('Attività', acts, entryCard) + part('Codice', code, c => line('find-code', c.id, 'code', c.title, [c.lang, c.notes].filter(Boolean).join(' · ')))
-    + part('Documenti', docs, (d, i) => docRow(d, i, true)) || empty('search', 'Nessun risultato.');
+    + part('Schemi e layout', docs.filter(d => sheets.has(d.id)), (d, i) => docRow(d, i, true)) + part('Documenti', docs.filter(d => !sheets.has(d.id)), (d, i) => docRow(d, i, true)) || empty('search', 'Nessun risultato.');
 }
 function flash(id) {
   const el = document.querySelector(`[data-card="${id}"]`);
@@ -1082,7 +1083,7 @@ const thumbHtml = m => isVideo(m)
 
 // anim: true = dissolvenza, 'fwd' / 'back' = scorrimento, false = nessuna animazione
 function render(anim = true) {
-  if (anim) { S.fold = false; S.parts = {}; } // cambiando pagina i menu a scomparsa si richiudono
+  if (anim) { S.fold = S.notes = false; S.parts = {}; } // cambiando pagina i menu a scomparsa si richiudono
   keepOnly();
   const main = $('main');
   main.innerHTML = S.only && !byId(S.only) ? onlyMissing() : VIEWS[S.tab]();
@@ -1408,6 +1409,7 @@ function cleanEntries(list) {
     for (const k of NEED[o.kind || ''] || []) o[k] = String(o[k] ?? '');
     if (o.kind === 'comp' && !Object.hasOwn(COMP_TYPES, o.type)) o.type = 'other';
     if ((o.kind === 'part' || o.kind === 'pfile') && o.group !== 'ele') o.group = 'mec';
+    if (o.kind === 'mfile' && o.group !== 'lay') o.group = 'sch';
     if (o.kind === 'views') o.counts ||= {};
     if (o.kind === 'mlink') o.machines ||= [];
     if (o.updated > now + 864e5) o.updated = now; // una data futura vincerebbe per sempre sulle modifiche vere
@@ -1682,7 +1684,7 @@ function dictate(btn, field) {
 // Cosa sa l'assistente: clienti, macchine, componenti con IP (senza le loro note, dove possono esserci password), note, attività e nomi dei documenti.
 const placeOf = id => byId(id) ? byId(chain(id)[0]).name + (chain(id).length > 1 ? ' › ' + mLabel(byId(id)) : '') : '';
 function aiContext(found = '') {
-  const name = id => byId(id)?.name || '', where = placeOf, spares = partGroups();
+  const name = id => byId(id)?.name || '', where = placeOf, spares = partGroups(), sheets = sheetGroups();
   const L = [`Sei l'assistente di Digama Diary, il diario di lavoro condiviso di un gruppo di programmatori PLC che integrano celle di pallettizzazione con robot KUKA e ABB. Ti scrive ${localStorage.me || 'un tecnico'}: «io» e «mie» si riferiscono alle attività e note firmate con questo nome.
 Oggi è ${longDate(today())} (${today()}). Rispondi in italiano, in modo chiaro e pratico, con elenchi quando servono.
 Puoi rispondere a domande su qualsiasi argomento, non solo sul lavoro: usa le tue conoscenze.
@@ -1712,7 +1714,7 @@ Regole sui dati tecnici di prodotti specifici (morsetti, cablaggi, codici, param
     L.push(line);
   }
   L.push('', '## Documenti e manuali');
-  for (const d of items().filter(isDoc).slice(0, 400)) L.push(`- ${d.name} (${pathLabel(d)}${spares.has(d.id) ? ', lista ricambi ' + PART_GROUPS[spares.get(d.id)] : ''}${fileBy(d.id) ? ', aggiunto da ' + fileBy(d.id) : ''})`);
+  for (const d of items().filter(isDoc).slice(0, 400)) L.push(`- ${d.name} (${pathLabel(d)}${spares.has(d.id) ? ', lista ricambi ' + PART_GROUPS[spares.get(d.id)] : ''}${sheets.has(d.id) ? ', ' + SHEETS[sheets.get(d.id)] : ''}${fileBy(d.id) ? ', aggiunto da ' + fileBy(d.id) : ''})`);
   return L.join('\n');
 }
 
@@ -1929,6 +1931,7 @@ La descrizione: italiano chiaro e professionale, stessi fatti del testo, niente 
 // Salvate nel diario come voci { kind: 'note', machine, text, done }: si sincronizzano come le attività.
 const notesOf = id => loadEntries().filter(e => e.kind === 'note' && e.machine === id && !e.deleted)
   .sort((a, b) => a.done - b.done || a.created - b.created);
+const notesButton = id => { const n = notesOf(id).filter(n => !n.done).length; return `<button class="log-q" data-act="toggle-notes" aria-expanded="${!!S.notes}" title="Note">${ic('edit')}Note${n ? ' ' + n : ''}</button>`; };
 function notesSection(m) {
   const list = notesOf(m.id), open = list.filter(n => !n.done).length;
   return `<h2>Note${list.length ? `<span class="muted" style="text-transform:none;font-weight:400;margin-left:2px">· ${open ? open + ' da fare' : 'tutte fatte'}</span>` : ''}</h2>
@@ -1973,12 +1976,29 @@ async function addPhotos(comp, files) {
   changed();
 }
 
+// ---------- Schema elettrico e Layout cella, in cima alla macchina ----------
+// Come per i ricambi: foto e PDF stanno nella cartella della macchina, la voce { kind: 'mfile', file, group } dice in quale sezione vanno.
+const SHEETS = { sch: 'Schema elettrico', lay: 'Layout cella' }, SHEET_ICON = { sch: 'bolt', lay: 'machine' };
+const fileGroups = kind => new Map(loadEntries().filter(e => e.kind === kind && !e.deleted).map(e => [e.file, e.group]));
+const sheetGroups = () => fileGroups('mfile');
+const fileButtons = g => `<button class="btn ghost" data-act="add-part-file" data-id="${g}">${ic('upload')}Foto o PDF</button>
+        <button class="btn ghost touch" data-act="shoot" data-id="${g}">${ic('camera')}Scatta foto</button>`;
+function sheetsSection(m) {
+  const groups = sheetGroups();
+  return '<h2>Schemi e layout</h2>' + Object.entries(SHEETS).map(([g, title]) => {
+    const files = docsIn(m.id).filter(d => groups.get(d.id) === g);
+    return `<details class="card fold" data-parts="${g}" ${S.parts[g] ? 'open' : ''}><summary>${ic(SHEET_ICON[g])}<b class="grow">${title}</b><span class="tag">${files.length}</span>${ic('chevron')}</summary>
+      ${files.length ? docsList(files) : '<p class="muted">Nessun file: carica foto o PDF.</p>'}
+      <div class="row">${fileButtons(g)}</div></details>`;
+  }).join('');
+}
+
 // ---------- Lista ricambi della macchina: Meccanici ed Elettrici ----------
 // Ogni riga della tabella è una voce { kind: 'part', machine, group, … }, così due persone possono compilarla insieme.
 // Foto e PDF stanno nella cartella della macchina; la voce { kind: 'pfile', file, group } dice in quale lista vanno.
 const PART_GROUPS = { mec: 'Meccanici', ele: 'Elettrici' }, PART_ICON = { mec: 'gear', ele: 'bolt' };
 const PART_FIELDS = [['name', 'Descrizione', 'es. Cuscinetto nastro uscita'], ['pn', 'Codice', 'es. 6205-2RS'], ['brand', 'Marca', 'es. SKF'], ['qty', 'Quantità', 'es. 2'], ['info', 'Note', 'es. fornitore, posizione']];
-const partGroups = () => new Map(loadEntries().filter(e => e.kind === 'pfile' && !e.deleted).map(e => [e.file, e.group]));
+const partGroups = () => fileGroups('pfile');
 const partsOf = (id, group) => loadEntries().filter(e => e.kind === 'part' && e.machine === id && !e.deleted && (!group || e.group === group)).sort((a, b) => a.created - b.created);
 function partsSection(m) {
   const groups = partGroups();
@@ -1989,8 +2009,7 @@ function partsSection(m) {
       ${files.length ? docsList(files) : ''}
       ${rows.length || files.length ? '' : '<p class="muted">Nessun ricambio: compila la tabella oppure carica foto e PDF.</p>'}
       <div class="row"><button class="btn" data-act="new-part" data-id="${g}">${ic('add')}Riga in tabella</button>
-        <button class="btn ghost" data-act="add-part-file" data-id="${g}">${ic('upload')}Foto o PDF</button>
-        <button class="btn ghost touch" data-act="shoot" data-id="${g}">${ic('camera')}Scatta foto</button>
+        ${fileButtons(g)}
         ${rows.length ? `<button class="btn ghost" data-act="export-parts" data-id="${g}">${ic('download')}Excel</button>` : ''}</div></details>`;
   }).join('');
 }
@@ -2014,18 +2033,18 @@ async function addPartFiles(group, files) {
   files = files.filter(f => f.type.startsWith('image/') || f.type === 'application/pdf');
   if (!files.length || !byId(machine)) return toast('Qui si possono aggiungere solo foto e PDF', 'err');
   await addFiles(files, machine);
-  saveEntries([...loadEntries(), ...items().slice(-files.length).map(f => ({ id: crypto.randomUUID(), kind: 'pfile', group, file: f.id, date: '', updated: Date.now() }))]);
+  saveEntries([...loadEntries(), ...items().slice(-files.length).map(f => ({ id: crypto.randomUUID(), kind: SHEETS[group] ? 'mfile' : 'pfile', group, file: f.id, date: '', updated: Date.now() }))]);
   localStorage.diaryDirty = '1';
-  toast(files.length === 1 ? 'File aggiunto ai ricambi' : files.length + ' file aggiunti ai ricambi', 'ok');
+  toast((files.length === 1 ? 'File aggiunto' : files.length + ' file aggiunti') + (SHEETS[group] ? ': ' + SHEETS[group] : ' ai ricambi'), 'ok');
   changed();
-  readPhotos();
+  if (!SHEETS[group]) readPhotos();
 }
 function exportParts(group) {
   const m = byId(S.path.at(-1));
   saveBlob(new Blob([xlsx([PART_FIELDS.map(f => f[1]), ...partsOf(m.id, group).map(p => PART_FIELDS.map(([k]) => p[k] || ''))], 'Ricambi ' + PART_GROUPS[group])], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Ricambi ${PART_GROUPS[group]} ${m.name} ${today()}.xlsx`);
 }
-// Dove vanno le foto scelte o scattate: lista ricambi, componente o documenti della cartella aperta.
-const addTo = (to = '', files) => to.startsWith('cover:') ? addCover(to.slice(6), files) : Object.hasOwn(PART_GROUPS, to) ? addPartFiles(to, files) : to ? addPhotos(to, files) : uploadFiles(files);
+// Dove vanno le foto scelte o scattate: schemi e layout, lista ricambi, componente o documenti della cartella aperta.
+const addTo = (to = '', files) => to.startsWith('cover:') ? addCover(to.slice(6), files) : Object.hasOwn(PART_GROUPS, to) || Object.hasOwn(SHEETS, to) ? addPartFiles(to, files) : to ? addPhotos(to, files) : uploadFiles(files);
 
 // IP doppi: si confrontano tutti i componenti della macchina e delle sue sottomacchine, che di solito stanno sulla stessa rete.
 function ipClashes(machine) {
@@ -2613,6 +2632,7 @@ const ACTIONS = {
   'ask-pdf': id => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); S.chatDoc = id; S.chat = []; S.back = S.tab; S.log = S.logDay = null; S.tab = 'assistant'; render('fwd'); scrollTo(0, 0); },
   'chat-doc-off': () => { S.chatDoc = ''; S.chat = []; S.tab = S.back || 'manuals'; render('back'); },
   'chat-clear': () => { S.chat = []; render(false); },
+  'toggle-notes': () => { S.notes = !S.notes; render(false); },
   'note-done': id => { const n = loadEntries().find(e => e.id === id); saveNote({ ...n, done: !n.done }); },
   async 'edit-note'(id) {
     const n = loadEntries().find(e => e.id === id);
@@ -2716,7 +2736,7 @@ const ACTIONS = {
   },
   'find-comp': id => { ACTIONS['open-machine'](loadEntries().find(e => e.id === id).machine); flash(id); },
   'find-part': id => { const p = loadEntries().find(e => e.id === id); ACTIONS['open-machine'](p.machine); S.parts[p.group] = true; render(false); flash(id); },
-  'find-note': id => { ACTIONS['open-machine'](loadEntries().find(e => e.id === id).machine); flash(id); },
+  'find-note': id => { ACTIONS['open-machine'](loadEntries().find(e => e.id === id).machine); S.notes = true; render(false); flash(id); },
   'find-code': id => { S.tab = 'tools'; S.tool = 'code'; S.clang = ''; S.cq = codeOf(id).title; S.q = ''; render('fwd'); scrollTo(0, 0); },
   theme: t => { localStorage.theme = t; applyTheme(); render(false); },
   'open-client': id => { S.tab = 'clients'; S.log = S.logDay = null; S.path = [id]; S.q = ''; render('fwd'); scrollTo(0, 0); },
@@ -3024,8 +3044,8 @@ async function saveInk() {
     await addFiles([new File([blob], f.name.replace(COVER, '').replace(/( \(segnata\))?\.\w+$/, '') + ' (segnata).jpg', { type: 'image/jpeg' })], f.parents[0], docDay(f));
     const n = items().at(-1).id, link = photoLinks().find(e => e.file === liveId(f.id)); // se era la foto di un componente, anche la copia
     if (link) { saveEntries([...loadEntries(), { id: crypto.randomUUID(), kind: 'cphoto', comp: link.comp, file: n, created: Date.now(), date: '', updated: Date.now() }]); localStorage.diaryDirty = '1'; }
-    const group = partGroups().get(liveId(f.id)); // lo stesso per le foto dei ricambi
-    if (group) { saveEntries([...loadEntries(), { id: crypto.randomUUID(), kind: 'pfile', group, file: n, date: '', updated: Date.now() }]); localStorage.diaryDirty = '1'; }
+    const group = partGroups().get(liveId(f.id)) || sheetGroups().get(liveId(f.id)); // lo stesso per ricambi, schemi e layout
+    if (group) { saveEntries([...loadEntries(), { id: crypto.randomUUID(), kind: SHEETS[group] ? 'mfile' : 'pfile', group, file: n, date: '', updated: Date.now() }]); localStorage.diaryDirty = '1'; }
     stopInk();
     V.list = [...V.list.slice(0, V.i + 1), n, ...V.list.slice(V.i + 1)]; V.i++;
     changed(); showMedia();
