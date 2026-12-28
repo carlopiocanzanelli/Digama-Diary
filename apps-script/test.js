@@ -106,11 +106,11 @@ const inv = ok('invita'), luca = post('iscriviti', who('Luca', "D’Angelo", 'du
 assert.match(post('iscriviti', who('Terzo', 'Uomo', 'x', inv), '').error, /invito/);
 assert.match(post('invita', {}, '').error, /scaduto/);
 // un utente normale non gestisce gli altri
-assert.equal(luca.admin, false); for (const a of ['invita', 'riabilita', 'codice-recupero']) assert.match(post(a, { nome: 'Carlo Rossi' }, luca.token).error, /riservata/);
+assert.equal(luca.admin, false); for (const a of ['invita', 'riabilita', 'codice-recupero', 'sospendi', 'elimina-utente']) assert.match(post(a, { nome: 'Carlo Rossi' }, luca.token).error, /riservata/);
 assert.deepEqual(JSON.parse(JSON.stringify(post('utenti', {}, luca.token).result)), [{ nome: 'Carlo Rossi' }, { nome: "Luca D'Angelo" }]); assert.equal(ok('hello').admin, true); assert.equal(post('hello', {}, luca.token).result.admin, false);
 for (const n of ['Luca', 'Nessuno']) for (let i = 1; i <= 6; i++) assert.match(post('accedi', who(n, "D'Angelo", 'no'), '').error, i < 5 ? /non corretti/ : /disabilitato/);
 assert.match(post('accedi', who('Luca', "D'Angelo", 'due'), '').error, /disabilitato/); assert.ok(post('hello', {}, luca.token).result, 'chi è già dentro continua');
-assert.deepEqual(JSON.parse(JSON.stringify(ok('utenti'))), [{ nome: 'Carlo Rossi', admin: true, disabilitato: false }, { nome: "Luca D'Angelo", admin: false, disabilitato: true }]);
+assert.deepEqual(JSON.parse(JSON.stringify(ok('utenti'))), [{ nome: 'Carlo Rossi', admin: true, sospeso: false, disabilitato: false }, { nome: "Luca D'Angelo", admin: false, sospeso: false, disabilitato: true }]);
 ok('riabilita', { nome: "Luca D'Angelo" }); const l2 = post('accedi', who('LUCA', "d'angelo", 'due'), '').result; assert.ok(l2);
 assert.match(post('recupera', who('Luca', "D'Angelo", 'tre', 'no'), '').error, /non valido/);
 const rc = ok('codice-recupero', { nome: "Luca D'Angelo" }); assert.match(post('recupera', who('Carlo', 'Rossi', 'tre', rc), '').error, /non valido/); // vale solo per quell'utente
@@ -120,6 +120,12 @@ const l4 = post('cambia-password', { attuale: P('tre'), password: P('q') }, l3.t
 for (let i = 0; i < 25; i++) post('accedi', who('Luca', "D'Angelo", 'q'), ''); assert.equal(Object.keys(JSON.parse(props.get("U:luca d'angelo")).accessi).length, 20);
 const l5 = post('accedi', who('Luca', "D'Angelo", 'q'), '').result; post('esci', {}, l5.token); assert.match(post('hello', {}, l5.token).error, /scaduto/);
 const old = JSON.parse(props.get('U:carlo rossi')); for (const k in old.accessi) old.accessi[k] -= 91 * 864e5; const keep = props.get('U:carlo rossi'); props.set('U:carlo rossi', JSON.stringify(old)); assert.match(post('hello').error, /scaduto/); props.set('U:carlo rossi', keep);
+// sospendere ed eliminare: esce subito, non rientra nemmeno con un codice; mai sé stessi
+const eva = who('Eva', 'Verdi', 'e'), E = { nome: 'Eva Verdi' }, reg = () => post('iscriviti', who('Eva', 'Verdi', 'e', 'per-tutti'), '').result.token; let et = reg();
+for (const a of ['sospendi', 'elimina-utente']) { assert.match(post(a, { nome: 'Carlo Rossi', si: true }).error, /il tuo utente/); assert.match(post(a, { nome: 'Nessuno', si: true }).error, /non trovato/); }
+ok('sospendi', { ...E, si: true }); assert.match(post('hello', {}, et).error, /scaduto/); assert.match(post('accedi', eva, '').error, /sospeso/); assert.match(post('recupera', { ...eva, codice: ok('codice-recupero', E) }, '').error, /sospeso/); assert.match(post('iscriviti', who('Eva', 'Verdi', 'e', 'per-tutti'), '').error, /esiste/); assert.equal(ok('utenti').find(u => u.nome === E.nome).sospeso, true);
+ok('sospendi', { ...E, si: false }); et = post('accedi', eva, '').result.token; assert.ok(post('hello', {}, et).result);
+ok('elimina-utente', E); assert.match(post('hello', {}, et).error, /scaduto/); assert.match(post('accedi', eva, '').error, /non corretti/); const et2 = reg(); assert.match(post('hello', {}, et).error, /scaduto/, 'il vecchio accesso non torna valido'); ok('elimina-utente', E);
 // per entrare basta il cognome
 const chi = c => post('chi', { cognome: c }, ''); assert.equal(chi(' ROSSI ').result, 'carlo rossi'); assert.equal(chi('D’Angelo').result, "luca d'angelo"); assert.equal(chi('carlo rossi').result, 'carlo rossi');
 for (const c of ['', 'ossi', 'carlo', null, { a: 1 }]) assert.match(chi(c).error, /non trovato/);

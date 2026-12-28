@@ -74,6 +74,7 @@ function passHash(p, salt) {
 }
 const goodPass = (u, p) => sameKey(passHash(p, u.sale), u.hash);
 function enter(u) { // salva l'utente con un nuovo dispositivo; oltre 20 esce quello non usato da più tempo
+  if (u.sospeso) throw new Error('Account sospeso dall\'amministratore');
   const t = code(), now = Date.now();
   u.accessi = Object.fromEntries(Object.entries(u.accessi).filter(([, d]) => now - d < SESSION).sort((a, b) => b[1] - a[1]).slice(0, MAX_DISPOSITIVI - 1).concat([[sha(t), now]]));
   saveUser(u);
@@ -99,6 +100,14 @@ function goodCode(name, c) {
   return ok;
 }
 function onlyAdmin(s) { if (!s.admin) throw new Error('Funzione riservata all\'amministratore'); }
+// L'utente scelto dall'amministratore, mai sé stesso: così un amministratore resta sempre.
+function other(r, s) {
+  onlyAdmin(s);
+  const k = only(String(r.nome || '')), u = readUser(k);
+  if (!u) throw new Error('Utente non trovato');
+  if (k === s.k) throw new Error('Non puoi sospendere o eliminare il tuo utente');
+  return u;
+}
 // Le uniche azioni possibili senza essere entrati.
 const PUBLIC = {
   // Chi entra scrive solo il cognome (o nome e cognome, se due utenti hanno lo stesso): restituisce il nome completo.
@@ -128,7 +137,7 @@ const PUBLIC = {
     const nome = fullName(r), cod = String(r.codice || '').trim(), old = readUser(only(nome));
     if (r.admin === true) {
       if (!goodCode('KEY_AMM', cod)) throw new Error('Password amministratore non corretta o già usata');
-      const res = setPass(Object.assign(old || { nome, creato: Date.now() }, { admin: true }), r.password); // chi era già iscritto diventa amministratore
+      const res = setPass(Object.assign(old || { nome, creato: Date.now() }, { admin: true, sospeso: false }), r.password); // chi era già iscritto diventa amministratore
       props.deleteProperty('KEY_AMM');
       return res;
     }
@@ -191,8 +200,11 @@ function askAi(url, req) {
 
 const ACTIONS = {
   // I nomi li vedono tutti (firmano le attività), il resto solo l'amministratore.
-  utenti: (r, s) => userKeys().map(readUser).map(u => s.admin ? { nome: u.nome, admin: !!u.admin, disabilitato: u.errori >= MAX_ERRORI } : { nome: u.nome }).sort((a, b) => a.nome.localeCompare(b.nome)),
+  utenti: (r, s) => userKeys().map(readUser).map(u => s.admin ? { nome: u.nome, admin: !!u.admin, sospeso: !!u.sospeso, disabilitato: u.errori >= MAX_ERRORI } : { nome: u.nome }).sort((a, b) => a.nome.localeCompare(b.nome)),
   riabilita: (r, s) => locked(() => { onlyAdmin(s); const u = readUser(only(String(r.nome || ''))); if (u) { u.errori = 0; saveUser(u); } return true; }),
+  // Sospeso: esce subito da tutti i dispositivi e non entra finché non viene riattivato. Eliminato: l'utente non esiste più, ciò che ha scritto resta.
+  sospendi: (r, s) => locked(() => { const u = other(r, s); u.sospeso = r.si === true; if (u.sospeso) u.accessi = {}; saveUser(u); return true; }),
+  'elimina-utente': (r, s) => locked(() => { props.deleteProperty('U:' + only(other(r, s).nome)); return true; }),
   'codice-recupero': (r, s) => locked(() => {
     onlyAdmin(s);
     const u = readUser(only(String(r.nome || ''))), c = code();
@@ -209,6 +221,7 @@ const ACTIONS = {
   'cambia-password': (r, s) => {
     const u = locked(() => {
       const u = readUser(s.k);
+      if (!u) throw new Error('Accesso scaduto: entra di nuovo');
       if ((u.prove || 0) >= 10 && Date.now() - u.provato < 15 * 60e3) throw new Error('Troppi tentativi: riprova tra 15 minuti');
       if (goodPass(u, r.attuale)) { delete u.prove; return setPass(u, r.password); }
       u.prove = (Date.now() - (u.provato || 0) < 15 * 60e3 ? u.prove || 0 : 0) + 1; u.provato = Date.now(); saveUser(u);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Il browser esegue solo il codice di questa pagina (impronte aggiornate da «node test-sicurezza.js scrivi») e parla solo con questi indirizzi. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-6j1z/Y/LivqWQVnZTXxd3MwlqkogiGyr/6IrdHGTTeM=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-/94JCULKoQK+9SuQDNwgJZj91qIlYUT8Y50Yxjc40IY=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Digama Diary</title>
@@ -539,7 +539,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v6.8</span>
+  <span class="ver" title="Versione dell'app">v6.9</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -2211,7 +2211,7 @@ const userSettings = row => `<h2>Il tuo utente</h2>
 ${localStorage.admin ? `
       <h2>Utenti</h2>
       ${row('invite', 'newwin', 'Invita un collega', 'Crea un link per iscriversi, valido una volta e per 7 giorni')}
-      ${row('users', 'person', 'Utenti iscritti', 'Riabilita chi è bloccato o crea un codice per una nuova password')}` : ''}`;
+      ${row('users', 'person', 'Utenti iscritti', 'Sospendi, riattiva o elimina un utente, crea una nuova password')}` : ''}`;
 async function shareLink(title, url) {
   try { await navigator.share({ title, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   await navigator.clipboard.writeText(url);
@@ -2247,11 +2247,20 @@ const USER_ACTIONS = {
   }),
   users: tell(async () => {
     const list = await call('utenti');
-    const v = await sheet('Utenti iscritti', `<div class="list">${list.map(u => `<div class="card"><b>${esc(u.nome)}</b><br><span class="muted">${u.admin ? 'Amministratore · ' : ''}${u.disabilitato ? 'Disabilitato: troppe password sbagliate' : 'Attivo'}</span>
-      <div class="row">${u.disabilitato ? `<button class="btn" value="r:${esc(u.nome)}">Riabilita</button>` : ''}<button class="btn ghost" value="p:${esc(u.nome)}">Nuova password</button></div></div>`).join('')}</div>`, null);
+    const v = await sheet('Utenti iscritti', `<div class="list">${list.map(u => `<div class="card"><b>${esc(u.nome)}</b><br><span class="muted">${u.admin ? 'Amministratore · ' : ''}${u.sospeso ? 'Sospeso' : u.disabilitato ? 'Disabilitato: troppe password sbagliate' : 'Attivo'}</span>
+      <div class="row">${u.sospeso ? `<button class="btn" value="a:${esc(u.nome)}">Riattiva</button>` : `${u.disabilitato ? `<button class="btn" value="r:${esc(u.nome)}">Riabilita</button>` : ''}<button class="btn ghost" value="p:${esc(u.nome)}">Nuova password</button>`}${u.nome === localStorage.me ? '' : `${u.sospeso ? '' : `<button class="btn ghost" value="s:${esc(u.nome)}">Sospendi</button>`}<button class="btn danger" value="e:${esc(u.nome)}">Elimina</button>`}</div></div>`).join('')}</div>`, null);
     if (!v) return;
     const nome = v.slice(2);
     if (v[0] === 'r') { await call('riabilita', { nome }); return toast(nome + ' può entrare di nuovo', 'ok'); }
+    if (v[0] === 'a') { await call('sospendi', { nome, si: false }); return toast(nome + ' può entrare di nuovo', 'ok'); }
+    if (v[0] === 's') {
+      if (!await sheet(`Sospendere ${esc(nome)}?`, '<p class="muted">Esce da tutti i suoi dispositivi appena si collegano a Internet e non può rientrare finché non lo riattivi. Ciò che ha scritto resta.</p>', 'Sospendi', true)) return;
+      await call('sospendi', { nome, si: true }); return toast(nome + ' è sospeso', 'ok');
+    }
+    if (v[0] === 'e') {
+      if (!await confirmSheet(`Eliminare ${esc(nome)}?`, 'L\'account viene cancellato e non si può recuperare. Attività, foto e documenti che ha inserito restano. Se conosce il codice KEY, cambialo nello script Google: altrimenti può iscriversi di nuovo.')) return;
+      await call('elimina-utente', { nome }); return toast(nome + ' è stato eliminato', 'ok');
+    }
     const url = APP_URL + '#recupera=' + await call('codice-recupero', { nome }) + '~' + encodeURIComponent(localStorage.scriptUrl);
     if (await sheet('Nuova password', `<p class="muted">Manda questo link solo a ${esc(nome)}: serve per scegliere una nuova password. Vale una volta e scade tra 7 giorni.</p>`, 'Condividi il link')) await shareLink('Nuova password per Digama Diary', url);
   }),
