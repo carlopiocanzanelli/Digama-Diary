@@ -111,6 +111,12 @@ const l4 = post('cambia-password', { attuale: P('tre'), password: P('q') }, l3.t
 for (let i = 0; i < 25; i++) post('accedi', who('Luca', "D'Angelo", 'q'), ''); assert.equal(Object.keys(JSON.parse(props.get("U:luca d'angelo")).accessi).length, 20);
 const l5 = post('accedi', who('Luca', "D'Angelo", 'q'), '').result; post('esci', {}, l5.token); assert.match(post('hello', {}, l5.token).error, /scaduto/);
 const old = JSON.parse(props.get('U:carlo rossi')); for (const k in old.accessi) old.accessi[k] -= 91 * 864e5; const keep = props.get('U:carlo rossi'); props.set('U:carlo rossi', JSON.stringify(old)); assert.match(post('hello').error, /scaduto/); props.set('U:carlo rossi', keep);
+// codice segreto: 5 errori in tutto (iscrizione e recupero), poi bloccato per un'ora anche se giusto; gli inviti passano
+const inv2 = ok('invita'); props.set('CODICE_ERRORI', '{}');
+for (let i = 0; i < 5; i++) assert.match(post(i % 2 ? 'recupera' : 'iscriviti', who('Luca', "D'Angelo", 'x', 'prova' + i), '').error, /non valido|non corretta/);
+for (const a of ['recupera', 'iscriviti']) assert.match(post(a, who('Luca', "D'Angelo", 'x', 'chiave-123'), '').error, /Troppi codici sbagliati: riprova tra 60 minuti/);
+assert.ok(post('iscriviti', who('Con', 'Invito', 'x', inv2), '').result); props.delete('U:con invito');
+props.set('CODICE_ERRORI', JSON.stringify({ n: 5, fine: Date.now() - 1 })); assert.ok(post('recupera', who('Luca', "D'Angelo", 'x', 'chiave-123'), '').result); assert.equal(props.get('CODICE_ERRORI'), '{}');
 ctx.esciTutti(); assert.match(post('hello').error, /scaduto/); TOK = post('accedi', who('Carlo', 'Rossi', 'uno'), '').result.token;
 const { root, user } = ok('hello');
 assert.equal(user, 'Carlo Test');

@@ -88,7 +88,16 @@ function session(token) {
   if (Date.now() - used > DAY) locked(() => { const v = readUser(m[1]); if (v && v.accessi[h]) { v.accessi[h] = Date.now(); saveUser(v); } });
   return { k: m[1], h };
 }
-const isMaster = c => { const key = props.getProperty('KEY'); return !!key && sameKey(c, key); };
+// Controlla il codice segreto (KEY). Dopo 5 codici sbagliati non lo accetta più per un'ora, nemmeno se è giusto; gli inviti validi continuano a funzionare.
+// Per sbloccarlo subito: elimina la proprietà CODICE_ERRORI.
+function isMaster(c) {
+  const now = Date.now(), key = props.getProperty('KEY'), t = JSON.parse(props.getProperty('CODICE_ERRORI') || '{}'), n = t.fine > now ? t.n : 0;
+  if (JSON.parse(props.getProperty('INVITI') || '{}')[sha(c)] > now) return false; // è un invito
+  if (n >= MAX_ERRORI) throw new Error('Troppi codici sbagliati: riprova tra ' + Math.ceil((t.fine - now) / 60e3) + ' minuti');
+  const ok = !!key && sameKey(c, key);
+  props.setProperty('CODICE_ERRORI', JSON.stringify(ok ? {} : { n: n + 1, fine: now + 36e5 }));
+  return ok;
+}
 // Le uniche azioni possibili senza essere entrati.
 const PUBLIC = {
   // Disabilitato = nessun nuovo accesso; i dispositivi già dentro continuano. Un nome inesistente risponde allo stesso modo.
