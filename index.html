@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Il browser esegue solo il codice di questa pagina (impronte aggiornate da «node test-sicurezza.js scrivi») e parla solo con questi indirizzi. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-qi0Eh4iN3khy7cHYp1RqWkIo4/jFcfO6zG9hWH2yKqg=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-803vlws8q7A+d5eeS1E4E761RN+2vdUE0Iuv938uLi8=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Digama Diary</title>
@@ -437,7 +437,7 @@
   @media print { body > *:not(#label), body::before { display: none !important; } body { background: #fff; } #label { display: block; } #label img { width: 80mm; } }
 
   #lock { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; background: var(--bg); }
-  #lock[open] { display: grid; place-items: center; animation: none; } #lock form { width: min(380px, 100%); text-align: center; } #lock .btn { justify-content: center; }
+  #lock[open] { display: grid; place-items: center; animation: none; } #lock form { width: min(380px, 100%); text-align: center; } #lock .btn { justify-content: center; } #lock label { text-align: left; }
   #lock .bubble { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto; border-radius: 24px; background: var(--sky-soft); color: var(--link); }
 
   body.only :is(.tabbar, #ai-btn, #settings, #v-q, main [data-act=ask-pdf], main [data-act=new-window]) { display: none !important; }
@@ -539,7 +539,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v6.5</span>
+  <span class="ver" title="Versione dell'app">v6.6</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -675,7 +675,9 @@ const newId = () => 'local-' + crypto.randomUUID();
 const configured = () => !!(localStorage.scriptUrl && localStorage.scriptKey);
 
 const isFolder = i => i.mimeType === FOLDER;
-const isDoc = i => !isFolder(i) && i.name !== DIARY_FILE;
+const COVER = 'Copertina · '; // loghi e copertine caricati apposta: si riconoscono dal nome e non compaiono tra i documenti
+const isCover = i => i.name.startsWith(COVER);
+const isDoc = i => !isFolder(i) && i.name !== DIARY_FILE && !isCover(i);
 const inside = id => items().filter(i => i.parents?.includes(id));
 const foldersIn = id => inside(id).filter(isFolder).sort((a, b) => a.name.localeCompare(b.name));
 const docsIn = id => inside(id).filter(isDoc).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
@@ -812,7 +814,7 @@ const VIEWS = {
     const top = docs.filter(d => seen[d.id]).sort((a, b) => seen[b.id] - seen[a.id] || a.name.localeCompare(b.name)).slice(0, 5);
     const more = (tab, label) => `<button class="more" data-act="go-tab" data-id="${tab}">${label}</button>`;
     const stat = (icon, n, label, tab) => `<div class="card link stat" data-act="go-tab" data-id="${tab}"><div class="bubble">${ic(icon)}</div><div><b class="count" data-to="${n}">0</b><span class="muted">${label}</span></div></div>`;
-    return `<section class="hero vid" data-video="robot-bianco"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${me || localStorage.who ? ', ' + esc((me || localStorage.who).split(' ')[0]) : ''} <span class="wave">👋</span></h1>
+    return `<section class="hero vid" data-video="robot-bianco"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${me ? ', ' + esc(me.split(' ')[0]) : ''} <span class="wave">👋</span></h1>
         <p>${longDate(today())}</p></section>
       <label class="search" style="margin-top:14px">${ic('search')}<input data-search placeholder="Cerca IP, matricole, note, clienti…" value="${esc(S.q)}"></label>
       <div id="results">${S.q.trim() ? searchResults(S.q) : `<div class="stats">${stat('calendar', week, 'interventi questa settimana', 'calendar')}${stat('book', entries.length, 'attività nel diario', 'diary')}${stat('client', clientsList().length, 'clienti', 'clients')}${stat('file', docs.length, 'documenti', 'manuals')}</div>
@@ -877,15 +879,8 @@ const VIEWS = {
       <div class="grow"><b>${title}</b><br><span class="muted">${sub}</span></div>${extra || ic('chevron')}</div>`;
     return `<div class="page-head"><div class="grow"><h1>Impostazioni</h1></div></div>
       <h2>Google Drive</h2>
-      ${row('connect', 'cloud', configured() ? 'Collegato' : 'Non collegato',
-        configured() ? `${localStorage.who ? esc(localStorage.who) + ' · ' : ''}sincronizzazione automatica${last ? '<br>Ultima sincronizzazione: ' + last : ''}` : 'Tocca per collegare lo script Google')}
-      ${configured() ? row('sync-now', 'sync', 'Sincronizza ora', `<span id="sync-state">${syncState()}</span>`) : ''}
-      ${configured() ? `<h2>Altri dispositivi</h2>${row('share-link', 'newwin', 'Collega un altro dispositivo', 'Manda il link al telefono e aprilo: si collega da solo')}` : ''}
-      <h2>Chi usa questo dispositivo</h2>
-      ${row('my-name', 'person', localStorage.me ? esc(localStorage.me) : 'Imposta il tuo nome', 'Firma ciò che aggiungi da qui')}
-      <h2>Sicurezza</h2>
-      ${row('qr-pass', 'shield', qrPass() ? 'Password impostata' : 'Imposta la password', qrPass() ? 'Si chiede all\'apertura e dai QR. Tocca per cambiarla su tutti i dispositivi' : 'Si chiede all\'apertura dell\'app e ogni volta che si inquadra un QR')}
-      ${qrPass() ? row('rec-pass', 'history', recPass() ? 'Password di recupero impostata' : 'Imposta la password di recupero', recPass() ? 'Serve se dimentichi l\'altra. Tocca per cambiarla' : 'Per rientrare se dimentichi la password') : ''}
+      ${row('sync-now', 'sync', 'Sincronizza ora', `<span id="sync-state">${syncState()}</span>${last ? '<br>Ultima sincronizzazione: ' + last : ''}`)}
+      ${userSettings(row)}
       <h2>Aspetto</h2>
       <div class="chips">${[['auto', 'Automatico'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([k, l]) => `<button class="chip ${(localStorage.theme || 'auto') === k ? 'on' : ''}" data-act="theme" data-id="${k}">${l}</button>`).join('')}</div>
       <h2>App</h2>
@@ -940,7 +935,7 @@ const VIEWS = {
       <label class="search" style="margin-top:14px">${ic('search')}<input data-search placeholder="Cerca IP, matricole, note, clienti…" value="${esc(S.q)}"></label>
       <div id="results">${VIEWS.clientsRoot()}</div>`;
 
-    const here = machine || client, inComp = new Set(photoLinks().map(e => e.file)), parts = partGroups(), docs = docsIn(here.id).filter(d => !inComp.has(d.id) && !parts.has(d.id)), machines = machinesOf(client.id);
+    const here = machine || client, inComp = new Set(photoLinks().map(e => e.file)), parts = partGroups(), docs = docsIn(here.id).filter(d => !inComp.has(d.id) && !parts.has(d.id) && (machine || d.id !== coverEntry(client.id)?.file)), machines = machinesOf(client.id);
     // Intestazione: indietro, nome, e un solo menu ⋯ per le azioni meno frequenti.
     const head = `<div class="page-head">${S.only ? `<button class="mini" data-act="only-exit" title="Esci">${ic('close')}</button>` : `<button class="mini" data-act="crumb" data-id="${S.path.length - 1}" title="Indietro">${ic('back')}</button>`}
       <div class="grow"><h1>${esc(here.name)}<button class="log-q" data-act="open-log" data-id="${here.id}" title="Log attività" aria-label="Log attività">${ic('clock')}Log</button></h1><span class="muted">${machine ? (parent.id === client.id ? 'Macchina di ' : 'Parte di ' + esc(parent.name) + ' · ') + esc(client.name)
@@ -1283,39 +1278,20 @@ async function addFiles(files, parent, day = '') {
 // ---------- Collegamento a Google Drive (tramite lo script Google, vedi apps-script/Code.gs) ----------
 // Lo script gira nel tuo account Google: niente accessi che scadono, la sincronizzazione è sempre automatica.
 async function call(action, data = {}) {
+  const key = localStorage.scriptKey || '';
+  if (!key) throw new Error('Entra con il tuo utente');
+  try { return await send(localStorage.scriptUrl, { ...data, action, key }); }
+  catch (e) { if (/^Accesso scaduto/.test(e.message) && key === localStorage.scriptKey) expired(); throw e; }
+}
+async function send(url, data) {
   // Corpo di testo semplice: il browser non fa la richiesta preliminare che Apps Script non gestisce.
-  const r = await fetch(localStorage.scriptUrl, { method: 'POST', body: JSON.stringify({ ...data, action, key: localStorage.scriptKey }) })
+  const r = await fetch(url, { method: 'POST', body: JSON.stringify(data) })
     .catch(() => { throw new Error(navigator.onLine ? 'Script Google non raggiungibile: l\'indirizzo deve finire con /exec e l\'accesso deve essere "Chiunque".' : 'Sei offline'); });
   if (!r.ok) throw new Error(`Lo script Google non risponde (${r.status})`);
   let j;
   try { j = await r.json(); } catch { throw new Error('Risposta non valida: controlla l\'indirizzo dello script e che sia pubblicato per "Chiunque".'); }
   if (j.error) throw new Error(j.error);
   return j.result;
-}
-
-async function connect() {
-  const v = await sheet('Collega Google Drive', `
-    <p class="muted">Incolla l'indirizzo dell'app web dello script Google e la chiave segreta. Le trovi seguendo le istruzioni nel README.</p>
-    <label>Indirizzo dello script<input name="url" type="url" required placeholder="https://script.google.com/macros/s/…/exec" value="${esc(localStorage.scriptUrl)}"></label>
-    <label>Chiave segreta<input name="key" required autocomplete="off" value="${esc(localStorage.scriptKey)}"></label>`, 'Collega');
-  if (v) await link(v.url, v.key);
-}
-
-// Salva indirizzo e chiave solo se lo script risponde; altrimenti rimette quelli di prima.
-async function link(url, key) {
-  if (!okScript(url.trim())) return toast('Indirizzo non valido: deve essere https://script.google.com/macros/s/…/exec', 'err');
-  const prev = { scriptUrl: localStorage.scriptUrl, scriptKey: localStorage.scriptKey };
-  localStorage.scriptUrl = url.trim(); localStorage.scriptKey = key.trim();
-  try {
-    const { user, ai } = await call('hello');
-    localStorage.who = user; localStorage.ai = ai ? '1' : '';
-    toast('Google Drive collegato ✓', 'ok');
-    sync(true);
-  } catch (e) {
-    for (const [k, val] of Object.entries(prev)) val ? localStorage[k] = val : localStorage.removeItem(k);
-    toast(e.message, 'err');
-  }
-  render(false);
 }
 
 // Quando un elemento creato offline arriva su Drive, il suo id provvisorio va sostituito ovunque.
@@ -1342,8 +1318,8 @@ function replaceId(a, b) {
 // Invia a Drive tutto ciò che è stato fatto sul dispositivo. Restituisce quante modifiche ha inviato.
 async function pushPending() {
   let n = 0;
-  const { root: rid, user, ai } = await call('hello');
-  localStorage.who = user; localStorage.ai = ai ? '1' : '';
+  const { root: rid, ai } = await call('hello');
+  localStorage.ai = ai ? '1' : '';
   if (root() !== rid) replaceId(root(), rid);
   // Prima le cartelle padre, poi i figli: si prende sempre un elemento il cui padre è già su Drive.
   let next;
@@ -1475,7 +1451,7 @@ function applyOps(list) {
 // ponytail: salva offline tutte le foto e i documenti; i video si scaricano solo quando li apri (pesano troppo).
 // Se l'archivio diventa enorme, aggiungere "salva solo questo".
 async function sync(manual = false) {
-  if (!configured()) { if (manual) connect(); return; }
+  if (!configured()) { if (manual) unlock(); return; }
   if (!navigator.onLine) { if (manual) toast('Sei offline: le modifiche partono da sole al ritorno della connessione.'); return; }
   if (busy) { again = true; return; }
   busy = true; updateStatus();
@@ -1487,7 +1463,7 @@ async function sync(manual = false) {
     refresh();
     const cache = await caches.open('files');
     let got = 0;
-    for (const f of items().filter(i => isDoc(i) && !i.pending && !isVideo(i) && !cached.has(i.id))) {
+    for (const f of items().filter(i => (isDoc(i) || isCover(i)) && !isFolder(i) && !i.pending && !isVideo(i) && !cached.has(i.id))) {
       await cache.put(fileKey(f.id), new Response(await downloadBlob(f), { headers: { 'Content-Type': f.mimeType } }));
       cached.add(f.id); got++;
     }
@@ -1543,34 +1519,9 @@ function context() {
 }
 
 // from: attività da duplicare (stessi dati, nuova data)
-// Nome di chi usa il dispositivo. Può anche firmare le attività già scritte (la prima volta) o correggere quelle col nome vecchio.
 function signFiles(ids) {
   saveEntries([...loadEntries(), ...ids.map(file => ({ id: crypto.randomUUID(), kind: 'by', file, author: localStorage.me, date: '', updated: Date.now() }))]);
   localStorage.diaryDirty = '1';
-}
-async function askName() {
-  const prev = localStorage.me || '', signable = e => !e.deleted && (!e.kind || e.kind === 'note' || e.kind === 'by');
-  const old = prev ? loadEntries().filter(e => signable(e) && e.author === prev).length : 0;
-  const unsignedFiles = () => items().filter(i => isDoc(i) && !fileBy(i.id)).map(i => i.id);
-  const free = loadEntries().filter(e => signable(e) && !e.author).length + unsignedFiles().length;
-  const check = (name, on, text) => `<label class="check"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span>${text}</span></label>`;
-  const v = await sheet('Come ti chiami?', `<p class="muted">Il nome comparirà su attività, note, foto e documenti che aggiungi da questo dispositivo.</p>
-    <label>Nome<input name="me" required maxlength="40" autofocus autocomplete="off" list="authors" value="${esc(prev)}" placeholder="es. Mario Rossi"></label>
-    <datalist id="authors">${people().map(a => `<option value="${esc(a)}">`).join('')}</datalist>
-    ${old ? check('rename', true, `Se cambi nome, aggiorna anche ciò che è firmato «${esc(prev)}» (${old})`) : ''}
-    ${free ? check('claim', false, `Attività, note, foto e documenti già presenti senza nome sono miei (${free})`) : ''}`);
-  const typed = v?.me?.trim().replace(/\s+/g, ' ');
-  if (!typed) return false;
-  const me = people().find(a => a.toLowerCase() === typed.toLowerCase() && a !== prev) || typed; // stesso nome scritto diverso: non crea una seconda persona
-  localStorage.me = me;
-  if (v.rename && me !== prev || v.claim) {
-    saveEntries(loadEntries().map(e => signable(e) && (e.author ? v.rename && e.author === prev : v.claim) ? { ...e, author: me, updated: Date.now() } : e));
-    localStorage.diaryDirty = '1';
-  }
-  if (v.claim) signFiles(unsignedFiles());
-  toast('Ciao ' + me.split(' ')[0] + ' 👋', 'ok');
-  changed();
-  return true;
 }
 
 async function editEntry(id, date, from) {
@@ -1715,7 +1666,7 @@ function dictate(btn, field) {
 const placeOf = id => byId(id) ? byId(chain(id)[0]).name + (chain(id).length > 1 ? ' › ' + mLabel(byId(id)) : '') : '';
 function aiContext(found = '') {
   const name = id => byId(id)?.name || '', where = placeOf, spares = partGroups();
-  const L = [`Sei l'assistente di Digama Diary, il diario di lavoro condiviso di un gruppo di programmatori PLC che integrano celle di pallettizzazione con robot KUKA e ABB. Ti scrive ${localStorage.me || localStorage.who || 'un tecnico'}: «io» e «mie» si riferiscono alle attività e note firmate con questo nome.
+  const L = [`Sei l'assistente di Digama Diary, il diario di lavoro condiviso di un gruppo di programmatori PLC che integrano celle di pallettizzazione con robot KUKA e ABB. Ti scrive ${localStorage.me || 'un tecnico'}: «io» e «mie» si riferiscono alle attività e note firmate con questo nome.
 Oggi è ${longDate(today())} (${today()}). Rispondi in italiano, in modo chiaro e pratico, con elenchi quando servono.
 Puoi rispondere a domande su qualsiasi argomento, non solo sul lavoro: usa le tue conoscenze.
 Quando la domanda riguarda il suo lavoro (clienti, macchine, componenti, note, attività, documenti) usa i dati qui sotto e, se un dato non c'è, dillo senza inventare.
@@ -2090,7 +2041,7 @@ async function saveBlob(blob, name) {
 const coverEntry = id => loadEntries().filter(e => e.kind === 'cover' && e.machine === id).sort((a, b) => b.updated - a.updated)[0];
 const coverOf = id => { const f = byId(coverEntry(id)?.file); return f && isImage(f) && cached.has(f.id) ? f : null; };
 async function pickCover(id) {
-  const photos = descendants(id).filter(isImage), now = coverEntry(id)?.file;
+  const now = coverEntry(id)?.file, photos = descendants(id).filter(f => isImage(f) && (!isCover(f) || f.id === now));
   const p = sheet('Foto di copertina', `<div class="row2"><button type="button" class="btn touch" data-pick="pick-camera" style="justify-content:center">${ic('camera')}Scatta foto</button><button type="button" class="btn" data-pick="pick-photo" style="justify-content:center">${ic('image')}Galleria</button></div>
     ${photos.length ? '<p class="muted">Oppure scegline una già caricata:</p>' : ''}<div class="gallery pick">${photos.map(f => `<button class="media ${f.id === now ? 'sel' : ''}" value="${f.id}" title="${esc(f.name)}">${thumbHtml(f)}</button>`).join('')}</div>
     ${byId(now) ? '<button class="btn ghost" value="none">Togli la copertina</button>' : ''}`, null);
@@ -2106,12 +2057,14 @@ function setCover(id, file) {
   const old = coverEntry(id);
   saveEntries([...loadEntries().filter(e => e.id !== old?.id), { id: old?.id || crypto.randomUUID(), kind: 'cover', machine: id, file: file && liveId(file), date: '', updated: Date.now() }]);
   localStorage.diaryDirty = '1';
+  const gone = byId(old?.file);
+  if (gone && isCover(gone) && gone.id !== file) trashItem(gone.id); // caricata solo come copertina: sostituita, va nel Cestino
   changed();
 }
-async function addCover(id, files) { // la foto resta anche tra i documenti del cliente o della macchina
+async function addCover(id, files) {
   const f = files.find(f => f.type.startsWith('image/'));
   if (!f || !byId(id = liveId(id))) return toast('Nessuna foto aggiunta', 'err');
-  await addFiles([f], id);
+  await addFiles([new File([f], COVER + f.name, { type: f.type })], id);
   setCover(id, items().at(-1).id);
   toast('Copertina aggiornata', 'ok');
 }
@@ -2138,84 +2091,182 @@ function labelCanvas(m) {
 }
 async function qrLabel(id) {
   if (isLocal(id)) return toast('Macchina non ancora su Drive: collegati a internet e riprova tra poco', 'err');
-  if (!qrPass() && !await setQrPass()) return; // niente etichette senza password
   const m = byId(id), c = labelCanvas(m), src = c.toDataURL();
-  const a = await sheet('Etichetta QR', `<img class="qr-img" src="${src}" alt="QR di ${esc(m.name)}"><p class="muted">Stampala e mettila nel quadro: inquadrandola si apre questa scheda, solo sui dispositivi collegati all'app e con la password. Da lì si vede e si modifica solo questa macchina.</p>
+  const a = await sheet('Etichetta QR', `<img class="qr-img" src="${src}" alt="QR di ${esc(m.name)}"><p class="muted">Stampala e mettila nel quadro: inquadrandola si apre questa scheda, solo per chi ha un utente. Da lì si vede e si modifica solo questa macchina.</p>
     <div class="menu"><button class="btn" value="print">${ic('file')}Stampa</button><button class="btn ghost" value="save">${ic('download')}Salva immagine</button></div>`, null);
   if (a === 'save') c.toBlob(b => saveBlob(b, `QR ${m.name}.png`));
   if (a === 'print') { const img = new Image(); img.src = src; await img.decode(); $('label').replaceChildren(img); print(); }
 }
-// Password comune chiesta all'apertura dell'app, dopo 15 minuti in secondo piano e a ogni QR. Nel diario c'è solo la sua impronta (PBKDF2), mai la password: { kind: 'qrpass', salt, hash }.
-const qrPass = () => loadEntries().find(e => e.kind === 'qrpass' && !e.deleted);
-// Password di recupero, stessa forma: serve solo a sceglierne una nuova. Finché non è impostata vale la chiave dello script, per non restare chiusi fuori.
-const recPass = () => loadEntries().find(e => e.kind === 'recpass' && !e.deleted);
-const passOk = async (text, p) => await passHash(text, p.salt, p.rounds) === p.hash;
+// ---------- Utente: iscrizione, accesso, blocco dello schermo ----------
+// La password non lascia mai il dispositivo: allo script Google va solo un'impronta (serverPass). Un'altra impronta resta qui, per riaprire l'app anche senza internet.
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-async function passHash(text, salt, rounds = 300000) {
+async function passHash(text, salt, rounds) {
   const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(text.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: rounds }, key, 256));
 }
-async function savePass(kind, text) {
-  const salt = crypto.randomUUID(), rounds = 600000, hash = await passHash(text, salt, rounds);
-  saveEntries([...loadEntries().filter(e => e.id !== kind), { id: kind, kind, salt, hash, rounds, date: '', updated: Date.now() }]);
-  localStorage.diaryDirty = '1';
+const ROUNDS = 600000, serverPass = (name, pass) => passHash(pass, 'digama-diary:' + name.normalize('NFC').trim().replace(/\s+/g, ' ').replace(/’/g, "'").toLowerCase(), ROUNDS);
+const stay = () => localStorage.stay === '1', mustAsk = () => !configured() || !stay(); // «Resta collegato»: niente password a ogni apertura
+async function entered(r, pass) {
+  const salt = crypto.randomUUID(), hash = await passHash(pass, salt, ROUNDS);
+  Object.assign(localStorage, { scriptKey: r.token, me: r.nome, ai: r.ai ? '1' : '', pass: JSON.stringify({ salt, rounds: ROUNDS, hash }) });
+  delete localStorage.passTries;
 }
-const passField = (name, label) => `<label>${label}<input name="${name}" required minlength="8" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`;
-async function setQrPass() {
-  const v = await sheet(qrPass() ? 'Cambia la password' : 'Password dell\'app', `<p class="muted">Verrà chiesta all'apertura dell'app e ogni volta che si inquadra un QR. È la stessa per tutti i dispositivi: comunicala solo al tuo collega.</p>
-    ${passField('pass', 'Nuova password (almeno 8 caratteri)')}${recPass() ? '' : passField('rec', 'Password di recupero, se dimentichi l\'altra')}`);
-  if (!v) return false;
-  if (v.rec ? v.rec === v.pass : recPass() && await passOk(v.pass, recPass())) { toast('Le due password devono essere diverse', 'err'); return false; }
-  await savePass('qrpass', v.pass);
-  if (v.rec) await savePass('recpass', v.rec);
-  toast('Password salvata', 'ok');
-  changed();
-  return true;
+// Lo script non riconosce più questo dispositivo (password cambiata, utente rimosso, 90 giorni senza usarlo). Le modifiche non ancora inviate restano qui.
+function expired(text = 'Accesso scaduto: entra di nuovo.') {
+  delete localStorage.scriptKey; delete localStorage.pass; delete localStorage.passTries;
+  unlock(); drawLock('accedi', text);
 }
-async function setRecPass() {
-  const v = await sheet('Password di recupero', `<p class="muted">Serve solo se dimentichi la password dell'app: la inserisci e ne scegli una nuova. Conservala in un posto sicuro, fuori dall'app.</p>${passField('rec', 'Password di recupero (almeno 8 caratteri)')}`);
-  if (!v) return;
-  if (await passOk(v.rec, qrPass())) return toast('Le due password devono essere diverse', 'err');
-  await savePass('recpass', v.rec);
-  toast('Password di recupero salvata', 'ok');
-  changed();
+const secret = (name, label, auto) => `<label>${label}<input type="password" name="${name}" required minlength="8" maxlength="100" autocomplete="${auto}"></label>`;
+const NEW_PASS = secret('password', 'Password (almeno 8 caratteri)', 'new-password') + secret('ripeti', 'Ripeti la password', 'new-password');
+const LOCK = {
+  sblocca: { text: 'Inserisci la tua password.', btn: 'Apri', links: ['accedi', 'recupera'], body: () => secret('password', 'Password', 'current-password') },
+  accedi: { link: 'Entra con un altro utente', text: 'Entra con il tuo utente.', btn: 'Accedi', links: ['iscriviti', 'recupera'], body: () => secret('password', 'Password', 'current-password') },
+  iscriviti: { link: 'Iscriviti', text: 'Crea il tuo utente. Il nome firmerà ciò che aggiungi. Per il primo utente il codice è la chiave segreta dello script Google.', btn: 'Iscriviti', links: ['accedi'], body: () => NEW_PASS + `<label>Codice d'invito<input name="codice" required maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(invite)}"></label>` },
+  recupera: { link: 'Password dimenticata?', text: 'Serve la chiave segreta dello script Google: è la proprietà KEY in Impostazioni progetto → Proprietà dello script.', btn: 'Salva la nuova password', links: ['accedi'], body: () => NEW_PASS + secret('codice', 'Chiave segreta', 'off') },
+};
+let unlocking, lockDone, invite = '', linkUrl = '';
+// Link «Invita un collega» (#invito=codice~indirizzo) e «Collega un altro dispositivo» (#accedi=~indirizzo). Non restano nella barra degli indirizzi.
+function readLink(t) {
+  const m = /#(?:invito|accedi)=([\w-]*)~([^\s#]+)$/.exec(String(t || '').trim());
+  try { return m && { code: m[1], url: decodeURIComponent(m[2]) }; } catch { return null; }
 }
-// Copre tutta l'app finché la password non è giusta. Ogni 5 errori si aspetta, ogni volta il doppio: 30 secondi, 1 minuto, 2… fino a un'ora.
-let unlocking;
-const unlock = () => unlocking ||= new Promise(done => {
-  const d = $('lock'); let ok = false;
-  d.innerHTML = `<form method="dialog"><div class="bubble">${ic('shield')}</div><h3>Digama Diary</h3><p class="muted">Inserisci la password.</p>
-    <input type="password" name="pass" required autocomplete="off" autofocus aria-label="Password"><p class="clash" role="alert"></p><button class="btn">Apri</button>
-    ${recPass() || configured() ? '<button type="button" class="btn ghost" data-lost>Password dimenticata?</button>' : ''}</form>`;
-  const f = d.querySelector('form'), say = t => f.querySelector('.clash').textContent = t, btn = f.querySelector('button');
-  let lost = false; // recupero: poi si sceglie una password nuova
-  if (f.querySelector('[data-lost]')) f.querySelector('[data-lost]').onclick = e => { lost = true; e.target.remove(); f.querySelector('.muted').textContent = `Inserisci la ${recPass() ? 'password di recupero' : 'chiave segreta dello script Google'}: poi sceglierai una nuova password.`; f.pass.value = ''; f.pass.focus(); say(''); };
+function takeInvite() {
+  if (!/^#(invito|accedi|connect)=/.test(location.hash)) return;
+  const l = readLink(location.hash);
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!l || !okScript(l.url)) return toast('Link non valido o vecchio: chiedine uno nuovo', 'err');
+  // Un link altrui manderebbe i dati di questo dispositivo nel Drive di un estraneo.
+  if (localStorage.scriptUrl && localStorage.scriptUrl !== l.url) return toast('Questo link è di un altro Google Drive: non lo uso', 'err');
+  if (configured()) return toast('Sei già entrato come ' + localStorage.me);
+  invite = l.code; linkUrl = l.url;
+  if ($('lock').open) drawLock(invite ? 'iscriviti' : 'accedi');
+}
+function drawLock(mode, error = '') {
+  const L = LOCK[mode], here = mode === 'sblocca';
+  $('lock').innerHTML = `<form method="dialog"><div class="bubble">${ic('shield')}</div><h3>${here ? 'Ciao ' + esc(localStorage.me) : 'Digama Diary'}</h3><p class="muted">${L.text}</p>
+    ${here ? '' : `<label>Nome<input name="nome" required maxlength="40" autocomplete="given-name"></label><label>Cognome<input name="cognome" required maxlength="40" autocomplete="family-name"></label>`}${L.body()}
+    ${here || localStorage.scriptUrl ? '' : linkUrl ? '<p class="muted">Continua solo se il link te l\'ha mandato un collega o l\'hai creato tu.</p>' : '<label>Link ricevuto, o indirizzo dello script Google<input name="url" required maxlength="600" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'}
+    <label class="check"><input type="checkbox" name="resta"><span>Resta collegato su questo dispositivo</span></label>
+    <p class="clash" role="alert">${esc(error)}</p><button class="btn">${L.btn}</button>
+    ${L.links.map(k => `<button type="button" class="btn ghost" data-mode="${k}">${!here && k === 'accedi' ? 'Ho già un utente' : LOCK[k].link}</button>`).join('')}</form>`;
+  const f = $('lock').querySelector('form'), btn = f.querySelector('button'), say = t => f.querySelector('.clash').textContent = t;
+  f.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => drawLock(b.dataset.mode));
+  f.querySelector('input').focus();
   f.onsubmit = async e => {
     e.preventDefault();
     if (btn.disabled) return;
-    const wait = Math.ceil((+(localStorage.qrWait || 0) - Date.now()) / 1000);
-    if (wait > 0) return say(`Troppi tentativi: riprova tra ${wait > 90 ? Math.ceil(wait / 60) + ' minuti' : wait + ' secondi'}`);
+    const v = Object.fromEntries(new FormData(f));
+    if (v.ripeti !== undefined && v.ripeti !== v.password) return say('Le due password sono diverse');
     btn.disabled = true; say('');
-    const p = qrPass(); ok = !p || (lost && !recPass() ? f.pass.value.trim() === localStorage.scriptKey : await passOk(f.pass.value, lost ? recPass() : p));
-    btn.disabled = false;
-    if (ok) { delete localStorage.qrTries; delete localStorage.qrWait; unlocking = null; d.close(); done(); if (lost) setTimeout(setQrPass, 300); return; }
-    const n = +(localStorage.qrTries || 0) + 1;
-    localStorage.qrTries = n; if (n % 5 === 0) localStorage.qrWait = Date.now() + Math.min(3600, 30 * 2 ** (n / 5 - 1)) * 1000;
-    say(lost && !recPass() ? 'Chiave sbagliata' : 'Password sbagliata'); f.pass.value = ''; f.pass.focus();
+    try {
+      if (here) {
+        // Dopo 5 errori questo dispositivo esce: da lì in poi conta il server, che disabilita l'utente.
+        const p = JSON.parse(localStorage.pass), n = +(localStorage.passTries || 0) + 1;
+        localStorage.passTries = n;
+        if (await passHash(v.password, p.salt, p.rounds) !== p.hash) {
+          if (n >= 5) { call('esci').catch(() => {}); return expired('Troppe password sbagliate: entra di nuovo con il tuo utente.'); }
+          f.password.value = ''; f.password.focus();
+          throw new Error(`Password sbagliata (${n} di 5)`);
+        }
+        delete localStorage.passTries;
+        if (v.resta) localStorage.stay = '1';
+      } else {
+        const url = localStorage.scriptUrl || linkUrl || readLink(v.url)?.url || v.url.trim();
+        if (!okScript(url)) throw new Error('Indirizzo non valido: incolla il link ricevuto da un collega, oppure l\'indirizzo dello script che finisce con /exec');
+        const r = await send(url, { action: mode, nome: v.nome, cognome: v.cognome, password: await serverPass(v.nome + ' ' + v.cognome, v.password), codice: readLink(v.codice)?.code || v.codice })
+          .catch(e => { throw /^Chiave segreta non valida/.test(e.message) ? new Error('Lo script Google va prima aggiornato: incolla il nuovo Code.gs e pubblica una nuova versione') : e; });
+        await entered(r, v.password);
+        localStorage.scriptUrl = url; linkUrl = '';
+        localStorage.stay = v.resta ? '1' : ''; invite = '';
+      }
+      lockDone();
+    } catch (err) { say(err.message); btn.disabled = false; }
   };
+}
+// Copre tutta l'app finché non si entra.
+const unlock = () => unlocking ||= new Promise(done => {
+  const d = $('lock'); let ok = false;
+  lockDone = () => { ok = true; unlocking = null; d.close(); done(); render(false); autoSync(); };
   d.oncancel = e => e.preventDefault(); // Esc non la salta
-  d.onclose = () => ok ? d.innerHTML = '' : d.showModal();
+  d.onclose = () => { if (!ok) d.showModal(); else if (!unlocking) d.innerHTML = ''; };
+  drawLock(configured() && localStorage.pass ? 'sblocca' : invite ? 'iscriviti' : 'accedi');
   d.showModal();
+  d.querySelector('input').focus();
 });
+
+const userSettings = row => `<h2>Il tuo utente</h2>
+      ${row('claim', 'person', esc(localStorage.me), 'Hai già scritto attività con un altro nome? Tocca per unirle')}
+      ${row('stay', 'shield', 'Resta collegato: ' + (stay() ? 'sì' : 'no'), stay() ? 'Su questo dispositivo l\'app si apre senza password. Tocca per richiederla' : 'La password si chiede a ogni apertura. Tocca per non richiederla su questo dispositivo')}
+      ${row('my-pass', 'history', 'Cambia la password', 'Gli altri tuoi dispositivi dovranno entrare di nuovo')}
+      ${row('logout', 'close', 'Esci', 'Toglie i dati da questo dispositivo. Su Google Drive resta tutto')}
+      ${row('share-link', 'newwin', 'Collega un altro dispositivo', 'Un link da aprire sul telefono o su un altro PC: poi entri con il tuo utente')}
+      <h2>Utenti</h2>
+      ${row('invite', 'newwin', 'Invita un collega', 'Crea un link per iscriversi, valido una volta e per 7 giorni')}
+      ${row('users', 'person', 'Utenti iscritti', 'Riabilita chi ha sbagliato troppe volte la password')}`;
+async function shareLink(title, url) {
+  try { await navigator.share({ title, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  await navigator.clipboard.writeText(url);
+  toast('Link copiato', 'ok');
+}
+const tell = f => async () => { try { await f(); } catch (e) { toast(e.message, 'err'); } };
+const USER_ACTIONS = {
+  stay: () => { localStorage.stay = stay() ? '' : '1'; render(false); },
+  'my-pass': tell(async () => {
+    const v = await sheet('Cambia la password', secret('attuale', 'Password attuale', 'current-password') + NEW_PASS);
+    if (!v) return;
+    if (v.password !== v.ripeti) throw new Error('Le due password sono diverse');
+    await entered(await call('cambia-password', { attuale: await serverPass(localStorage.me, v.attuale), password: await serverPass(localStorage.me, v.password) }), v.password);
+    toast('Password cambiata', 'ok');
+  }),
+  logout: tell(async () => {
+    if (pendingCount()) throw new Error(`Ci sono ${pendingCount()} modifiche non ancora inviate: sincronizza prima di uscire`);
+    if (!await sheet('Uscire?', '<p class="muted">I dati salvati su questo dispositivo vengono tolti. Su Google Drive resta tutto: li ritrovi entrando di nuovo.</p>', 'Esci', true)) return;
+    await call('esci').catch(() => {});
+    const { theme, scriptUrl } = localStorage;
+    localStorage.clear(); sessionStorage.clear(); localStorage.scriptUrl = scriptUrl; if (theme) localStorage.theme = theme;
+    await Promise.all(['files', 'originals'].map(n => caches.delete(n)));
+    location.replace(location.pathname);
+  }),
+  invite: tell(async () => {
+    const url = APP_URL + '#invito=' + await call('invita') + '~' + encodeURIComponent(localStorage.scriptUrl);
+    if (!await sheet('Invita un collega', '<p class="muted">Manda questo link solo al tuo collega: chi lo apre può iscriversi e vedere tutto il diario. Vale per una sola iscrizione e scade tra 7 giorni.</p><p class="muted">Per un altro tuo dispositivo usa invece «Collega un altro dispositivo».</p>', 'Condividi il link')) return;
+    await shareLink('Iscriviti a Digama Diary', url);
+  }),
+  'share-link': tell(async () => {
+    if (!await sheet('Collega un altro dispositivo', '<p class="muted">Apri il link sull\'altro dispositivo ed entra con nome, cognome e password. Il link non contiene chiavi né password.</p><p class="muted">Su iPhone: aprilo in Safari e aggiungi l\'app alla schermata Home. Se l\'app sulla Home chiede il link, incollalo lì.</p>', 'Condividi il link')) return;
+    await shareLink('Digama Diary', APP_URL + '#accedi=~' + encodeURIComponent(localStorage.scriptUrl));
+  }),
+  users: tell(async () => {
+    const list = await call('utenti');
+    const nome = await sheet('Utenti iscritti', `<div class="list">${list.map(u => `<div class="card conn"><div class="grow"><b>${esc(u.nome)}</b><br><span class="muted">${u.disabilitato ? 'Disabilitato: troppe password sbagliate' : 'Attivo'}</span></div>${u.disabilitato ? `<button class="btn" value="${esc(u.nome)}">Riabilita</button>` : ''}</div>`).join('')}</div>`, null);
+    if (!nome) return;
+    await call('riabilita', { nome });
+    toast(nome + ' può entrare di nuovo', 'ok');
+  }),
+  claim: tell(async () => {
+    const signable = e => !e.deleted && (!e.kind || e.kind === 'note' || e.kind === 'by'), users = (await call('utenti')).map(u => u.nome);
+    const files = items().filter(i => isDoc(i) && !fileBy(i.id)).map(i => i.id), none = files.length || loadEntries().some(e => signable(e) && !e.author);
+    const names = people().filter(a => !users.includes(a));
+    if (!names.length && !none) return toast('Non ci sono attività firmate con altri nomi');
+    const v = await sheet('Unisci le tue attività', `<p class="muted">Scegli il nome che usavi prima: attività, note, foto e documenti passeranno a «${esc(localStorage.me)}» su tutti i dispositivi.</p>
+      <label>Nome usato prima<select name="who">${names.map(a => `<option>${esc(a)}</option>`).join('')}${none ? '<option value="">Senza nome</option>' : ''}</select></label>`, 'Unisci');
+    if (!v) return;
+    saveEntries(loadEntries().map(e => signable(e) && (e.author || '') === v.who ? { ...e, author: localStorage.me, updated: Date.now() } : e));
+    localStorage.diaryDirty = '1';
+    if (!v.who) signFiles(files);
+    toast('Attività unite', 'ok');
+    changed();
+  }),
+};
 
 // Aperta inquadrando un'etichetta. Una macchina creata su un altro dispositivo può non essere ancora arrivata: si sincronizza e si aspetta.
 async function openQr(id, asked) {
-  if (!asked && qrPass()) await unlock();
+  if (!asked && mustAsk()) await unlock();
   history.replaceState(null, '', location.pathname + location.search); // solo adesso: ricaricando la pagina prima, la password si richiede
   $('sheet').close(); closeViewer();
   S.only = sessionStorage.only = id; S.log = S.logDay = null; S.path = [];
   render('fwd'); scrollTo(0, 0);
-  if (byId(id)) { if (!qrPass()) toast('Nessuna password: impostala dalle Impostazioni dell\'app'); return; }
+  if (byId(id)) return;
   if (!configured() || !navigator.onLine) return;
   sync();
   do await new Promise(r => setTimeout(r, 300)); while (!byId(id) && busy);
@@ -2231,7 +2282,7 @@ function keepOnly() {
   if (S.path.at(-1) !== S.only) S.path = chain(S.only);
 }
 const onlyMissing = () => `<div class="page-head"><button class="mini" data-act="only-exit" title="Esci">${ic('close')}</button><h1>Macchina</h1></div>${empty('search', busy ? 'Cerco la macchina…'
-  : configured() ? 'Macchina non trovata: forse è stata eliminata, oppure serve internet.' : 'Questo browser non è collegato all\'app: usa il link «Collega un altro dispositivo».')}`;
+  : configured() ? 'Macchina non trovata: forse è stata eliminata, oppure serve internet.' : 'Entra con il tuo utente per vederla.')}`;
 
 function compSection(m) {
   const links = photoLinks(), clash = ipClashes(m.id);
@@ -2508,7 +2559,7 @@ function copyMachine(form) {
 
 // ---------- Azioni ----------
 const ACTIONS = {
-  connect: () => connect(),
+  ...USER_ACTIONS,
   'new-comp': id => editComp(id),
   tool: id => { S.tool = id; S.copyFrom = ''; render(id ? 'fwd' : 'back'); scrollTo(0, 0); },
   'code-lang': l => { S.clang = l; render(false); },
@@ -2558,21 +2609,9 @@ const ACTIONS = {
   'comp-photo': (id, el) => openViewer(id, photosOf(el.dataset.comp).map(p => p.id), true),
   'copy-ip': ip => navigator.clipboard.writeText(ip).then(() => toast('IP ' + ip + ' copiato', 'ok')),
   'go-tab': tab => document.querySelector(`.tabbar [data-tab=${tab}]`).click(),
-  'my-name': () => askName(),
-  'qr-pass': () => setQrPass(),
-  'rec-pass': () => setRecPass(),
   'only-exit': () => { delete sessionStorage.only; delete sessionStorage.resume; location.replace(location.pathname); },
   'sync-now': () => sync(true),
   'replay-intro': () => { delete sessionStorage.introDone; location.reload(); },
-  async 'share-link'() {
-    if (!await sheet('Collega un altro dispositivo', `<p class="muted">Ti preparo un link: aprilo sul telefono (o su un altro PC) e l'app si collega da sola a Google Drive.</p>
-      <p class="muted"><b>Il link contiene la chiave segreta</b>: mandalo solo a te stesso (per esempio una mail a te o una nota) e cancellalo dopo averlo aperto.</p>
-      <p class="muted">Su iPhone: apri il link in Safari, poi aggiungi l'app alla schermata Home da lì.</p>`, 'Prepara il link')) return;
-    const url = APP_URL + '#connect=' + encodeURIComponent(btoa(JSON.stringify({ u: localStorage.scriptUrl, k: localStorage.scriptKey })));
-    try { await navigator.share({ title: 'Collega Digama Diary', url }); return; } catch (e) { if (e.name === 'AbortError') return; }
-    await navigator.clipboard.writeText(url);
-    toast('Link copiato: incollalo in un messaggio a te stesso', 'ok');
-  },
   'edit-entry': id => editEntry(id),
   'dup-entry': id => editEntry(null, null, loadEntries().find(x => x.id === id)),
   mcat: id => { S.mcat = id; render(false); },
@@ -2756,23 +2795,8 @@ $('fab').onclick = () => $('fab').dataset.icon === 'upload' ? ACTIONS.upload() :
 
 // Le pagine del Log hanno un indirizzo proprio (#/log/…): funzionano il tasto Indietro del telefono
 // e "Apri in una nuova finestra".
-// Link "Collega un altro dispositivo": #connect=… contiene indirizzo e chiave dello script.
-async function connectFromLink() {
-  const m = location.hash.match(/^#connect=(.+)$/);
-  if (!m) return false;
-  history.replaceState(null, '', location.pathname + location.search); // la chiave non resta nella barra degli indirizzi
-  try {
-    const { u, k } = JSON.parse(atob(decodeURIComponent(m[1])));
-    if (u === localStorage.scriptUrl && k === localStorage.scriptKey) toast('Questo dispositivo è già collegato', 'ok');
-    // Un link altrui manderebbe i tuoi dati nel Drive di un estraneo: si chiede sempre conferma.
-    else if (await sheet(configured() ? 'Cambiare Google Drive?' : 'Collegare questo dispositivo?', configured()
-      ? '<p class="clash">Attenzione: l\'app è già collegata e questo link la collegherebbe a un altro Google Drive, dove finirebbero anche i dati di questo dispositivo.</p><p class="muted">Se non hai creato tu il link, tocca Annulla.</p>'
-      : '<p class="muted">I dati di questo dispositivo verranno sincronizzati con il Google Drive del link. Continua solo se il link l\'avete creato tu o il tuo collega.</p>', 'Collega', configured())) await link(String(u), String(k));
-  } catch { toast('Link di collegamento non valido', 'err'); }
-  return true;
-}
-
 function route(asked) {
+  takeInvite();
   const m = /^#\/m\/([\w-]+)$/.exec(location.hash); // etichetta QR di una macchina
   if (m) return openQr(m[1], asked);
   const [, id, day] = location.hash.match(/^#\/log\/([^/]+)(?:\/(\d{4}-\d{2}-\d{2}))?$/) || [];
@@ -2962,7 +2986,7 @@ async function saveInk() {
     g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); g.scale(k, k); paint(g, D.shapes);
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)), f = byId(V.list[V.i]);
     if (!blob || !f) throw new Error('Non riesco a salvare la foto: riprova');
-    await addFiles([new File([blob], f.name.replace(/( \(segnata\))?\.\w+$/, '') + ' (segnata).jpg', { type: 'image/jpeg' })], f.parents[0], docDay(f));
+    await addFiles([new File([blob], f.name.replace(COVER, '').replace(/( \(segnata\))?\.\w+$/, '') + ' (segnata).jpg', { type: 'image/jpeg' })], f.parents[0], docDay(f));
     const n = items().at(-1).id, link = photoLinks().find(e => e.file === liveId(f.id)); // se era la foto di un componente, anche la copia
     if (link) { saveEntries([...loadEntries(), { id: crypto.randomUUID(), kind: 'cphoto', comp: link.comp, file: n, created: Date.now(), date: '', updated: Date.now() }]); localStorage.diaryDirty = '1'; }
     const group = partGroups().get(liveId(f.id)); // lo stesso per le foto dei ricambi
@@ -3079,7 +3103,7 @@ addEventListener('offline', updateStatus);
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = Date.now();
-  else if (hiddenAt && Date.now() - hiddenAt > 15 * 60 * 1000 && qrPass()) unlock();
+  else if (hiddenAt && Date.now() - hiddenAt > 15 * 60 * 1000 && mustAsk()) unlock();
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
 setInterval(autoSync, 3 * 60 * 1000);
@@ -3090,18 +3114,14 @@ setInterval(autoSync, 3 * 60 * 1000);
   (await (await caches.open('originals')).keys()).forEach(r => originals.add(r.url.split('/').pop()));
   // Prima la password, poi il resto. Non si richiede quando è l'app stessa a ricaricarsi per aggiornarsi.
   S.only = /^#\/m\/([\w-]+)$/.exec(location.hash)?.[1] || sessionStorage.only || ''; // subito: la Home non deve comparire nemmeno un attimo
-  const asked = !!qrPass() && !sessionStorage.resume;
+  if (!localStorage.pass) delete localStorage.scriptKey; // la vecchia chiave comune non serve più: si entra con il proprio utente
+  takeInvite();
+  const asked = !configured() || mustAsk() && !sessionStorage.resume;
   if (asked) { autoSync(); await unlock(); }
   intro();
   render();
   resume();
-  if (!await connectFromLink()) { route(asked); autoSync(); } // aperta da un link di collegamento o da una pagina del Log
-  // Il nome si chiede una volta sola per dispositivo, finita l'intro; poi si cambia dalle Impostazioni.
-  if (localStorage.me || localStorage.nameAsked) return;
-  while ($('intro') && !$('intro').hidden || $('sheet').open || $('lock').open) await new Promise(r => setTimeout(r, 200));
-  if (localStorage.me) return;
-  localStorage.nameAsked = '1';
-  askName();
+  route(asked); autoSync();
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>

@@ -51,7 +51,7 @@ const UrlFetchApp = {
   },
 };
 const myDrive = node('Il mio Drive', null, true);
-const props = new Map();
+const props = new Map(), cache = new Map(), crypto = require('crypto');
 const ctx = {
   UrlFetchApp, ScriptApp: { getOAuthToken: () => 'token' },
   DriveApp: {
@@ -60,16 +60,18 @@ const ctx = {
     getFoldersByName: nm => iter([...store.values()].filter(c => c.folder && c.name === nm)),
     createFolder: nm => myDrive.createFolder(nm), getRootFolder: () => myDrive,
   },
-  PropertiesService: { getScriptProperties: () => ({ getProperty: k => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v) }) },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: k => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v), getKeys: () => [...props.keys()] }) },
   ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => t }) },
-  Utilities: { getUuid: () => 'chiave-123', base64Decode: s => [...Buffer.from(s, 'base64')], base64Encode: b => Buffer.from(b).toString('base64') },
+  Utilities: { getUuid: () => props.has('KEY') ? crypto.randomUUID() : 'chiave-123', DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, computeDigest: (a, x, c) => [...crypto.createHash(a).update(x, c).digest()], base64EncodeWebSafe: b => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'), base64Decode: s => [...Buffer.from(s, 'base64')], base64Encode: b => Buffer.from(b).toString('base64') },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+  CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, put: (k, v) => cache.set(k, v) }) },
   Session: { getEffectiveUser: () => ({ getEmail: () => 'x@y' }) },
   console, Logger: { log: m => console.log('  log:', m) },
 };
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(process.argv[2] || __dirname + '/Code.gs', 'utf8') + '\nthis.setup = setup; this.doPost = doPost; this.CHUNK = CHUNK;', ctx);
-const post = (action, data = {}, key = 'chiave-123') => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ ...data, action, key }) } }));
+vm.runInContext(fs.readFileSync(process.argv[2] || __dirname + '/Code.gs', 'utf8') + '\nthis.setup = setup; this.doPost = doPost; this.CHUNK = CHUNK; this.esciTutti = esciTutti;', ctx);
+let TOK;
+const post = (action, data = {}, key = TOK) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ ...data, action, key }) } }));
 const ok = (action, data) => { const r = post(action, data); assert.ok(!r.error, action + ': ' + r.error); return r.result; };
 
 // Carica e riscarica un file a pezzi, come fa l'app
@@ -87,7 +89,29 @@ function download(id) {
 }
 
 ctx.setup();
-assert.match(post('hello', {}, 'sbagliata').error, /Chiave/);
+// utenti: iscrizione, accesso, blocco dopo 5 errori, inviti, recupero
+const P = x => crypto.createHash('sha256').update(x).digest('hex'), who = (nome, cognome, password, codice) => ({ nome, cognome, password: P(password), codice });
+for (const k of ['chiave-123', undefined, 'x.' + 'a'.repeat(64)]) assert.match(post('hello', {}, k).error, /Accesso scaduto/); // la vecchia chiave comune non basta più
+assert.match(post('iscriviti', who('Carlo', 'Rossi', 'uno', 'boh')).error, /invito/); assert.match(post('iscriviti', who('Carlo', '<b>', 'uno', 'chiave-123')).error, /lettere/);
+assert.match(post('iscriviti', { ...who('Carlo', 'Rossi', 'uno', 'chiave-123'), password: 'in chiaro' }).error, /non valida/);
+const first = ok('iscriviti', who(' Carlo ', 'Rossi', 'uno', 'chiave-123')); assert.equal(first.nome, 'Carlo Rossi'); TOK = first.token;
+assert.match(post('iscriviti', who('carlo', 'ROSSI', 'due', 'chiave-123'), '').error, /esiste/);
+assert.ok(![...props.values()].some(v => v.includes(P('uno')) || v.includes(TOK.split('.')[1])), 'solo impronte');
+const inv = ok('invita'), luca = post('iscriviti', who('Luca', "D’Angelo", 'due', inv), '').result; assert.equal(luca.nome, "Luca D'Angelo");
+assert.match(post('iscriviti', who('Terzo', 'Uomo', 'x', inv), '').error, /invito/);
+assert.match(post('invita', {}, '').error, /scaduto/);
+for (const n of ['Luca', 'Nessuno']) for (let i = 1; i <= 6; i++) assert.match(post('accedi', who(n, "D'Angelo", 'no'), '').error, i < 5 ? /non corretti/ : /disabilitato/);
+assert.match(post('accedi', who('Luca', "D'Angelo", 'due'), '').error, /disabilitato/); assert.ok(post('hello', {}, luca.token).result, 'chi è già dentro continua');
+assert.deepEqual(JSON.parse(JSON.stringify(ok('utenti'))), [{ nome: 'Carlo Rossi', disabilitato: false }, { nome: "Luca D'Angelo", disabilitato: true }]);
+ok('riabilita', { nome: "Luca D'Angelo" }); const l2 = post('accedi', who('LUCA', "d'angelo", 'due'), '').result; assert.ok(l2);
+assert.match(post('recupera', who('Luca', "D'Angelo", 'tre', 'no'), '').error, /Chiave segreta/);
+const l3 = post('recupera', who('Luca', "D'Angelo", 'tre', 'chiave-123'), '').result; assert.match(post('hello', {}, l2.token).error, /scaduto/);
+assert.match(post('cambia-password', { attuale: P('no'), password: P('q') }, l3.token).error, /attuale/);
+const l4 = post('cambia-password', { attuale: P('tre'), password: P('q') }, l3.token).result; assert.match(post('hello', {}, l3.token).error, /scaduto/);
+for (let i = 0; i < 25; i++) post('accedi', who('Luca', "D'Angelo", 'q'), ''); assert.equal(Object.keys(JSON.parse(props.get("U:luca d'angelo")).accessi).length, 20);
+const l5 = post('accedi', who('Luca', "D'Angelo", 'q'), '').result; post('esci', {}, l5.token); assert.match(post('hello', {}, l5.token).error, /scaduto/);
+const old = JSON.parse(props.get('U:carlo rossi')); for (const k in old.accessi) old.accessi[k] -= 91 * 864e5; const keep = props.get('U:carlo rossi'); props.set('U:carlo rossi', JSON.stringify(old)); assert.match(post('hello').error, /scaduto/); props.set('U:carlo rossi', keep);
+ctx.esciTutti(); assert.match(post('hello').error, /scaduto/); TOK = post('accedi', who('Carlo', 'Rossi', 'uno'), '').result.token;
 const { root, user } = ok('hello');
 assert.equal(user, 'Carlo Test');
 const c = ok('createFolder', { name: 'Bianchi', parent: root });
@@ -155,9 +179,9 @@ props.set('AI_KEY', 'sbagliata');
 assert.match(post('ai', { messages: [{ role: 'user', content: 'x' }] }).error, /Assistente \(401\): Invalid API key/);
 assert.match(post('ai', { messages: [] }).error, /non valida/);
 assert.match(post('readImage', { data: '"><x' }).error, /Immagine non valida/);
-assert.match(post('ai', { messages: [{ role: 'user', content: 'x' }] }, 'chiave-errata').error, /Chiave segreta/);
+assert.match(post('ai', { messages: [{ role: 'user', content: 'x' }] }, 'chiave-errata').error, /Accesso scaduto/);
 // attacchi: chiavi strane, elementi protetti, diario sostituito o avvelenato
-for (const k of [null, '', 0, true, {}, ['chiave-123'], 'chiave-124', 'chiave-1234']) assert.match(post('hello', {}, k).error, /Chiave segreta/);
+for (const k of [null, '', 0, true, {}, ['chiave-123'], 'chiave-124', 'chiave-1234']) assert.match(post('hello', {}, k).error, /Accesso scaduto/);
 for (const a of ['constructor', '__proto__', 'toString']) assert.match(post(a).error, /sconosciuta/);
 const diaryFile = [...store.values()].find(x => x.name === 'diario.json');
 assert.match(post('trash', { id: root, folder: true }).error, /protetto/); assert.match(post('rename', { id: root, folder: true, name: 'x' }).error, /protetto/);

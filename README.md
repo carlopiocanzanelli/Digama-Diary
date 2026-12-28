@@ -7,7 +7,7 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
 ## Cosa fa
 - **Home**: interventi della settimana, attività, clienti, documenti, ultime attività e documenti che apri più spesso (contando PC e telefono insieme).
 - **Diario**: attività con data, luogo, descrizione, cliente e macchina. Puoi filtrarle per cliente e per persona.
-- **Firma**: attività, note, foto e documenti mostrano chi li ha aggiunti. Il nome viene chiesto una sola volta, alla prima apertura su ogni dispositivo; poi si cambia dalle Impostazioni.
+- **Firma**: attività, note, foto e documenti mostrano chi li ha aggiunti, con il nome dell'utente che è entrato. Se prima usavi un altro nome: ⚙ → tocca il tuo nome per unire le attività.
 - **Calendario**: gli interventi di ogni giorno e su quale macchina, con il colore del cliente. Tocca un giorno per vederli.
 - **Clienti → Macchine**: ogni cliente ha le sue macchine. Clienti e macchine hanno file (foto, video e PDF) e un **Log attività**:
   una pagina a parte con la cronologia giorno per giorno. Tocca un giorno per aprire la sua pagina con attività, foto, video e
@@ -26,9 +26,9 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
   (analogiche, bit/hex, encoder, subnet) e *Copia macchina* (duplica i componenti cambiando IP e matricole; scegli tu dove va: cliente esistente, dentro un'altra macchina o nuovo cliente).
 - **Ricerca unica** (Home e Clienti): IP, matricole, clienti, macchine, note, attività, codice e documenti. Il testo delle note dei componenti non viene mostrato nei risultati.
 - **IP**: un avviso segnala gli IP doppi nella stessa macchina (sottomacchine comprese); dal menu ⋯ di un cliente o di una macchina si crea la lista per Excel, senza le note.
-- **Etichetta QR**: dal menu ⋯ della macchina; inquadrandola si apre la scheda, solo sui dispositivi collegati, dopo la password, con tutto ciò che contiene modificabile (tranne eliminare la macchina stessa) ma senza poter entrare nel resto dell'app. Contiene l'indirizzo dell'app: se l'indirizzo cambia, controlla che le etichette già stampate funzionino ancora.
-- **Password** (Impostazioni → Sicurezza): comune a tutti i dispositivi, si chiede all'apertura, dopo 15 minuti in secondo piano e a ogni QR. Nel diario c'è solo la sua impronta. Se si dimentica, si reimposta con la **password di recupero** (finché non è impostata, con la chiave segreta dello script). È un blocco dell'interfaccia: i dati salvati sul dispositivo non sono cifrati.
-- **Aspetto**: tema automatico, chiaro o scuro (Impostazioni), foto di copertina per ogni cliente e macchina (scattata, dalla galleria o tra quelle già caricate), frecce e disegni sulle foto (si salva sempre una copia).
+- **Etichetta QR**: dal menu ⋯ della macchina; inquadrandola si apre la scheda, solo per chi ha un utente, con tutto ciò che contiene modificabile (tranne eliminare la macchina stessa) ma senza poter entrare nel resto dell'app. Contiene l'indirizzo dell'app: se l'indirizzo cambia, controlla che le etichette già stampate funzionino ancora.
+- **Utenti**: ognuno si iscrive con nome, cognome e password, usando un invito creato da un collega (⚙ → **Invita un collega**, vale una volta e 7 giorni) o, per il primo utente, la chiave segreta dello script. La password si chiede all'apertura, dopo 15 minuti in secondo piano e a ogni QR, tranne dove si spunta **Resta collegato**. Dopo 5 password sbagliate l'utente si disabilita: lo riabilita un collega (⚙ → **Utenti iscritti**), oppure **Password dimenticata?** con la chiave segreta. Per togliere un utente elimina la proprietà `U:nome cognome` dello script; per far uscire tutti da tutti i dispositivi esegui la funzione **esciTutti** dall'editor dello script.
+- **Aspetto**: tema automatico, chiaro o scuro (Impostazioni), foto di copertina per ogni cliente e macchina (scattata, dalla galleria o tra quelle già caricate; quelle nuove non compaiono tra i documenti), frecce e disegni sulle foto (si salva sempre una copia).
 - **Dal PC** puoi trascinare i file nella finestra per caricarli.
 - **Aggiornamento automatico**: l'app controlla da sola se c'è una versione nuova e si ricarica restando sulla stessa pagina, mai mentre scrivi o carichi file.
 - **Offline** puoi fare tutto: le modifiche restano sul dispositivo e il numero arancione sul pulsante ↻ indica quante aspettano di essere inviate.
@@ -58,18 +58,18 @@ Lo script lavora solo dentro la cartella "Digama Diary" e non scade mai, quindi 
 4. In alto a destra: **Esegui il deployment** → **Nuovo deployment**.
    - Clicca l'ingranaggio accanto a "Seleziona tipo" → **App web**.
    - **Esegui come**: **Me**
-   - **Chi ha accesso**: **Chiunque**. Serve perché l'app non usa il login Google; senza la chiave segreta lo script non risponde.
+   - **Chi ha accesso**: **Chiunque**. Serve perché l'app non usa il login Google; senza un utente lo script non risponde.
    - Clicca **Esegui il deployment** e copia l'**URL dell'app web** (finisce con `/exec`).
-5. Nell'app tocca la rotellina **⚙** in alto a destra → **Google Drive**, incolla URL e chiave e tocca **Collega**.
-   Fallo una volta su ogni dispositivo (PC e telefono).
+5. Apri l'app, tocca **Iscriviti**, scrivi nome, cognome e password, incolla come codice la chiave segreta e indica l'URL dello script.
+   Sugli altri tuoi dispositivi usa ⚙ → **Collega un altro dispositivo**; per il collega ⚙ → **Invita un collega**.
 
-**Protezioni:** lo script accetta solo richieste con la chiave, solo dentro la cartella «Digama Diary», e scarta le voci malformate. Prima della prima modifica
+**Protezioni:** lo script accetta solo richieste di chi è entrato con il suo utente, solo dentro la cartella «Digama Diary», e scarta le voci malformate. Prima della prima modifica
 di ogni giorno salva una copia del diario nella cartella **«Digama Diary Backup»** del tuo Drive (ultime 30), che l'app non può toccare: per tornare indietro
 sostituisci il contenuto di `diario.json` con quello della copia. L'app esegue solo il proprio codice e parla solo con Google e con jsDelivr (lettore PDF, verificato).
 Non è protetto ciò che sta sul dispositivo se qualcuno lo sblocca, né il Drive se qualcuno entra nel tuo account Google: usa la verifica in due passaggi.
 
 La chiave segreta è come una password: non condividerla. Se pensi che qualcuno l'abbia vista, cancella la proprietà `KEY`
-in **Impostazioni progetto → Proprietà script**, esegui di nuovo **setup** e inserisci la nuova chiave nei tuoi dispositivi.
+in **Impostazioni progetto → Proprietà script**, ed esegui di nuovo **setup**. Serve solo per iscrivere il primo utente e per recuperare una password.
 
 **Se modifichi lo script** (per esempio per un aggiornamento): **Esegui il deployment** → **Gestisci deployment** → matita →
 **Versione: Nuova versione** → **Esegui il deployment**. Così l'URL resta lo stesso. Se Google chiede di nuovo
@@ -117,7 +117,7 @@ Non vengono salvati per l'uso offline: senza connessione si vede lo sfondo color
 
 1. Nel pannello DNS del dominio aggiungi un record **CNAME** (es. nome `app`) che punta a `carlopiocanzanelli.github.io`.
 2. Solo quando il record è attivo, aggiungi alla repository il file `CNAME` con l'indirizzo completo, poi attiva **Enforce HTTPS** in Settings → Pages.
-3. Prima del cambio sincronizza tutti i dispositivi; dopo, ricollegali una volta con «Collega un altro dispositivo»: con un indirizzo nuovo il browser riparte da zero.
+3. Prima del cambio sincronizza tutti i dispositivi; dopo, collegali di nuovo con «Collega un altro dispositivo»: con un indirizzo nuovo il browser riparte da zero.
 
 ## Per chi sviluppa
 - L'app è un unico file `index.html` più `sw.js` (funzionamento offline) e `manifest.json`.

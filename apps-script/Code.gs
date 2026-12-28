@@ -17,17 +17,17 @@ function setup() {
   let key = props.getProperty('KEY');
   if (!key) { key = Utilities.getUuid(); props.setProperty('KEY', key); }
   rootFolder();
-  Logger.log('Chiave segreta da inserire nell\'app: ' + key);
+  Logger.log('Chiave segreta (serve per iscrivere il primo utente e per recuperare una password): ' + key);
 }
 
 function doPost(e) {
   let res;
   try {
     const req = JSON.parse(e.postData.contents);
-    const key = props.getProperty('KEY');
-    if (!key || !sameKey(req.key, key)) throw new Error('Chiave segreta non valida');
-    if (!Object.prototype.hasOwnProperty.call(ACTIONS, req.action)) throw new Error('Azione sconosciuta: ' + req.action);
-    res = { result: ACTIONS[req.action](req) };
+    const user = session(req.key), has = t => Object.prototype.hasOwnProperty.call(t, req.action), table = user ? ACTIONS : PUBLIC;
+    if (!user && !has(PUBLIC)) throw new Error('Accesso scaduto: entra di nuovo con il tuo utente (se non te lo chiede, chiudi e riapri l\'app)');
+    if (!has(table)) throw new Error('Azione sconosciuta: ' + String(req.action).slice(0, 50));
+    res = { result: table[req.action](req, user) };
   } catch (err) {
     res = { error: String((err && err.message) || err) };
   }
@@ -42,6 +42,84 @@ function sameKey(a, b) {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
+
+// ---------- Utenti ----------
+// Ogni utente è una proprietà dello script, «U:nome cognome». Contiene solo impronte della password e degli accessi: chi la legge non può entrare.
+// Per togliere un utente: elimina la sua proprietà in Impostazioni progetto → Proprietà dello script.
+const DAY = 864e5, SESSION = 90 * DAY, INVITE = 7 * DAY, MAX_ERRORI = 5, MAX_DISPOSITIVI = 20;
+// Da eseguire dall'editor per far uscire tutti gli utenti da tutti i dispositivi.
+function esciTutti() {
+  locked(() => userKeys().forEach(k => { const u = readUser(k); u.accessi = {}; saveUser(u); }));
+  Logger.log('Tutti i dispositivi devono entrare di nuovo.');
+}
+const sha = s => Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8));
+const code = () => (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+const only = n => n.toLowerCase(), userKeys = () => props.getKeys().filter(k => k.indexOf('U:') === 0).map(k => k.slice(2));
+const readUser = k => JSON.parse(props.getProperty('U:' + k) || 'null'), saveUser = u => props.setProperty('U:' + only(u.nome), JSON.stringify(u));
+function locked(f) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return f(); } finally { lock.releaseLock(); }
+}
+function fullName(r) {
+  const [n, c] = [r.nome, r.cognome].map(x => String(x || '').normalize('NFC').trim().replace(/\s+/g, ' ').replace(/’/g, "'"));
+  for (const x of [n, c]) if (!/^\p{L}[\p{L}\p{M}' .-]{0,39}$/u.test(x)) throw new Error('Scrivi nome e cognome, solo con lettere');
+  return n + ' ' + c;
+}
+// L'app non manda la password ma la sua impronta PBKDF2 (600.000 passaggi): qui basta un altro passaggio con un sale casuale.
+function passHash(p, salt) {
+  if (typeof p !== 'string' || !/^[0-9a-f]{64}$/.test(p)) throw new Error('Password non valida: aggiorna l\'app');
+  return sha(salt + p);
+}
+const goodPass = (u, p) => sameKey(passHash(p, u.sale), u.hash);
+function enter(u) { // salva l'utente con un nuovo dispositivo; oltre 20 esce quello non usato da più tempo
+  const t = code(), now = Date.now();
+  u.accessi = Object.fromEntries(Object.entries(u.accessi).filter(([, d]) => now - d < SESSION).sort((a, b) => b[1] - a[1]).slice(0, MAX_DISPOSITIVI - 1).concat([[sha(t), now]]));
+  saveUser(u);
+  return { token: only(u.nome) + '.' + t, nome: u.nome, ai: !!props.getProperty('AI_KEY') };
+}
+function setPass(u, p) { // chiude tutti gli altri accessi
+  u.sale = code(); u.hash = passHash(p, u.sale); u.errori = 0; u.accessi = {};
+  return enter(u);
+}
+function session(token) {
+  const m = /^(.{3,90})\.(\w{64})$/.exec(typeof token === 'string' ? token : ''), u = m && readUser(m[1]), h = u && sha(m[2]), used = u && u.accessi[h];
+  if (!used || Date.now() - used > SESSION) return null;
+  if (Date.now() - used > DAY) locked(() => { const v = readUser(m[1]); if (v && v.accessi[h]) { v.accessi[h] = Date.now(); saveUser(v); } });
+  return { k: m[1], h };
+}
+const isMaster = c => { const key = props.getProperty('KEY'); return !!key && sameKey(c, key); };
+// Le uniche azioni possibili senza essere entrati.
+const PUBLIC = {
+  // Disabilitato = nessun nuovo accesso; i dispositivi già dentro continuano. Un nome inesistente risponde allo stesso modo.
+  accedi: r => {
+    const k = only(fullName(r)), off = 'Utente disabilitato per troppe password sbagliate. Un collega può riabilitarlo da ⚙ → Utenti, oppure usa «Password dimenticata?»';
+    passHash(r.password, '');
+    return locked(() => {
+      const u = readUser(k), cache = CacheService.getScriptCache(), c = 'n' + sha(k), n = u ? u.errori : +(cache.get(c) || 0);
+      if (n >= MAX_ERRORI) throw new Error(off);
+      if (u && goodPass(u, r.password)) { u.errori = 0; return enter(u); }
+      if (u) { u.errori = n + 1; saveUser(u); } else cache.put(c, String(n + 1), 900);
+      throw new Error(n + 1 >= MAX_ERRORI ? off : 'Nome, cognome o password non corretti');
+    });
+  },
+  // Il codice è un invito (vale una volta) oppure la chiave segreta (per il primo utente).
+  iscriviti: r => locked(() => {
+    const nome = fullName(r), cod = String(r.codice || '').trim(), master = isMaster(cod), inv = JSON.parse(props.getProperty('INVITI') || '{}');
+    if (!master && !(inv[sha(cod)] > Date.now())) throw new Error('Codice d\'invito non valido o scaduto');
+    if (readUser(only(nome))) throw new Error('Questo utente esiste già: premi «Ho già un utente»');
+    const res = setPass({ nome, creato: Date.now() }, r.password);
+    if (!master) { delete inv[sha(cod)]; props.setProperty('INVITI', JSON.stringify(inv)); }
+    return res;
+  }),
+  recupera: r => locked(() => {
+    if (!isMaster(String(r.codice || '').trim())) throw new Error('Chiave segreta non corretta');
+    const u = readUser(only(fullName(r)));
+    if (!u) throw new Error('Utente non trovato: controlla nome e cognome');
+    return setPass(u, r.password);
+  }),
+};
+
 // Nome valido per file e cartelle: diario.json è riservato, altrimenti un file caricato con quel nome potrebbe prenderne il posto.
 function okName(n) {
   n = String(n || '').slice(0, 250).trim();
@@ -84,6 +162,24 @@ function askAi(url, req) {
 }
 
 const ACTIONS = {
+  utenti: () => userKeys().map(readUser).map(u => ({ nome: u.nome, disabilitato: u.errori >= MAX_ERRORI })).sort((a, b) => a.nome.localeCompare(b.nome)),
+  riabilita: r => locked(() => { const u = readUser(only(String(r.nome || ''))); if (u) { u.errori = 0; saveUser(u); } return true; }),
+  invita: () => locked(() => {
+    const c = code(), now = Date.now(), inv = Object.entries(JSON.parse(props.getProperty('INVITI') || '{}')).filter(([, end]) => end > now).slice(-49);
+    props.setProperty('INVITI', JSON.stringify(Object.fromEntries(inv.concat([[sha(c), now + INVITE]]))));
+    return c;
+  }),
+  'cambia-password': (r, s) => {
+    const u = locked(() => {
+      const u = readUser(s.k);
+      if ((u.prove || 0) >= 10 && Date.now() - u.provato < 15 * 60e3) throw new Error('Troppi tentativi: riprova tra 15 minuti');
+      if (goodPass(u, r.attuale)) { delete u.prove; return setPass(u, r.password); }
+      u.prove = (Date.now() - (u.provato || 0) < 15 * 60e3 ? u.prove || 0 : 0) + 1; u.provato = Date.now(); saveUser(u);
+    });
+    if (!u) throw new Error('La password attuale non è corretta');
+    return u;
+  },
+  esci: (r, s) => locked(() => { const u = readUser(s.k); delete u.accessi[s.h]; saveUser(u); return true; }),
   hello: () => ({ root: rootFolder().getId(), user: userName(), ai: !!props.getProperty('AI_KEY') }),
   ai: r => {
     const messages = (r.messages || []).filter(m => ['system', 'user', 'assistant'].includes(m.role) && typeof m.content === 'string');
