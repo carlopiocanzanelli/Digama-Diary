@@ -17,6 +17,7 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
 - **File grandi**: i file viaggiano a pezzi da 8 MB, quindi passano anche i video. Le foto vengono ridotte prima dell'invio (lato lungo 2048 pixel); aprendo una foto si ingrandisce con la rotella, il doppio clic o due dita, e il tasto «Ridotta / Originale» mostra la qualità e la cambia. L'originale resta sul dispositivo che l'ha caricata (ultime 60 foto). Foto e PDF vengono salvati sul dispositivo
   per l'uso offline; i video si scaricano solo quando li apri, poi restano sul dispositivo.
 - **Componenti della macchina**: robot, PLC, HMI, inverter, sicurezze, switch… con IP (si copia con un tocco), subnet, nome PROFINET, firmware, matricola, note e foto (scattate o dalla galleria, salvate nella cartella della macchina su Drive), tutti nella pagina della macchina e sincronizzati su tutti i dispositivi.
+- **Lista ricambi**: in ogni macchina, divisa in Meccanici ed Elettrici. Ognuna ha una tabella da compilare (descrizione, codice, marca, quantità, note, esportabile in Excel) e i suoi foto e PDF.
 - **Scatta foto / Galleria**: da telefono, nei documenti di una macchina scatti una foto (salvata con data e ora) o ne scegli una o più dalla galleria.
 - **Manuali**: sezione con categorie (sottocartelle di `Manuali` su Drive), ricerca e uso offline. Dal menu ⋯ di un manuale
   puoi spostarlo in una sottocartella (anche nuova) o collegarlo a una o più macchine; dalla pagina di una macchina, «Collega» sceglie
@@ -25,9 +26,9 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
   (analogiche, bit/hex, encoder, subnet) e *Copia macchina* (duplica i componenti cambiando IP e matricole; scegli tu dove va: cliente esistente, dentro un'altra macchina o nuovo cliente).
 - **Ricerca unica** (Home e Clienti): IP, matricole, clienti, macchine, note, attività, codice e documenti. Il testo delle note dei componenti non viene mostrato nei risultati.
 - **IP**: un avviso segnala gli IP doppi nella stessa macchina (sottomacchine comprese); dal menu ⋯ di un cliente o di una macchina si crea la lista per Excel, senza le note.
-- **Etichetta QR**: dal menu ⋯ della macchina; inquadrandola si apre la scheda, solo sui dispositivi collegati, dopo la password, in sola lettura e senza poter entrare nel resto dell'app. Contiene l'indirizzo dell'app: se l'indirizzo cambia, controlla che le etichette già stampate funzionino ancora.
+- **Etichetta QR**: dal menu ⋯ della macchina; inquadrandola si apre la scheda, solo sui dispositivi collegati, dopo la password, con tutto ciò che contiene modificabile (tranne eliminare la macchina stessa) ma senza poter entrare nel resto dell'app. Contiene l'indirizzo dell'app: se l'indirizzo cambia, controlla che le etichette già stampate funzionino ancora.
 - **Password** (Impostazioni → Sicurezza): comune a tutti i dispositivi, si chiede all'apertura, dopo 15 minuti in secondo piano e a ogni QR. Nel diario c'è solo la sua impronta. Se si dimentica, si reimposta con la **password di recupero** (finché non è impostata, con la chiave segreta dello script). È un blocco dell'interfaccia: i dati salvati sul dispositivo non sono cifrati.
-- **Aspetto**: tema automatico, chiaro o scuro (Impostazioni), foto di copertina per ogni macchina, frecce e disegni sulle foto (si salva sempre una copia).
+- **Aspetto**: tema automatico, chiaro o scuro (Impostazioni), foto di copertina per ogni cliente e macchina (scattata, dalla galleria o tra quelle già caricate), frecce e disegni sulle foto (si salva sempre una copia).
 - **Dal PC** puoi trascinare i file nella finestra per caricarli.
 - **Aggiornamento automatico**: l'app controlla da sola se c'è una versione nuova e si ricarica restando sulla stessa pagina, mai mentre scrivi o carichi file.
 - **Offline** puoi fare tutto: le modifiche restano sul dispositivo e il numero arancione sul pulsante ↻ indica quante aspettano di essere inviate.
@@ -84,6 +85,8 @@ Risponde a domande su qualsiasi argomento e conosce il tuo diario: clienti, macc
 - La chiave del servizio sta **solo nello script Google** (Proprietà dello script), mai nell'app né su GitHub.
 - All'assistente vengono inviati anche gli indirizzi IP dei componenti, ma **non** le loro note (dove possono esserci password).
 - Le domande e i dati del diario passano dal servizio scelto: leggi i suoi termini d'uso.
+
+**Ricambi**: chiedendo per esempio «in quante e quali macchine ho il cuscinetto 6205?», l'app cerca nelle tabelle, nei PDF e nelle foto delle liste ricambi di tutte le macchine, conta le macchine e passa all'assistente i risultati. Il testo dei PDF si estrae sul dispositivo; foto e PDF scansionati (prime 5 pagine) vengono inviati una volta sola a Groq, al modello `qwen/qwen3.8-27b` (100 letture al giorno nel piano gratuito; per cambiarlo: proprietà `AI_VISION`). Serve la versione aggiornata di `apps-script/Code.gs`.
 
 **Chiedi al manuale** (✨ accanto a ogni PDF): l'app estrae il testo del PDF sul dispositivo (una volta sola, con pdf.js) e manda all'assistente solo le pagine che servono; la risposta cita le pagine. Funziona con PDF di testo, non con quelli scansionati.
 

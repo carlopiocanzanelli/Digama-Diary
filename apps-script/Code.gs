@@ -60,12 +60,32 @@ function editable(id, folder) {
 // Per cambiare servizio o modello basta cambiare AI_URL e AI_MODEL, senza toccare il codice.
 const AI_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 const AI_MODEL = 'qwen/qwen4-35b-a3b'; // modello rapido; per più qualità ma più lentezza: moonshotai/kimi-k3.1-pro
+// Modello che legge le foto e le scansioni dei ricambi (AI_VISION nelle Proprietà per cambiarlo).
+const AI_VISION = 'qwen/qwen3.8-27b';
+const READ_PROMPT = "Trascrivi il testo utile a riconoscere il ricambio in questa immagine: codici, sigle, marca, modello, quantità, dati di targa. Poi aggiungi una riga che dice in italiano che pezzo è, con i nomi comuni. Copia i codici esattamente; se un carattere non si legge scrivi ?. Non inventare nulla. Se non c'è né testo né un pezzo riconoscibile scrivi solo: niente.";
+
+function askAi(url, req) {
+  const key = props.getProperty('AI_KEY');
+  if (!key) throw new Error('Assistente non configurato: manca AI_KEY nelle Proprietà dello script');
+  const res = UrlFetchApp.fetch(url, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + key },
+    payload: JSON.stringify(req),
+  });
+  let body = {};
+  try { body = JSON.parse(res.getContentText()); } catch (e) { /* risposta non JSON */ }
+  if (res.getResponseCode() >= 300) {
+    const err = body.error, msg = (err && (err.message || err)) || body.detail || body.title || '';
+    throw new Error('Assistente (' + res.getResponseCode() + '): ' + (String(msg).slice(0, 300) || 'servizio non raggiungibile'));
+  }
+  const text = body.choices && body.choices[0] && body.choices[0].message && body.choices[0].message.content;
+  if (!text) throw new Error('L\'assistente non ha dato risposta');
+  return { text: String(text).replace(/<think>[\s\S]*?<\/think>/g, '').trim(), model: req.model };
+}
 
 const ACTIONS = {
   hello: () => ({ root: rootFolder().getId(), user: userName(), ai: !!props.getProperty('AI_KEY') }),
   ai: r => {
-    const key = props.getProperty('AI_KEY');
-    if (!key) throw new Error('Assistente non configurato: manca AI_KEY nelle Proprietà dello script');
     const messages = (r.messages || []).filter(m => ['system', 'user', 'assistant'].includes(m.role) && typeof m.content === 'string');
     if (!messages.length || JSON.stringify(messages).length > 400000) throw new Error('Richiesta all\'assistente non valida o troppo lunga');
     // r.model: l'app può provare un altro modello per una singola richiesta.
@@ -73,20 +93,16 @@ const ACTIONS = {
     const req = { model, messages, max_tokens: 4000, temperature: 0.3 };
     // Su NVIDIA il modello risponde subito, senza la fase di ragionamento (è quella che rallenta).
     if (url.indexOf('nvidia.com') > -1) req.chat_template_kwargs = { thinking: false, enable_thinking: false };
-    const res = UrlFetchApp.fetch(url, {
-      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      headers: { Authorization: 'Bearer ' + key },
-      payload: JSON.stringify(req),
-    });
-    let body = {};
-    try { body = JSON.parse(res.getContentText()); } catch (e) { /* risposta non JSON */ }
-    if (res.getResponseCode() >= 300) {
-      const err = body.error, msg = (err && (err.message || err)) || body.detail || body.title || '';
-      throw new Error('Assistente (' + res.getResponseCode() + '): ' + (String(msg).slice(0, 300) || 'servizio non raggiungibile'));
-    }
-    const text = body.choices && body.choices[0] && body.choices[0].message && body.choices[0].message.content;
-    if (!text) throw new Error('L\'assistente non ha dato risposta');
-    return { text: String(text).replace(/<think>[\s\S]*?<\/think>/g, '').trim(), model };
+    return askAi(url, req);
+  },
+  // Legge una foto (JPEG in base64) di un ricambio e restituisce il testo.
+  readImage: r => {
+    if (typeof r.data !== 'string' || r.data.length > 8e6 || !/^[A-Za-z0-9+/]+=*$/.test(r.data)) throw new Error('Immagine non valida');
+    const url = props.getProperty('AI_URL') || AI_URL, vision = props.getProperty('AI_VISION');
+    if (!vision && url.indexOf('groq.com') < 0) throw new Error('Lettura delle foto non configurata: serve Groq oppure AI_VISION nelle Proprietà dello script');
+    const req = { model: vision || AI_VISION, max_tokens: 1200, temperature: 0, messages: [{ role: 'user', content: [{ type: 'text', text: READ_PROMPT }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + r.data } }] }] };
+    if (!vision) req.reasoning_effort = 'none';
+    return askAi(url, req);
   },
   list: () => { const out = []; walk(rootFolder(), out, true); return out; },
   createFolder: r => { const p = getItem(r.parent, true); return meta(p.createFolder(okName(r.name)), p.getId(), true); },

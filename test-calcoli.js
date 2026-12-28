@@ -30,3 +30,10 @@ if (process.argv[2]) {
   fs.writeFileSync(out + 'qr.json', JSON.stringify([1, 14, 40, 62, 84, 88, 106, 122, 152, 180, 213].map(n => { const t = ('https://carlopiocanzanelli.github.io/Digama-Diary/#/m/1AbC_dEf-GhI' + 'jK7'.repeat(70)).slice(0, n); return [t, qr(t).map(r => r.map(Number))]; })));
 }
 console.log('QR ed Excel: tutti i controlli sono passati.');
+{ // ricerca dei ricambi
+  const { partTerms, partHit } = new Function(/\/\* ricambi:inizio[^]*?\/\* ricambi:fine \*\//.exec(src)[0] + '; return { partTerms, partHit };')(), has = (t, q) => partHit(t, partTerms(q)[0]) >= 0;
+  assert.deepEqual(partTerms('In quante e quali macchine ho inserito il cuscinetto 6205-2RS?'), ['cuscinetto', '6205-2rs']);
+  for (const [t, q] of [['Cuscinetti a sfere', 'cuscinetto'], ['SKF 6205-2RS C3', '6205'], ['6ES7 512-1DK01-0AB0', '6es7512-1dk01-0ab0'], ['6ES75121DK010AB0', '6ES7 512'], ['Unità ventilazione', 'unita']]) assert.ok(has(t, q), t + ' / ' + q);
+  for (const [t, q] of [['cod. 16205', '6205'], ['cod. 62051', '6205'], ['sottocuscinetto', 'cuscinetto'], ['a.b', 'a+b1']]) assert.ok(!has(t, q), t + ' / ' + q);
+  console.log('Ricerca ricambi: tutti i controlli sono passati.');
+}

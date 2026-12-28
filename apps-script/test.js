@@ -148,9 +148,13 @@ assert.equal(lastAi.auth, 'Bearer nvapi-segreta');
 props.set('AI_URL', 'https://openrouter.ai/api/v1/chat/completions'); props.set('AI_MODEL', 'altro/modello');
 ok('ai', { messages: [{ role: 'user', content: 'x' }] });
 assert.equal(lastAi.url, 'https://openrouter.ai/api/v1/chat/completions'); assert.equal(lastAi.body.model, 'altro/modello'); assert.ok(!lastAi.body.chat_template_kwargs);
+assert.match(post('readImage', { data: 'QUJD' }).error, /serve Groq/);
+props.set('AI_URL', 'https://api.groq.com/openai/v1/chat/completions'); post('readImage', { data: 'QUJD' });
+assert.equal(lastAi.body.model, 'qwen/qwen3.8-27b'); assert.equal(lastAi.body.reasoning_effort, 'none'); assert.equal(lastAi.body.messages[0].content[1].image_url.url, 'data:image/jpeg;base64,QUJD');
 props.set('AI_KEY', 'sbagliata');
 assert.match(post('ai', { messages: [{ role: 'user', content: 'x' }] }).error, /Assistente \(401\): Invalid API key/);
 assert.match(post('ai', { messages: [] }).error, /non valida/);
+assert.match(post('readImage', { data: '"><x' }).error, /Immagine non valida/);
 assert.match(post('ai', { messages: [{ role: 'user', content: 'x' }] }, 'chiave-errata').error, /Chiave segreta/);
 // attacchi: chiavi strane, elementi protetti, diario sostituito o avvelenato
 for (const k of [null, '', 0, true, {}, ['chiave-123'], 'chiave-124', 'chiave-1234']) assert.match(post('hello', {}, k).error, /Chiave segreta/);
