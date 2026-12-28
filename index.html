@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Il browser esegue solo il codice di questa pagina (impronte aggiornate da «node test-sicurezza.js scrivi») e parla solo con questi indirizzi. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-s3sbbCWs4tzuUMAOOHHjD0a5tSXvDiDxA5MZIZtKVOw=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-qR2ucHmo1XvusX1TWV3bvt6+f2WPRaH1fge/Ix6GuY8=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Digama Diary</title>
@@ -315,11 +315,13 @@
   .note-add { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
   .note-add input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 10px 0; background: none; }
   .folder b.todo { display: inline; color: var(--warn); font-weight: 600; }
-  .comps { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-items: start; }
-  .comp .row { flex-wrap: nowrap; gap: 4px; }
-  .comp .bubble { display: grid; place-items: center; width: 40px; height: 40px; margin-right: 6px; border-radius: 12px; background: var(--sky-soft); color: var(--link); flex: none; }
-  .comp b { display: block; overflow-wrap: anywhere; } .comp small { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
-  .comp .mini { width: 32px; height: 32px; } .comp .mini svg { width: 18px; height: 18px; }
+  .comps { padding: 4px 16px 8px; margin-bottom: 12px; }
+  .comps h3 { display: flex; align-items: center; gap: 8px; margin: 16px 0 2px; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); } .comps h3 svg { width: 18px; height: 18px; color: var(--link); }
+  .comp { border-bottom: 1px solid var(--line); } .comp:last-child, .comp:has(+ h3) { border-bottom: 0; }
+  .comp summary { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 0; cursor: pointer; list-style: none; } .comp summary::-webkit-details-marker { display: none; }
+  .comp summary > svg { width: 20px; height: 20px; flex: none; color: var(--muted); transition: transform .25s var(--ease); } .comp[open] summary > svg { transform: rotate(90deg); }
+  .comp b, .comp summary .muted, .comp .clash { display: block; overflow-wrap: anywhere; } .comp summary .muted { font-size: .85rem; } .comp .clash { margin: 2px 0 0; }
+  .comp .acts { padding: 12px 0 14px; } .comp .ip { margin: 0; padding: 5px 8px; gap: 5px; font-size: .85rem; max-width: 55%; overflow-wrap: anywhere; }
   .ip { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 6px 12px; border-radius: 10px; background: var(--bg);
     font: 600 1.05rem ui-monospace, Consolas, monospace; color: var(--ink); }
   .ip small { font-weight: 400; color: var(--muted); font-size: .8rem; } .ip svg { width: 16px; height: 16px; color: var(--sky); }
@@ -540,7 +542,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v7.3</span>
+  <span class="ver" title="Versione dell'app">v7.4</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -2340,20 +2342,21 @@ function keepOnly() {
 const onlyMissing = () => `<div class="page-head"><button class="mini" data-act="only-exit" title="Esci">${ic('close')}</button><h1>Macchina</h1></div>${empty('search', busy ? 'Cerco la macchina…'
   : configured() ? 'Macchina non trovata: forse è stata eliminata, oppure serve internet.' : 'Entra con il tuo utente per vederla.')}`;
 
+// Un elenco diviso per tipo: nome, modello e IP sempre in vista, il resto si apre toccando la riga.
 function compSection(m) {
-  const links = photoLinks(), clash = ipClashes(m.id);
-  const list = compsOf(m.id);
-  const dd = (k, v) => k === 'notes' ? `<div class="wide"><dt>Note</dt><dd>${esc(v)}</dd></div>` : `<div><dt>${COMP_FIELDS.find(f => f[0] === k)[1]}</dt><dd>${esc(v)}</dd></div>`;
-  return `<h2>Componenti</h2><div class="grid comps">${list.map(c => `<section class="card comp" data-card="${c.id}">
-      <div class="row"><div class="bubble">${ic(COMP_ICON[c.type] || 'info')}</div>
-        <div class="grow"><small class="muted">${COMP_TYPES[c.type] || 'Altro'}</small><b>${esc(c.name)}</b></div>
-        <button class="mini" data-act="edit-comp" data-id="${c.id}" title="Modifica">${ic('edit')}</button>
-        <button class="mini" data-act="dup-comp" data-id="${c.id}" title="Duplica">${ic('copy')}</button>
-        <button class="mini del" data-act="del-comp" data-id="${c.id}" title="Elimina">${ic('trash')}</button></div>
-      ${c.ip ? `<button class="ip ${clash.has(c.id) ? 'dup' : ''}" data-act="copy-ip" data-id="${esc(c.ip)}" title="Copia indirizzo IP">${esc(c.ip)}${c.mask ? `<small>/${esc(c.mask)}</small>` : ''}${ic('copy')}</button>` : ''}${clash.has(c.id) ? `<p class="clash">IP doppio: lo usa anche ${esc(clash.get(c.id).join(', '))}</p>` : ''}
-      <dl>${['model', 'pn', 'fw', 'serial', 'notes'].filter(k => c[k]).map(k => dd(k, c[k])).join('')}</dl>
-      <div class="photos">${photosOf(c.id, links).map(p => `<button class="media" data-act="comp-photo" data-id="${p.id}" data-comp="${c.id}" title="${esc(p.name)}">${thumbHtml(p)}${p.pending ? '<span class="wait"></span>' : ''}</button>`).join('')}<button class="media add touch" data-act="shoot" data-id="${c.id}" title="Scatta una foto a ${esc(c.name)}">${ic('camera')}Scatta</button><button class="media add" data-act="add-photo" data-id="${c.id}" title="Carica foto di ${esc(c.name)}">${ic('image')}Carica</button></div></section>`).join('')}
-    ${addCard('Aggiungi componente', 'new-comp', m.id)}</div>`;
+  const links = photoLinks(), clash = ipClashes(m.id), list = compsOf(m.id);
+  const groups = Object.keys(COMP_TYPES).map(t => [t, list.filter(c => (COMP_TYPES[c.type] ? c.type : 'other') === t)]).filter(([, l]) => l.length);
+  const row = c => {
+    const photos = photosOf(c.id, links), dup = clash.get(c.id), sub = [c.model && esc(c.model), photos.length && photos.length + ' foto'].filter(Boolean).join(' · ');
+    return `<details class="comp" data-card="${c.id}" data-parts="${c.id}" ${S.parts[c.id] ? 'open' : ''}>
+      <summary><span class="grow"><b>${esc(c.name)}</b>${sub ? `<span class="muted">${sub}</span>` : ''}${dup ? `<span class="clash">IP doppio: lo usa anche ${esc(dup.join(', '))}</span>` : ''}</span>
+        ${c.ip ? `<button class="ip ${dup ? 'dup' : ''}" data-act="copy-ip" data-id="${esc(c.ip)}" title="Copia indirizzo IP">${esc(c.ip)}${ic('copy')}</button>` : ''}${ic('chevron')}</summary>
+      <dl>${COMP_FIELDS.filter(([k]) => k !== 'ip' && k !== 'model' && c[k]).map(([k, l]) => `<div ${k === 'notes' ? 'class="wide"' : ''}><dt>${l}</dt><dd>${esc(c[k])}</dd></div>`).join('')}</dl>
+      <div class="photos">${photos.map(p => `<button class="media" data-act="comp-photo" data-id="${p.id}" data-comp="${c.id}" title="${esc(p.name)}">${thumbHtml(p)}${p.pending ? '<span class="wait"></span>' : ''}</button>`).join('')}<button class="media add touch" data-act="shoot" data-id="${c.id}" title="Scatta una foto a ${esc(c.name)}">${ic('camera')}Scatta</button><button class="media add" data-act="add-photo" data-id="${c.id}" title="Carica foto di ${esc(c.name)}">${ic('image')}Carica</button></div>
+      <div class="acts"><button class="act" data-act="edit-comp" data-id="${c.id}">${ic('edit')}Modifica</button><button class="act" data-act="dup-comp" data-id="${c.id}">${ic('copy')}Duplica</button><button class="act del-doc" data-act="del-comp" data-id="${c.id}">${ic('trash')}Elimina</button></div></details>`;
+  };
+  return `<h2>Componenti</h2>${list.length ? `<div class="card comps">${groups.map(([t, l]) => `<h3>${ic(COMP_ICON[t])}${COMP_TYPES[t]}${l.length > 1 ? `<span class="tag">${l.length}</span>` : ''}</h3>${l.map(row).join('')}`).join('')}</div>` : ''}
+    ${addCard('Aggiungi componente', 'new-comp', m.id)}`;
 }
 
 async function editComp(machine, id, copy) {
@@ -2677,7 +2680,7 @@ const ACTIONS = {
   'dup-comp': id => editComp(loadEntries().find(e => e.id === id).machine, id, true),
   async 'del-comp'(id, el) {
     if (!await confirmSheet('Eliminare questo componente?', 'Verrà rimosso su tutti i dispositivi.' + (photosOf(id).length ? ' Le sue foto restano tra i documenti della macchina.' : ''))) return;
-    await fadeOut(el.closest('.card'));
+    await fadeOut(el.closest('.comp'));
     saveEntries(loadEntries().map(x => x.id === id ? { ...x, deleted: true, updated: Date.now() } : x));
     localStorage.diaryDirty = '1';
     changed();
@@ -2759,7 +2762,7 @@ const ACTIONS = {
     S.month = target;
     render(false);
   },
-  'find-comp': id => { ACTIONS['open-machine'](loadEntries().find(e => e.id === id).machine); flash(id); },
+  'find-comp': id => { ACTIONS['open-machine'](loadEntries().find(e => e.id === id).machine); S.parts[id] = true; render(false); flash(id); },
   'find-part': id => { const p = loadEntries().find(e => e.id === id); ACTIONS['open-machine'](p.machine); S.parts[p.group] = true; render(false); flash(id); },
   'find-note': id => { ACTIONS['open-machine'](loadEntries().find(e => e.id === id).machine); S.notes = true; render(false); flash(id); },
   'find-code': id => { S.tab = 'tools'; S.tool = 'code'; S.clang = ''; S.cq = codeOf(id).title; S.q = ''; render('fwd'); scrollTo(0, 0); },
