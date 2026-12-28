@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Il browser esegue solo il codice di questa pagina (impronte aggiornate da «node test-sicurezza.js scrivi») e parla solo con questi indirizzi. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-803vlws8q7A+d5eeS1E4E761RN+2vdUE0Iuv938uLi8=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-S0Nn0ZW/W4fAwEch0eJQM2cf0U++9jxtzXo6qSkK3F0=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Digama Diary</title>
@@ -539,7 +539,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v6.6</span>
+  <span class="ver" title="Versione dell'app">v6.7</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -2120,7 +2120,7 @@ const secret = (name, label, auto) => `<label>${label}<input type="password" nam
 const NEW_PASS = secret('password', 'Password (almeno 8 caratteri)', 'new-password') + secret('ripeti', 'Ripeti la password', 'new-password');
 const LOCK = {
   sblocca: { text: 'Inserisci la tua password.', btn: 'Apri', links: ['accedi', 'recupera'], body: () => secret('password', 'Password', 'current-password') },
-  accedi: { link: 'Entra con un altro utente', text: 'Entra con il tuo utente.', btn: 'Accedi', links: ['iscriviti', 'recupera'], body: () => secret('password', 'Password', 'current-password') },
+  accedi: { link: 'Entra con un altro utente', text: 'Scrivi il tuo cognome e la password.', btn: 'Accedi', links: ['iscriviti', 'recupera'], body: () => secret('password', 'Password', 'current-password') },
   iscriviti: { link: 'Iscriviti', text: 'Crea il tuo utente. Il nome firmerà ciò che aggiungi. Per il primo utente il codice è la chiave segreta dello script Google.', btn: 'Iscriviti', links: ['accedi'], body: () => NEW_PASS + `<label>Codice d'invito<input name="codice" required maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(invite)}"></label>` },
   recupera: { link: 'Password dimenticata?', text: 'Serve la chiave segreta dello script Google: è la proprietà KEY in Impostazioni progetto → Proprietà dello script.', btn: 'Salva la nuova password', links: ['accedi'], body: () => NEW_PASS + secret('codice', 'Chiave segreta', 'off') },
 };
@@ -2144,7 +2144,7 @@ function takeInvite() {
 function drawLock(mode, error = '') {
   const L = LOCK[mode], here = mode === 'sblocca';
   $('lock').innerHTML = `<form method="dialog"><div class="bubble">${ic('shield')}</div><h3>${here ? 'Ciao ' + esc(localStorage.me) : 'Digama Diary'}</h3><p class="muted">${L.text}</p>
-    ${here ? '' : `<label>Nome<input name="nome" required maxlength="40" autocomplete="given-name"></label><label>Cognome<input name="cognome" required maxlength="40" autocomplete="family-name"></label>`}${L.body()}
+    ${here ? '' : mode === 'accedi' ? '<label>Cognome<input name="cognome" required maxlength="80" autocomplete="username"></label>' : `<label>Nome<input name="nome" required maxlength="40" autocomplete="given-name"></label><label>Cognome<input name="cognome" required maxlength="40" autocomplete="family-name"></label>`}${L.body()}
     ${here || localStorage.scriptUrl ? '' : linkUrl ? '<p class="muted">Continua solo se il link te l\'ha mandato un collega o l\'hai creato tu.</p>' : '<label>Link ricevuto, o indirizzo dello script Google<input name="url" required maxlength="600" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'}
     <label class="check"><input type="checkbox" name="resta"><span>Resta collegato su questo dispositivo</span></label>
     <p class="clash" role="alert">${esc(error)}</p><button class="btn">${L.btn}</button>
@@ -2173,8 +2173,10 @@ function drawLock(mode, error = '') {
       } else {
         const url = localStorage.scriptUrl || linkUrl || readLink(v.url)?.url || v.url.trim();
         if (!okScript(url)) throw new Error('Indirizzo non valido: incolla il link ricevuto da un collega, oppure l\'indirizzo dello script che finisce con /exec');
-        const r = await send(url, { action: mode, nome: v.nome, cognome: v.cognome, password: await serverPass(v.nome + ' ' + v.cognome, v.password), codice: readLink(v.codice)?.code || v.codice })
-          .catch(e => { throw /^Chiave segreta non valida/.test(e.message) ? new Error('Lo script Google va prima aggiornato: incolla il nuovo Code.gs e pubblica una nuova versione') : e; });
+        const ask = data => send(url, data).catch(e => { throw /^(Chiave segreta non valida|Accesso scaduto|Azione sconosciuta)/.test(e.message) ? new Error('Lo script Google va prima aggiornato: incolla il nuovo Code.gs e pubblica una nuova versione') : e; });
+        // Per entrare basta il cognome: il nome completo, che serve per l'impronta della password, lo dice lo script.
+        if (mode === 'accedi') { const n = await ask({ action: 'chi', cognome: v.cognome }), i = n.indexOf(' '); v.nome = n.slice(0, i); v.cognome = n.slice(i + 1); }
+        const r = await ask({ action: mode, nome: v.nome, cognome: v.cognome, password: await serverPass(v.nome + ' ' + v.cognome, v.password), codice: readLink(v.codice)?.code || v.codice });
         await entered(r, v.password);
         localStorage.scriptUrl = url; linkUrl = '';
         localStorage.stay = v.resta ? '1' : ''; invite = '';

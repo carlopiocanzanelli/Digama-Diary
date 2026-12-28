@@ -100,6 +100,14 @@ function isMaster(c) {
 }
 // Le uniche azioni possibili senza essere entrati.
 const PUBLIC = {
+  // Chi entra scrive solo il cognome (o nome e cognome, se due utenti hanno lo stesso): restituisce il nome completo.
+  chi: r => {
+    const k = String(r.cognome || '').normalize('NFC').trim().replace(/\s+/g, ' ').replace(/’/g, "'").toLowerCase(), all = userKeys();
+    const found = !k ? [] : all.includes(k) ? [k] : all.filter(n => n.endsWith(' ' + k));
+    if (found.length > 1) throw new Error('Più utenti hanno questo cognome: scrivi nome e cognome');
+    if (!found.length) throw new Error('Cognome non trovato: controlla come è scritto, oppure iscriviti');
+    return found[0];
+  },
   // Disabilitato = nessun nuovo accesso; i dispositivi già dentro continuano. Un nome inesistente risponde allo stesso modo.
   accedi: r => {
     const k = only(fullName(r)), off = 'Utente disabilitato per troppe password sbagliate. Un collega può riabilitarlo da ⚙ → Utenti, oppure usa «Password dimenticata?»';

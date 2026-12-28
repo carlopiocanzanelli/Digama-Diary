@@ -111,6 +111,10 @@ const l4 = post('cambia-password', { attuale: P('tre'), password: P('q') }, l3.t
 for (let i = 0; i < 25; i++) post('accedi', who('Luca', "D'Angelo", 'q'), ''); assert.equal(Object.keys(JSON.parse(props.get("U:luca d'angelo")).accessi).length, 20);
 const l5 = post('accedi', who('Luca', "D'Angelo", 'q'), '').result; post('esci', {}, l5.token); assert.match(post('hello', {}, l5.token).error, /scaduto/);
 const old = JSON.parse(props.get('U:carlo rossi')); for (const k in old.accessi) old.accessi[k] -= 91 * 864e5; const keep = props.get('U:carlo rossi'); props.set('U:carlo rossi', JSON.stringify(old)); assert.match(post('hello').error, /scaduto/); props.set('U:carlo rossi', keep);
+// per entrare basta il cognome
+const chi = c => post('chi', { cognome: c }, ''); assert.equal(chi(' ROSSI ').result, 'carlo rossi'); assert.equal(chi('D’Angelo').result, "luca d'angelo"); assert.equal(chi('carlo rossi').result, 'carlo rossi');
+for (const c of ['', 'ossi', 'carlo', null, { a: 1 }]) assert.match(chi(c).error, /non trovato/);
+props.set('U:anna rossi', props.get('U:carlo rossi')); assert.match(chi('rossi').error, /Più utenti/); assert.equal(chi('anna rossi').result, 'anna rossi'); props.delete('U:anna rossi');
 // codice segreto: 5 errori in tutto (iscrizione e recupero), poi bloccato per un'ora anche se giusto; gli inviti passano
 const inv2 = ok('invita'); props.set('CODICE_ERRORI', '{}');
 for (let i = 0; i < 5; i++) assert.match(post(i % 2 ? 'recupera' : 'iscriviti', who('Luca', "D'Angelo", 'x', 'prova' + i), '').error, /non valido|non corretta/);
