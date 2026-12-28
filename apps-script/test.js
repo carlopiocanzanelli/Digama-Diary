@@ -90,7 +90,7 @@ function download(id) {
 
 ctx.setup();
 // utenti: iscrizione, accesso, blocco dopo 5 errori, inviti, recupero
-const P = x => crypto.createHash('sha256').update(x).digest('hex'), who = (nome, cognome, password, codice) => ({ nome, cognome, password: P(password), codice });
+const P = x => crypto.createHash('sha256').update(x).digest('hex'), who = (nome, cognome, password, codice) => ({ username: (nome.trim() + '.' + cognome).replace(/[^\w.]/g, ''), nome, cognome, password: P(password), codice });
 for (const k of ['chiave-123', undefined, 'x.' + 'a'.repeat(64)]) assert.match(post('hello', {}, k).error, /Accesso scaduto/); // la vecchia chiave comune non basta più
 assert.match(post('iscriviti', who('Carlo', 'Rossi', 'uno', 'boh')).error, /invito/); assert.match(post('iscriviti', who('Carlo', '<b>', 'uno', 'chiave-123')).error, /lettere/);
 assert.match(post('iscriviti', who('Carlo', 'Rossi', 'uno', 'chiave-123')).error, /invito/); // KEY_AMM vale solo con la casellina, KEY solo senza
@@ -99,46 +99,49 @@ assert.match(post('iscriviti', { ...boss('Carlo', 'Rossi', 'uno', 'chiave-123'),
 assert.ok(props.has('KEY_AMM')); const first = ok('iscriviti', boss(' Carlo ', 'Rossi', 'uno', 'chiave-123')); assert.equal(first.nome, 'Carlo Rossi'); assert.equal(first.admin, true); TOK = first.token;
 // usata una volta, non esiste più
 assert.ok(!props.has('KEY_AMM')); assert.equal(props.get('KEY'), 'per-tutti'); assert.equal(post('admin', {}, '').result, false); assert.match(post('iscriviti', boss('Altro', 'Capo', 'x', 'chiave-123'), '').error, /già usata/); assert.match(post('iscriviti', boss('Altro', 'Capo', 'x', ''), '').error, /già usata/); props.delete('ERRORI_KEY_AMM');
-for (const n of ['Uno', 'Due']) { const u = post('iscriviti', who(n, 'Normale', 'x', 'per-tutti'), '').result; assert.equal(u.admin, false); props.delete('U:' + n.toLowerCase() + ' normale'); } // KEY vale più volte
-assert.match(post('iscriviti', who('carlo', 'ROSSI', 'due', ok('invita')), '').error, /esiste/);
-assert.ok(![...props.values()].some(v => v.includes(P('uno')) || v.includes(TOK.split('.')[1])), 'solo impronte');
+for (const n of ['Uno', 'Due']) { const u = post('iscriviti', who(n, 'Normale', 'x', 'per-tutti'), '').result; assert.equal(u.admin, false); props.delete('U:' + n.toLowerCase() + '.normale'); } // KEY vale più volte
+assert.match(post('iscriviti', who('carlo', 'ROSSI', 'due', ok('invita')), '').error, /già usato/);
+assert.ok(![...props.values()].some(v => v.includes(P('uno')) || v.includes(TOK.split('.').at(-1))), 'solo impronte');
 const inv = ok('invita'), luca = post('iscriviti', who('Luca', "D’Angelo", 'due', inv), '').result; assert.equal(luca.nome, "Luca D'Angelo");
 assert.match(post('iscriviti', who('Terzo', 'Uomo', 'x', inv), '').error, /invito/);
 assert.match(post('invita', {}, '').error, /scaduto/);
 // un utente normale non gestisce gli altri
-assert.equal(luca.admin, false); for (const a of ['invita', 'riabilita', 'codice-recupero', 'sospendi', 'elimina-utente']) assert.match(post(a, { nome: 'Carlo Rossi' }, luca.token).error, /riservata/);
+assert.equal(luca.admin, false); for (const a of ['invita', 'riabilita', 'codice-recupero', 'sospendi', 'elimina-utente']) assert.match(post(a, { username: 'carlo.rossi' }, luca.token).error, /riservata/);
 assert.deepEqual(JSON.parse(JSON.stringify(post('utenti', {}, luca.token).result)), [{ nome: 'Carlo Rossi' }, { nome: "Luca D'Angelo" }]); assert.equal(ok('hello').admin, true); assert.equal(post('hello', {}, luca.token).result.admin, false);
 for (const n of ['Luca', 'Nessuno']) for (let i = 1; i <= 6; i++) assert.match(post('accedi', who(n, "D'Angelo", 'no'), '').error, i < 5 ? /non corretti/ : /disabilitato/);
 assert.match(post('accedi', who('Luca', "D'Angelo", 'due'), '').error, /disabilitato/); assert.ok(post('hello', {}, luca.token).result, 'chi è già dentro continua');
-assert.deepEqual(JSON.parse(JSON.stringify(ok('utenti'))), [{ nome: 'Carlo Rossi', admin: true, sospeso: false, disabilitato: false }, { nome: "Luca D'Angelo", admin: false, sospeso: false, disabilitato: true }]);
-ok('riabilita', { nome: "Luca D'Angelo" }); const l2 = post('accedi', who('LUCA', "d'angelo", 'due'), '').result; assert.ok(l2);
+assert.deepEqual(JSON.parse(JSON.stringify(ok('utenti'))), [{ username: 'carlo.rossi', nome: 'Carlo Rossi', admin: true, sospeso: false, disabilitato: false }, { username: 'luca.dangelo', nome: "Luca D'Angelo", admin: false, sospeso: false, disabilitato: true }]);
+ok('riabilita', { username: 'luca.dangelo' }); const l2 = post('accedi', who('LUCA', "d'angelo", 'due'), '').result; assert.ok(l2);
 assert.match(post('recupera', who('Luca', "D'Angelo", 'tre', 'no'), '').error, /non valido/);
-const rc = ok('codice-recupero', { nome: "Luca D'Angelo" }); assert.match(post('recupera', who('Carlo', 'Rossi', 'tre', rc), '').error, /non valido/); // vale solo per quell'utente
+const rc = ok('codice-recupero', { username: 'luca.dangelo' }); assert.match(post('recupera', who('Carlo', 'Rossi', 'tre', rc), '').error, /non valido/); // vale solo per quell'utente
 const l3 = post('recupera', who('Luca', "D'Angelo", 'tre', rc), '').result; assert.match(post('recupera', who('Luca', "D'Angelo", 'tre', rc), '').error, /non valido/); assert.match(post('hello', {}, l2.token).error, /scaduto/);
 assert.match(post('cambia-password', { attuale: P('no'), password: P('q') }, l3.token).error, /attuale/);
 const l4 = post('cambia-password', { attuale: P('tre'), password: P('q') }, l3.token).result; assert.match(post('hello', {}, l3.token).error, /scaduto/);
-for (let i = 0; i < 25; i++) post('accedi', who('Luca', "D'Angelo", 'q'), ''); assert.equal(Object.keys(JSON.parse(props.get("U:luca d'angelo")).accessi).length, 20);
+for (let i = 0; i < 25; i++) post('accedi', who('Luca', "D'Angelo", 'q'), ''); assert.equal(Object.keys(JSON.parse(props.get('U:luca.dangelo')).accessi).length, 20);
 const l5 = post('accedi', who('Luca', "D'Angelo", 'q'), '').result; post('esci', {}, l5.token); assert.match(post('hello', {}, l5.token).error, /scaduto/);
-const old = JSON.parse(props.get('U:carlo rossi')); for (const k in old.accessi) old.accessi[k] -= 91 * 864e5; const keep = props.get('U:carlo rossi'); props.set('U:carlo rossi', JSON.stringify(old)); assert.match(post('hello').error, /scaduto/); props.set('U:carlo rossi', keep);
+const old = JSON.parse(props.get('U:carlo.rossi')); for (const k in old.accessi) old.accessi[k] -= 91 * 864e5; const keep = props.get('U:carlo.rossi'); props.set('U:carlo.rossi', JSON.stringify(old)); assert.match(post('hello').error, /scaduto/); props.set('U:carlo.rossi', keep);
 // sospendere ed eliminare: esce subito, non rientra nemmeno con un codice; mai sé stessi
-const eva = who('Eva', 'Verdi', 'e'), E = { nome: 'Eva Verdi' }, reg = () => post('iscriviti', who('Eva', 'Verdi', 'e', 'per-tutti'), '').result.token; let et = reg();
-for (const a of ['sospendi', 'elimina-utente']) { assert.match(post(a, { nome: 'Carlo Rossi', si: true }).error, /il tuo utente/); assert.match(post(a, { nome: 'Nessuno', si: true }).error, /non trovato/); }
-ok('sospendi', { ...E, si: true }); assert.match(post('hello', {}, et).error, /scaduto/); assert.match(post('accedi', eva, '').error, /sospeso/); assert.match(post('recupera', { ...eva, codice: ok('codice-recupero', E) }, '').error, /sospeso/); assert.match(post('iscriviti', who('Eva', 'Verdi', 'e', 'per-tutti'), '').error, /esiste/); assert.equal(ok('utenti').find(u => u.nome === E.nome).sospeso, true);
+const eva = who('Eva', 'Verdi', 'e'), E = { username: 'eva.verdi' }, reg = () => post('iscriviti', who('Eva', 'Verdi', 'e', 'per-tutti'), '').result.token; let et = reg();
+for (const a of ['sospendi', 'elimina-utente']) { assert.match(post(a, { username: 'carlo.rossi', si: true }).error, /il tuo utente/); assert.match(post(a, { username: 'nessuno', si: true }).error, /non trovato/); }
+ok('sospendi', { ...E, si: true }); assert.match(post('hello', {}, et).error, /scaduto/); assert.match(post('accedi', eva, '').error, /sospeso/); assert.match(post('recupera', { ...eva, codice: ok('codice-recupero', E) }, '').error, /sospeso/); assert.match(post('iscriviti', who('Eva', 'Verdi', 'e', 'per-tutti'), '').error, /già usato/); assert.equal(ok('utenti').find(u => u.username === E.username).sospeso, true);
 ok('sospendi', { ...E, si: false }); et = post('accedi', eva, '').result.token; assert.ok(post('hello', {}, et).result);
 ok('elimina-utente', E); assert.match(post('hello', {}, et).error, /scaduto/); assert.match(post('accedi', eva, '').error, /non corretti/); const et2 = reg(); assert.match(post('hello', {}, et).error, /scaduto/, 'il vecchio accesso non torna valido'); ok('elimina-utente', E);
-// per entrare basta il cognome
-const chi = c => post('chi', { cognome: c }, ''); assert.equal(chi(' ROSSI ').result, 'carlo rossi'); assert.equal(chi('D’Angelo').result, "luca d'angelo"); assert.equal(chi('carlo rossi').result, 'carlo rossi');
-for (const c of ['', 'ossi', 'carlo', null, { a: 1 }]) assert.match(chi(c).error, /non trovato/);
-props.set('U:anna rossi', props.get('U:carlo rossi')); assert.match(chi('rossi').error, /Più utenti/); assert.equal(chi('anna rossi').result, 'anna rossi'); props.delete('U:anna rossi');
+// username: maiuscole e spazi non contano, unico; nome e cognome possono essere uguali a quelli di un altro
+for (const u of ['', 'ab', 'a b c', 'mario@x', 'perché', 'x'.repeat(31), null, { a: 1 }]) assert.match(post('iscriviti', { ...who('Uno', 'Due', 'x', 'per-tutti'), username: u }, '').error, /Username non valido/);
+assert.equal(post('accedi', { username: ' Carlo.ROSSI ', password: P('uno') }, '').result.username, 'carlo.rossi'); assert.match(post('accedi', { username: 'rossi', password: P('uno') }, '').error, /non corretti/);
+assert.match(post('iscriviti', { ...who('Altro', 'Uomo', 'x', 'per-tutti'), username: 'CARLO.rossi' }, '').error, /già usato/); assert.equal(post('iscriviti', { ...who('Carlo', 'Rossi', 'x', 'per-tutti'), username: 'carlo2' }, '').result.nome, 'Carlo Rossi'); props.delete('U:carlo2');
 // password amministratore: 5 errori, poi bloccata per un'ora anche se giusta; gli inviti passano. Una KEY nuova promuove chi è già iscritto
 const inv2 = ok('invita'); props.set('KEY_AMM', 'Pallet blu 47 volpe!'); props.delete('ERRORI_KEY');
 for (let i = 0; i < 5; i++) assert.match(post('iscriviti', boss('Luca', "D'Angelo", 'x', 'prova' + i), '').error, /non corretta/);
 assert.match(post('iscriviti', boss('Luca', "D'Angelo", 'x', 'Pallet blu 47 volpe!'), '').error, /riprova tra 60 minuti/); assert.ok(props.has('KEY_AMM'));
-assert.ok(post('iscriviti', who('Terzo', 'Utente', 'x', 'per-tutti'), '').result, 'i due blocchi sono separati'); props.delete('U:terzo utente');
+assert.ok(post('iscriviti', who('Terzo', 'Utente', 'x', 'per-tutti'), '').result, 'i due blocchi sono separati'); props.delete('U:terzo.utente');
 for (let i = 0; i < 5; i++) post('iscriviti', who('Terzo', 'Utente', 'x', 'no' + i), ''); assert.match(post('iscriviti', who('Terzo', 'Utente', 'x', 'per-tutti'), '').error, /60 minuti/);
-assert.ok(post('iscriviti', who('Con', 'Invito', 'x', inv2), '').result); props.delete('U:con invito');
+assert.ok(post('iscriviti', who('Con', 'Invito', 'x', inv2), '').result); props.delete('U:con.invito');
 props.set('ERRORI_KEY_AMM', JSON.stringify({ n: 5, fine: Date.now() - 1 })); assert.equal(post('iscriviti', boss('Luca', "D'Angelo", 'x', 'Pallet blu 47 volpe!'), '').result.admin, true); assert.ok(!props.has('KEY_AMM')); assert.equal(ok('utenti').length, 2); ctx.setup(); assert.ok(!props.has('KEY_AMM'), 'setup non ne crea un\'altra');
 ctx.esciTutti(); assert.match(post('hello').error, /scaduto/); TOK = post('accedi', who('Carlo', 'Rossi', 'uno'), '').result.token;
+// eliminaUtenti: via tutti, anche quelli della versione vecchia; poi ci si iscrive di nuovo
+props.set('U:vecchio utente', '{"nome":"Vecchio Utente","accessi":{}}'); assert.equal(ok('utenti').length, 2); ctx.eliminaUtenti(); assert.ok(![...props.keys()].some(k => k.startsWith('U:'))); assert.equal(props.get('KEY'), 'per-tutti'); assert.match(post('hello').error, /scaduto/);
+props.set('KEY_AMM', 'nuova-password-amm'); TOK = post('iscriviti', boss('Carlo', 'Rossi', 'uno', 'nuova-password-amm'), '').result.token;
 const { root, user } = ok('hello');
 assert.equal(user, 'Carlo Test');
 const c = ok('createFolder', { name: 'Bianchi', parent: root });

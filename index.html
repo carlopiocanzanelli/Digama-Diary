@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Il browser esegue solo il codice di questa pagina (impronte aggiornate da «node test-sicurezza.js scrivi») e parla solo con questi indirizzi. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-/94JCULKoQK+9SuQDNwgJZj91qIlYUT8Y50Yxjc40IY=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-JqEluVbWyjx/2AjLwNzJxM/9yl6dLntnMYuTGv+VCjw=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Digama Diary</title>
@@ -539,7 +539,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v6.9</span>
+  <span class="ver" title="Versione dell'app">v7.0</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -2104,11 +2104,11 @@ async function passHash(text, salt, rounds) {
   const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(text.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: rounds }, key, 256));
 }
-const ROUNDS = 600000, serverPass = (name, pass) => passHash(pass, 'digama-diary:' + name.normalize('NFC').trim().replace(/\s+/g, ' ').replace(/’/g, "'").toLowerCase(), ROUNDS);
+const ROUNDS = 600000, serverPass = (username, pass) => passHash(pass, 'digama-diary:' + username.trim().toLowerCase(), ROUNDS);
 const stay = () => localStorage.stay === '1', mustAsk = () => !configured() || !stay(); // «Resta collegato»: niente password a ogni apertura
 async function entered(r, pass) {
   const salt = crypto.randomUUID(), hash = await passHash(pass, salt, ROUNDS);
-  Object.assign(localStorage, { scriptKey: r.token, me: r.nome, ai: r.ai ? '1' : '', admin: r.admin ? '1' : '', pass: JSON.stringify({ salt, rounds: ROUNDS, hash }) });
+  Object.assign(localStorage, { scriptKey: r.token, me: r.nome, username: r.username, ai: r.ai ? '1' : '', admin: r.admin ? '1' : '', pass: JSON.stringify({ salt, rounds: ROUNDS, hash }) });
   delete localStorage.passTries;
 }
 // Lo script non riconosce più questo dispositivo (password cambiata, utente rimosso, 90 giorni senza usarlo). Le modifiche non ancora inviate restano qui.
@@ -2120,9 +2120,9 @@ const secret = (name, label, auto) => `<label>${label}<input type="password" nam
 const NEW_PASS = secret('password', 'Password (almeno 8 caratteri)', 'new-password') + secret('ripeti', 'Ripeti la password', 'new-password');
 const LOCK = {
   sblocca: { text: 'Inserisci la tua password.', btn: 'Apri', links: ['accedi', 'recupera'], body: () => secret('password', 'Password', 'current-password') },
-  accedi: { link: 'Entra con un altro utente', text: 'Scrivi il tuo cognome e la password.', btn: 'Accedi', links: ['iscriviti', 'recupera'], body: () => secret('password', 'Password', 'current-password') },
-  iscriviti: { link: 'Iscriviti', text: 'Crea il tuo utente. Il nome firmerà ciò che aggiungi.', btn: 'Iscriviti', links: ['accedi'], body: () => NEW_PASS + (invite ? '' : '<label class="check"><input type="checkbox" name="admin"><span>Registrati come amministratore</span></label>') + `<label><span data-cod>Codice d'invito</span><input name="codice" required maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(invite)}"></label>` },
-  recupera: { link: 'Password dimenticata?', text: 'Serve un codice: lo crea l\'amministratore da ⚙ → Utenti iscritti. Se l\'amministratore sei tu, imposta una nuova KEY_AMM nello script Google e iscriviti di nuovo come amministratore con lo stesso nome.', btn: 'Salva la nuova password', links: ['accedi'], body: () => NEW_PASS + `<label>Codice ricevuto<input name="codice" required maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(invite)}"></label>` },
+  accedi: { link: 'Entra con un altro utente', text: 'Scrivi il tuo username e la password.', btn: 'Accedi', links: ['iscriviti', 'recupera'], body: () => secret('password', 'Password', 'current-password') },
+  iscriviti: { link: 'Iscriviti', text: 'Nome e cognome firmano ciò che aggiungi. Con l\'username e la password entri nell\'app.', btn: 'Iscriviti', links: ['accedi'], body: () => NEW_PASS + (invite ? '' : '<label class="check"><input type="checkbox" name="admin"><span>Registrati come amministratore</span></label>') + `<label><span data-cod>Codice d'invito</span><input name="codice" required maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(invite)}"></label>` },
+  recupera: { link: 'Password dimenticata?', text: 'Serve un codice: lo crea l\'amministratore da ⚙ → Utenti iscritti. Se l\'amministratore sei tu, imposta una nuova KEY_AMM nello script Google e iscriviti di nuovo come amministratore con lo stesso username.', btn: 'Salva la nuova password', links: ['accedi'], body: () => NEW_PASS + `<label>Codice ricevuto<input name="codice" required maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(invite)}"></label>` },
 };
 let unlocking, lockDone, invite = '', linkMode = 'accedi', linkUrl = '';
 // Link «Invita un collega» (#invito=codice~indirizzo), «Nuova password» (#recupera=codice~indirizzo) e «Collega un altro dispositivo» (#accedi=~indirizzo). Non restano nella barra degli indirizzi.
@@ -2144,7 +2144,7 @@ function takeInvite() {
 function drawLock(mode, error = '') {
   const L = LOCK[mode], here = mode === 'sblocca';
   $('lock').innerHTML = `<form method="dialog"><div class="bubble">${ic('shield')}</div><h3>${here ? 'Ciao ' + esc(localStorage.me) : 'Digama Diary'}</h3><p class="muted">${L.text}</p>
-    ${here ? '' : mode === 'accedi' ? '<label>Cognome<input name="cognome" required maxlength="80" autocomplete="username"></label>' : `<label>Nome<input name="nome" required maxlength="40" autocomplete="given-name"></label><label>Cognome<input name="cognome" required maxlength="40" autocomplete="family-name"></label>`}${L.body()}
+    ${mode !== 'iscriviti' ? '' : '<label>Nome<input name="nome" required maxlength="40" autocomplete="given-name"></label><label>Cognome<input name="cognome" required maxlength="40" autocomplete="family-name"></label>'}${here ? '' : '<label>Username<input name="username" required minlength="3" maxlength="30" autocomplete="username" autocapitalize="off" spellcheck="false"></label>'}${L.body()}
     ${here || localStorage.scriptUrl ? '' : linkUrl ? '<p class="muted">Continua solo se il link te l\'ha mandato un collega o l\'hai creato tu.</p>' : '<label>Link ricevuto, o indirizzo dello script Google<input name="url" required maxlength="600" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'}
     <label class="check"><input type="checkbox" name="resta"><span>Resta collegato su questo dispositivo</span></label>
     <p class="clash" role="alert">${esc(error)}</p><button class="btn">${L.btn}</button>
@@ -2180,9 +2180,7 @@ function drawLock(mode, error = '') {
         const url = localStorage.scriptUrl || linkUrl || readLink(v.url)?.url || v.url.trim();
         if (!okScript(url)) throw new Error('Indirizzo non valido: incolla il link ricevuto da un collega, oppure l\'indirizzo dello script che finisce con /exec');
         const ask = data => send(url, data).catch(e => { throw /^(Chiave segreta non valida|Accesso scaduto|Azione sconosciuta)/.test(e.message) ? new Error('Lo script Google va prima aggiornato: incolla il nuovo Code.gs e pubblica una nuova versione') : e; });
-        // Per entrare basta il cognome: il nome completo, che serve per l'impronta della password, lo dice lo script.
-        if (mode === 'accedi') { const n = await ask({ action: 'chi', cognome: v.cognome }), i = n.indexOf(' '); v.nome = n.slice(0, i); v.cognome = n.slice(i + 1); }
-        const r = await ask({ action: mode, nome: v.nome, cognome: v.cognome, password: await serverPass(v.nome + ' ' + v.cognome, v.password), codice: readLink(v.codice)?.code || v.codice, admin: !!v.admin });
+        const r = await ask({ action: mode, username: v.username, nome: v.nome, cognome: v.cognome, password: await serverPass(v.username, v.password), codice: readLink(v.codice)?.code || v.codice, admin: !!v.admin });
         await entered(r, v.password);
         localStorage.scriptUrl = url; linkUrl = '';
         localStorage.stay = v.resta ? '1' : ''; invite = ''; linkMode = 'accedi';
@@ -2203,7 +2201,7 @@ const unlock = () => unlocking ||= new Promise(done => {
 });
 
 const userSettings = row => `<h2>Il tuo utente</h2>
-      ${row('claim', 'person', esc(localStorage.me), 'Hai già scritto attività con un altro nome? Tocca per unirle')}
+      ${row('claim', 'person', esc(`${localStorage.me} (${localStorage.username || ''})`), 'Hai già scritto attività con un altro nome? Tocca per unirle')}
       ${row('stay', 'shield', 'Resta collegato: ' + (stay() ? 'sì' : 'no'), stay() ? 'Su questo dispositivo l\'app si apre senza password. Tocca per richiederla' : 'La password si chiede a ogni apertura. Tocca per non richiederla su questo dispositivo')}
       ${row('my-pass', 'history', 'Cambia la password', 'Gli altri tuoi dispositivi dovranno entrare di nuovo')}
       ${row('logout', 'close', 'Esci', 'Toglie i dati da questo dispositivo. Su Google Drive resta tutto')}
@@ -2224,7 +2222,7 @@ const USER_ACTIONS = {
     const v = await sheet('Cambia la password', secret('attuale', 'Password attuale', 'current-password') + NEW_PASS);
     if (!v) return;
     if (v.password !== v.ripeti) throw new Error('Le due password sono diverse');
-    await entered(await call('cambia-password', { attuale: await serverPass(localStorage.me, v.attuale), password: await serverPass(localStorage.me, v.password) }), v.password);
+    await entered(await call('cambia-password', { attuale: await serverPass(localStorage.username, v.attuale), password: await serverPass(localStorage.username, v.password) }), v.password);
     toast('Password cambiata', 'ok');
   }),
   logout: tell(async () => {
@@ -2242,27 +2240,27 @@ const USER_ACTIONS = {
     await shareLink('Iscriviti a Digama Diary', url);
   }),
   'share-link': tell(async () => {
-    if (!await sheet('Collega un altro dispositivo', '<p class="muted">Apri il link sull\'altro dispositivo ed entra con nome, cognome e password. Il link non contiene chiavi né password.</p><p class="muted">Su iPhone: aprilo in Safari e aggiungi l\'app alla schermata Home. Se l\'app sulla Home chiede il link, incollalo lì.</p>', 'Condividi il link')) return;
+    if (!await sheet('Collega un altro dispositivo', '<p class="muted">Apri il link sull\'altro dispositivo ed entra con username e password. Il link non contiene chiavi né password.</p><p class="muted">Su iPhone: aprilo in Safari e aggiungi l\'app alla schermata Home. Se l\'app sulla Home chiede il link, incollalo lì.</p>', 'Condividi il link')) return;
     await shareLink('Digama Diary', APP_URL + '#accedi=~' + encodeURIComponent(localStorage.scriptUrl));
   }),
   users: tell(async () => {
     const list = await call('utenti');
-    const v = await sheet('Utenti iscritti', `<div class="list">${list.map(u => `<div class="card"><b>${esc(u.nome)}</b><br><span class="muted">${u.admin ? 'Amministratore · ' : ''}${u.sospeso ? 'Sospeso' : u.disabilitato ? 'Disabilitato: troppe password sbagliate' : 'Attivo'}</span>
-      <div class="row">${u.sospeso ? `<button class="btn" value="a:${esc(u.nome)}">Riattiva</button>` : `${u.disabilitato ? `<button class="btn" value="r:${esc(u.nome)}">Riabilita</button>` : ''}<button class="btn ghost" value="p:${esc(u.nome)}">Nuova password</button>`}${u.nome === localStorage.me ? '' : `${u.sospeso ? '' : `<button class="btn ghost" value="s:${esc(u.nome)}">Sospendi</button>`}<button class="btn danger" value="e:${esc(u.nome)}">Elimina</button>`}</div></div>`).join('')}</div>`, null);
+    const v = await sheet('Utenti iscritti', `<div class="list">${list.map(u => `<div class="card"><b>${esc(u.nome)}</b><br><span class="muted">${esc(u.username)} · ${u.admin ? 'Amministratore · ' : ''}${u.sospeso ? 'Sospeso' : u.disabilitato ? 'Disabilitato: troppe password sbagliate' : 'Attivo'}</span>
+      <div class="row">${u.sospeso ? `<button class="btn" value="a:${esc(u.username)}">Riattiva</button>` : `${u.disabilitato ? `<button class="btn" value="r:${esc(u.username)}">Riabilita</button>` : ''}<button class="btn ghost" value="p:${esc(u.username)}">Nuova password</button>`}${u.username === localStorage.username ? '' : `${u.sospeso ? '' : `<button class="btn ghost" value="s:${esc(u.username)}">Sospendi</button>`}<button class="btn danger" value="e:${esc(u.username)}">Elimina</button>`}</div></div>`).join('')}</div>`, null);
     if (!v) return;
-    const nome = v.slice(2);
-    if (v[0] === 'r') { await call('riabilita', { nome }); return toast(nome + ' può entrare di nuovo', 'ok'); }
-    if (v[0] === 'a') { await call('sospendi', { nome, si: false }); return toast(nome + ' può entrare di nuovo', 'ok'); }
+    const username = v.slice(2), nome = list.find(u => u.username === username).nome;
+    if (v[0] === 'r') { await call('riabilita', { username }); return toast(nome + ' può entrare di nuovo', 'ok'); }
+    if (v[0] === 'a') { await call('sospendi', { username, si: false }); return toast(nome + ' può entrare di nuovo', 'ok'); }
     if (v[0] === 's') {
       if (!await sheet(`Sospendere ${esc(nome)}?`, '<p class="muted">Esce da tutti i suoi dispositivi appena si collegano a Internet e non può rientrare finché non lo riattivi. Ciò che ha scritto resta.</p>', 'Sospendi', true)) return;
-      await call('sospendi', { nome, si: true }); return toast(nome + ' è sospeso', 'ok');
+      await call('sospendi', { username, si: true }); return toast(nome + ' è sospeso', 'ok');
     }
     if (v[0] === 'e') {
       if (!await confirmSheet(`Eliminare ${esc(nome)}?`, 'L\'account viene cancellato e non si può recuperare. Attività, foto e documenti che ha inserito restano. Se conosce il codice KEY, cambialo nello script Google: altrimenti può iscriversi di nuovo.')) return;
-      await call('elimina-utente', { nome }); return toast(nome + ' è stato eliminato', 'ok');
+      await call('elimina-utente', { username }); return toast(nome + ' è stato eliminato', 'ok');
     }
-    const url = APP_URL + '#recupera=' + await call('codice-recupero', { nome }) + '~' + encodeURIComponent(localStorage.scriptUrl);
-    if (await sheet('Nuova password', `<p class="muted">Manda questo link solo a ${esc(nome)}: serve per scegliere una nuova password. Vale una volta e scade tra 7 giorni.</p>`, 'Condividi il link')) await shareLink('Nuova password per Digama Diary', url);
+    const url = APP_URL + '#recupera=' + await call('codice-recupero', { username }) + '~' + encodeURIComponent(localStorage.scriptUrl);
+    if (await sheet('Nuova password', `<p class="muted">Manda questo link solo a ${esc(nome)}: serve per scegliere una nuova password. Dovrà scrivere anche il suo username: <b>${esc(username)}</b>. Vale una volta e scade tra 7 giorni.</p>`, 'Condividi il link')) await shareLink('Nuova password per Digama Diary', url);
   }),
   claim: tell(async () => {
     const signable = e => !e.deleted && (!e.kind || e.kind === 'note' || e.kind === 'by'), users = (await call('utenti')).map(u => u.nome);

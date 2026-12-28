@@ -45,22 +45,31 @@ function sameKey(a, b) {
 }
 
 // ---------- Utenti ----------
-// Ogni utente è una proprietà dello script, «U:nome cognome». Contiene solo impronte della password e degli accessi: chi la legge non può entrare.
-// Per togliere un utente: elimina la sua proprietà in Impostazioni progetto → Proprietà dello script.
+// Ogni utente è una proprietà dello script, «U:username». Contiene solo impronte della password e degli accessi: chi la legge non può entrare.
 const DAY = 864e5, SESSION = 90 * DAY, INVITE = 7 * DAY, MAX_ERRORI = 5, MAX_DISPOSITIVI = 20;
 // Da eseguire dall'editor per far uscire tutti gli utenti da tutti i dispositivi.
 function esciTutti() {
   locked(() => userKeys().forEach(k => { const u = readUser(k); u.accessi = {}; saveUser(u); }));
   Logger.log('Tutti i dispositivi devono entrare di nuovo.');
 }
+// Da eseguire dall'editor per eliminare TUTTI gli utenti e gli inviti. Diario, foto e documenti restano. Per rientrare serve KEY_AMM.
+function eliminaUtenti() {
+  const n = locked(() => { const all = props.getKeys().filter(k => k.indexOf('U:') === 0); all.concat('INVITI', 'ERRORI_KEY', 'ERRORI_KEY_AMM', 'CODICE_ERRORI').forEach(k => props.deleteProperty(k)); return all.length; });
+  Logger.log('Utenti eliminati: ' + n + (props.getProperty('KEY_AMM') ? '. KEY_AMM è pronta: iscriviti come amministratore.' : '. ATTENZIONE: manca KEY_AMM, aggiungila nelle Proprietà dello script.'));
+}
 const sha = s => Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8));
 const code = () => (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
-const only = n => n.toLowerCase(), userKeys = () => props.getKeys().filter(k => k.indexOf('U:') === 0).map(k => k.slice(2));
-const readUser = k => JSON.parse(props.getProperty('U:' + k) || 'null'), saveUser = u => props.setProperty('U:' + only(u.nome), JSON.stringify(u));
+const userKeys = () => props.getKeys().filter(k => /^U:[a-z0-9._-]+$/.test(k)).map(k => k.slice(2));
+const readUser = k => JSON.parse(props.getProperty('U:' + k) || 'null'), saveUser = u => props.setProperty('U:' + u.username, JSON.stringify(u));
 function locked(f) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try { return f(); } finally { lock.releaseLock(); }
+}
+function okUsername(x) {
+  const u = String(x || '').trim().toLowerCase();
+  if (!/^[a-z0-9._-]{3,30}$/.test(u)) throw new Error('Username non valido: da 3 a 30 caratteri, solo lettere senza accenti, numeri, punto, trattino e _');
+  return u;
 }
 function fullName(r) {
   const [n, c] = [r.nome, r.cognome].map(x => String(x || '').normalize('NFC').trim().replace(/\s+/g, ' ').replace(/’/g, "'"));
@@ -78,14 +87,14 @@ function enter(u) { // salva l'utente con un nuovo dispositivo; oltre 20 esce qu
   const t = code(), now = Date.now();
   u.accessi = Object.fromEntries(Object.entries(u.accessi).filter(([, d]) => now - d < SESSION).sort((a, b) => b[1] - a[1]).slice(0, MAX_DISPOSITIVI - 1).concat([[sha(t), now]]));
   saveUser(u);
-  return { token: only(u.nome) + '.' + t, nome: u.nome, admin: !!u.admin, ai: !!props.getProperty('AI_KEY') };
+  return { token: u.username + '.' + t, username: u.username, nome: u.nome, admin: !!u.admin, ai: !!props.getProperty('AI_KEY') };
 }
 function setPass(u, p) { // chiude tutti gli altri accessi
   u.sale = code(); u.hash = passHash(p, u.sale); u.errori = 0; u.accessi = {};
   return enter(u);
 }
 function session(token) {
-  const m = /^(.{3,90})\.(\w{64})$/.exec(typeof token === 'string' ? token : ''), u = m && readUser(m[1]), h = u && sha(m[2]), used = u && u.accessi[h];
+  const m = /^([a-z0-9._-]{3,30})\.(\w{64})$/.exec(typeof token === 'string' ? token : ''), u = m && readUser(m[1]), h = u && sha(m[2]), used = u && u.accessi[h];
   if (!used || Date.now() - used > SESSION) return null;
   if (Date.now() - used > DAY) locked(() => { const v = readUser(m[1]); if (v && v.accessi[h]) { v.accessi[h] = Date.now(); saveUser(v); } });
   return { k: m[1], h, admin: !!u.admin };
@@ -103,54 +112,46 @@ function onlyAdmin(s) { if (!s.admin) throw new Error('Funzione riservata all\'a
 // L'utente scelto dall'amministratore, mai sé stesso: così un amministratore resta sempre.
 function other(r, s) {
   onlyAdmin(s);
-  const k = only(String(r.nome || '')), u = readUser(k);
+  const k = String(r.username || ''), u = readUser(k);
   if (!u) throw new Error('Utente non trovato');
   if (k === s.k) throw new Error('Non puoi sospendere o eliminare il tuo utente');
   return u;
 }
 // Le uniche azioni possibili senza essere entrati.
 const PUBLIC = {
-  // Chi entra scrive solo il cognome (o nome e cognome, se due utenti hanno lo stesso): restituisce il nome completo.
-  chi: r => {
-    const k = String(r.cognome || '').normalize('NFC').trim().replace(/\s+/g, ' ').replace(/’/g, "'").toLowerCase(), all = userKeys();
-    const found = !k ? [] : all.includes(k) ? [k] : all.filter(n => n.endsWith(' ' + k));
-    if (found.length > 1) throw new Error('Più utenti hanno questo cognome: scrivi nome e cognome');
-    if (!found.length) throw new Error('Cognome non trovato: controlla come è scritto, oppure iscriviti');
-    return found[0];
-  },
-  // Disabilitato = nessun nuovo accesso; i dispositivi già dentro continuano. Un nome inesistente risponde allo stesso modo.
+  // Disabilitato = nessun nuovo accesso; i dispositivi già dentro continuano. Un username inesistente risponde allo stesso modo.
   accedi: r => {
-    const k = only(fullName(r)), off = 'Utente disabilitato per troppe password sbagliate. Può riabilitarlo l\'amministratore da ⚙ → Utenti iscritti';
+    const k = okUsername(r.username), off = 'Utente disabilitato per troppe password sbagliate. Può riabilitarlo l\'amministratore da ⚙ → Utenti iscritti';
     passHash(r.password, '');
     return locked(() => {
       const u = readUser(k), cache = CacheService.getScriptCache(), c = 'n' + sha(k), n = u ? u.errori : +(cache.get(c) || 0);
       if (n >= MAX_ERRORI) throw new Error(off);
       if (u && goodPass(u, r.password)) { u.errori = 0; return enter(u); }
       if (u) { u.errori = n + 1; saveUser(u); } else cache.put(c, String(n + 1), 900);
-      throw new Error(n + 1 >= MAX_ERRORI ? off : 'Nome, cognome o password non corretti');
+      throw new Error(n + 1 >= MAX_ERRORI ? off : 'Username o password non corretti');
     });
   },
   // C'è una password amministratore ancora da usare?
   admin: () => !!props.getProperty('KEY_AMM'),
   // Come utente: con KEY oppure con un invito (vale una volta). Come amministratore: con KEY_AMM, che subito dopo viene cancellata.
   iscriviti: r => locked(() => {
-    const nome = fullName(r), cod = String(r.codice || '').trim(), old = readUser(only(nome));
+    const nome = fullName(r), username = okUsername(r.username), cod = String(r.codice || '').trim(), old = readUser(username);
     if (r.admin === true) {
       if (!goodCode('KEY_AMM', cod)) throw new Error('Password amministratore non corretta o già usata');
-      const res = setPass(Object.assign(old || { nome, creato: Date.now() }, { admin: true, sospeso: false }), r.password); // chi era già iscritto diventa amministratore
+      const res = setPass(Object.assign(old || { username, creato: Date.now() }, { nome, admin: true, sospeso: false }), r.password); // chi era già iscritto diventa amministratore
       props.deleteProperty('KEY_AMM');
       return res;
     }
     const inv = JSON.parse(props.getProperty('INVITI') || '{}');
     if (!(inv[sha(cod)] > Date.now()) && !goodCode('KEY', cod)) throw new Error('Codice d\'invito non valido o scaduto');
-    if (old) throw new Error('Questo utente esiste già: premi «Ho già un utente»');
-    const res = setPass({ nome, creato: Date.now() }, r.password);
+    if (old) throw new Error('Username già usato: scegline un altro');
+    const res = setPass({ username, nome, creato: Date.now() }, r.password);
     delete inv[sha(cod)]; props.setProperty('INVITI', JSON.stringify(inv));
     return res;
   }),
   // Password dimenticata: serve il codice creato dall'amministratore per quell'utente (una volta, 7 giorni).
   recupera: r => locked(() => {
-    const u = readUser(only(fullName(r))), rec = u && u.recupero;
+    const u = readUser(okUsername(r.username)), rec = u && u.recupero;
     if (!rec || rec.fine < Date.now() || !sameKey(sha(String(r.codice || '').trim()), rec.h)) throw new Error('Codice non valido o scaduto: chiedine uno nuovo all\'amministratore');
     delete u.recupero;
     return setPass(u, r.password);
@@ -200,14 +201,14 @@ function askAi(url, req) {
 
 const ACTIONS = {
   // I nomi li vedono tutti (firmano le attività), il resto solo l'amministratore.
-  utenti: (r, s) => userKeys().map(readUser).map(u => s.admin ? { nome: u.nome, admin: !!u.admin, sospeso: !!u.sospeso, disabilitato: u.errori >= MAX_ERRORI } : { nome: u.nome }).sort((a, b) => a.nome.localeCompare(b.nome)),
-  riabilita: (r, s) => locked(() => { onlyAdmin(s); const u = readUser(only(String(r.nome || ''))); if (u) { u.errori = 0; saveUser(u); } return true; }),
+  utenti: (r, s) => userKeys().map(readUser).map(u => s.admin ? { username: u.username, nome: u.nome, admin: !!u.admin, sospeso: !!u.sospeso, disabilitato: u.errori >= MAX_ERRORI } : { nome: u.nome }).sort((a, b) => a.nome.localeCompare(b.nome)),
+  riabilita: (r, s) => locked(() => { onlyAdmin(s); const u = readUser(String(r.username || '')); if (u) { u.errori = 0; saveUser(u); } return true; }),
   // Sospeso: esce subito da tutti i dispositivi e non entra finché non viene riattivato. Eliminato: l'utente non esiste più, ciò che ha scritto resta.
   sospendi: (r, s) => locked(() => { const u = other(r, s); u.sospeso = r.si === true; if (u.sospeso) u.accessi = {}; saveUser(u); return true; }),
-  'elimina-utente': (r, s) => locked(() => { props.deleteProperty('U:' + only(other(r, s).nome)); return true; }),
+  'elimina-utente': (r, s) => locked(() => { props.deleteProperty('U:' + other(r, s).username); return true; }),
   'codice-recupero': (r, s) => locked(() => {
     onlyAdmin(s);
-    const u = readUser(only(String(r.nome || ''))), c = code();
+    const u = readUser(String(r.username || '')), c = code();
     if (!u) throw new Error('Utente non trovato');
     u.recupero = { h: sha(c), fine: Date.now() + INVITE }; saveUser(u);
     return c;
