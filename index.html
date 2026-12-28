@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Il browser esegue solo il codice di questa pagina (impronte aggiornate da «node test-sicurezza.js scrivi») e parla solo con questi indirizzi. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-5255JvQgFZPm61bkq65D4qwvz5H121apHdoT7UzaCJ0=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-s3sbbCWs4tzuUMAOOHHjD0a5tSXvDiDxA5MZIZtKVOw=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Digama Diary</title>
@@ -540,7 +540,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v7.2</span>
+  <span class="ver" title="Versione dell'app">v7.3</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -852,7 +852,7 @@ const VIEWS = {
     return `<div class="page-head"><h1>Strumenti</h1></div><div class="list">
       ${card('code', 'code', 'Libreria codice', 'SCL, KRL, RAPID e altri blocchi da copiare')}
       ${card('calc', 'calc', 'Calcolatrici', 'Analogiche, bit e hex, encoder, subnet')}
-      ${card('copy', 'copy', 'Copia macchina', 'Duplica i componenti e cambia IP e matricole')}</div>`;
+      ${card('copy', 'copy', 'Copia macchina', 'Duplica una macchina, con schemi e ricambi')}</div>`;
   },
   codeList() {
     const q = S.cq.trim().toLowerCase();
@@ -1248,13 +1248,13 @@ async function swapPhoto(id, blob) {
   return nid;
 }
 let adding = 0; // file in preparazione: l'app non si aggiorna da sola nel frattempo
-async function addFiles(files, parent, day = '') {
+async function addFiles(files, parent, day = '', asIs = false) { // asIs: copia identica, senza ridurre le foto
   adding++;
   try {
-    if (files.filter(canShrink).length > 2) toast('Preparo le foto…');
+    if (!asIs && files.filter(canShrink).length > 2) toast('Preparo le foto…');
     const cache = await caches.open('files'), added = [];
     for (const orig of files) {
-      const f = await shrink(orig), id = newId();
+      const f = asIs ? orig : await shrink(orig), id = newId();
       if (f !== orig) await keepOriginal(id, orig);
       await cache.put(fileKey(id), new Response(f, { headers: { 'Content-Type': f.type } }));
       cached.add(id);
@@ -1513,9 +1513,10 @@ function autoSync() {
 // Solo foto, video e PDF mantengono il loro tipo: una pagina HTML caricata come documento non deve poter girare dentro l'app.
 const isPdf = f => f?.mimeType === 'application/pdf';
 const safeBlob = (f, b) => new Blob([b], { type: f && (isImage(f) || isVideo(f) || isPdf(f)) ? f.mimeType : 'application/octet-stream' });
-async function docUrl(id) {
+async function docUrl(id) { const b = await docBlob(id); return b && URL.createObjectURL(safeBlob(byId(id), b)); }
+async function docBlob(id) {
   const r = await caches.match(fileKey(id));
-  if (r) return URL.createObjectURL(safeBlob(byId(id), await r.blob()));
+  if (r) return r.blob();
   const f = byId(id);
   if (!f.pending && navigator.onLine && configured()) {
     try {
@@ -1523,8 +1524,8 @@ async function docUrl(id) {
       const blob = await downloadBlob(f);
       await (await caches.open('files')).put(fileKey(id), new Response(blob, { headers: { 'Content-Type': f.mimeType } }));
       cached.add(id);
-      return URL.createObjectURL(safeBlob(f, blob));
-    } catch (e) { return toast(e.message, 'err'); }
+      return blob;
+    } catch (e) { toast(e.message, 'err'); return; }
   }
   toast('Documento non ancora sul dispositivo: serve internet per scaricarlo.', 'err');
 }
@@ -2568,10 +2569,16 @@ const CALC = {
 function runCalc(f, from) { f.querySelector('.res').innerHTML = CALC[f.dataset.calc](f, from) || ''; }
 
 // ---------- Strumenti: copia macchina ----------
+// I file della macchina, divisi come nella sua pagina. Restano fuori le foto dei componenti: spesso sono targhette con la matricola.
+function copyFiles(id) {
+  const s = sheetGroups(), p = partGroups(), ph = new Set(photoLinks().map(e => e.file)), all = docsIn(id);
+  return { sheets: all.filter(d => s.has(d.id)), spares: all.filter(d => p.has(d.id)), docs: all.filter(d => !s.has(d.id) && !p.has(d.id) && !ph.has(d.id)) };
+}
 function copyPanel() {
   const groups = clientsList().map(c => ({ c, ms: machineTree(c.id) })).filter(g => g.ms.length);
   if (!groups.length) return empty('machine', 'Non ci sono ancora macchine da copiare: creane una nella sezione Clienti.');
   const from = byId(S.copyFrom), comps = from ? compsOf(from.id) : [], man = from ? manualsOf(from.id).length : 0, notes = from ? notesOf(from.id).length : 0, parts = from ? partsOf(from.id).length : 0;
+  const { sheets, spares, docs } = from ? copyFiles(from.id) : {}, size = l => { const mb = l.reduce((n, d) => n + d.size, 0) / 1048576; return l.length + (mb < .1 ? '' : `, ${mb.toLocaleString('it', { maximumFractionDigits: 1 })} MB`); };
   return `<form class="card panel" id="copy-form">
     <label>Macchina da copiare<select name="from" required><option value="">Scegli…</option>${groups.map(g => `<optgroup label="${esc(g.c.name)}">${g.ms.map(m => `<option value="${m.id}" ${m.id === S.copyFrom ? 'selected' : ''}>${esc(mLabel(m))}</option>`).join('')}</optgroup>`).join('')}</select></label>
     ${!from ? '' : `<label>Dove metterla<select name="to" required><option value="">Scegli…</option><option value="new">+ Nuovo cliente</option>${clientsList().map(c => `<optgroup label="${esc(c.name)}"><option value="${c.id}">${esc(c.name)}: nuova macchina</option>${machineTree(c.id).map(m => `<option value="${m.id}">${esc(c.name)}: dentro ${esc(mLabel(m))}</option>`).join('')}</optgroup>`).join('')}</select></label>
@@ -2580,23 +2587,39 @@ function copyPanel() {
     <h3>Componenti: ${comps.length}</h3>${comps.length ? comps.map(c => `<div class="cp" data-comp="${c.id}"><label class="check"><input type="checkbox" checked><b>${esc(c.name)}</b><span class="muted">${COMP_TYPES[c.type] || 'Altro'}${c.model ? ' · ' + esc(c.model) : ''}</span></label>
       <div class="row2"><label>Indirizzo IP<input data-f="ip" inputmode="decimal" value="${esc(c.ip || '')}"></label><label>Matricola<input data-f="serial" placeholder="${esc(c.serial ? 'era ' + c.serial : 'nuova')}"></label></div></div>`).join('') : '<span class="muted">Questa macchina non ha componenti.</span>'}
     ${man ? `<label class="check"><input type="checkbox" name="man" checked>Collega anche i manuali (${man})</label>` : ''}
+    ${sheets?.length ? `<label class="check"><input type="checkbox" name="sheets" checked>Copia anche schema elettrico e layout cella (${size(sheets)})</label>` : ''}
     ${parts ? `<label class="check"><input type="checkbox" name="parts" checked>Copia anche la tabella dei ricambi (${parts})</label>` : ''}
+    ${spares?.length ? `<label class="check"><input type="checkbox" name="spares" checked>Copia anche foto e PDF dei ricambi (${size(spares)})</label>` : ''}
+    ${docs?.length ? `<label class="check"><input type="checkbox" name="docs">Copia anche i documenti (${size(docs)})</label>` : ''}
     ${notes ? `<label class="check"><input type="checkbox" name="notes">Copia anche le note, da rifare (${notes})</label>` : ''}
-    <span class="muted">Documenti, foto, attività e sottomacchine restano sulla macchina di partenza.</span>
+    <span class="muted">Le copie sono indipendenti: puoi cambiarle senza toccare l\'originale. Foto dei componenti, attività e sottomacchine restano sulla macchina di partenza.</span>
     <button class="btn" style="justify-content:center">${ic('copy')}Crea la copia</button>`}</form>`;
 }
-function copyMachine(form) {
-  const f = form.elements, from = liveId(f.from.value), isNew = f.to.value === 'new', client = f.client.value.trim(), name = f.name.value.trim();
+async function copyMachine(form) {
+  const f = form.elements, btn = form.querySelector('.btn'), from = liveId(f.from.value), isNew = f.to.value === 'new', client = f.client.value.trim(), name = f.name.value.trim();
   let to = liveId(f.to.value);
   if (!byId(from) || !isNew && !byId(to)) return toast('Macchina o cliente non più presente: riprova.', 'err');
   if (!name) return toast('Scrivi il nome della nuova macchina', 'err');
-  if (isNew) {
-    if (!client) return toast('Scrivi il nome del nuovo cliente', 'err');
-    if (foldersIn(root()).some(c => c.name.toLowerCase() === client.toLowerCase())) return toast('Questo nome esiste già: scegli il cliente dall\'elenco', 'err');
-    createFolder(client, root()); to = items().at(-1).id;
-  } else if (foldersIn(to).some(m => m.name.toLowerCase() === name.toLowerCase())) return toast('In questa posizione c\'è già una macchina con questo nome', 'err');
+  if (isNew && !client) return toast('Scrivi il nome del nuovo cliente', 'err');
+  if (isNew && foldersIn(root()).some(c => c.name.toLowerCase() === client.toLowerCase())) return toast('Questo nome esiste già: scegli il cliente dall\'elenco', 'err');
+  if (!isNew && foldersIn(to).some(m => m.name.toLowerCase() === name.toLowerCase())) return toast('In questa posizione c\'è già una macchina con questo nome', 'err');
+  // Prima si leggono tutti i file: se ne manca uno non si crea una macchina a metà.
+  const link = new Map(loadEntries().filter(e => ['mfile', 'pfile'].includes(e.kind) && !e.deleted).map(e => [e.file, e])), src = Object.entries(copyFiles(from)).flatMap(([k, l]) => f[k]?.checked ? l : []), files = [];
+  btn.disabled = true; adding++;
+  try {
+    for (const d of src) {
+      const b = await docBlob(liveId(d.id));
+      if (!b) return;
+      files.push(new File([b], d.name, { type: d.mimeType }));
+    }
+  } finally { btn.disabled = false; adding--; }
+  to = liveId(to);
+  if (isNew) { createFolder(client, root()); to = items().at(-1).id; }
   createFolder(name, to);
-  const id = items().at(-1).id, now = Date.now(), fresh = [];
+  let id = items().at(-1).id;
+  if (files.length) await addFiles(files, id, '', true);
+  id = liveId(id);
+  const now = Date.now(), fresh = files.length ? items().slice(-files.length).flatMap((n, i) => { const e = link.get(src[i].id); return e ? [{ ...e, id: crypto.randomUUID(), file: n.id, updated: Date.now() }] : []; }) : [];
   for (const row of form.querySelectorAll('[data-comp]')) {
     if (!row.querySelector('input[type=checkbox]').checked) continue;
     const c = loadEntries().find(e => e.id === row.dataset.comp); if (!c) continue;
@@ -2607,7 +2630,7 @@ function copyMachine(form) {
   saveEntries([...loadEntries(), ...fresh]);
   if (f.man?.checked) for (const d of manualsOf(from)) setLinks(d.id, [...linkedMachines(d.id), id]);
   localStorage.diaryDirty = '1';
-  S.copyFrom = ''; S.tool = ''; S.tab = 'clients'; S.path = chain(id); S.log = S.logDay = null;
+  S.copyFrom = S.copyBack = S.tool = ''; S.tab = 'clients'; S.path = chain(id); S.log = S.logDay = null;
   toast('Macchina copiata ✓', 'ok');
   render('fwd'); scrollTo(0, 0); autoSync();
 }
@@ -2616,7 +2639,7 @@ function copyMachine(form) {
 const ACTIONS = {
   ...USER_ACTIONS,
   'new-comp': id => editComp(id),
-  tool: id => { S.tool = id; S.copyFrom = ''; render(id ? 'fwd' : 'back'); scrollTo(0, 0); },
+  tool: id => { const back = liveId(S.copyBack); S.copyBack = ''; if (!id && byId(back)) { S.tool = S.copyFrom = ''; return ACTIONS['open-machine'](back); } S.tool = id; S.copyFrom = ''; render(id ? 'fwd' : 'back'); scrollTo(0, 0); },
   'code-lang': l => { S.clang = l; render(false); },
   'new-code': () => editCode(),
   'edit-code': id => editCode(id),
@@ -2676,12 +2699,14 @@ const ACTIONS = {
     const a = await sheet(esc(byId(id).name), `<div class="menu">
       <button class="btn ghost" value="upload">${ic('upload')}Carica file</button>
       <button class="btn ghost" value="ips">${ic('lan')}Lista IP per Excel</button>
+      ${isClient(byId(id)) || S.only ? '' : `<button class="btn ghost" value="copy">${ic('copy')}Copia macchina</button>`}
       ${isClient(byId(id)) ? '' : `<button class="btn ghost" value="qr">${ic('qr')}Etichetta QR</button>`}
       <button class="btn ghost" value="cover">${ic('image')}Foto di copertina</button>
       <button class="btn ghost" value="rename">${ic('edit')}Rinomina</button>
       ${S.only ? '' : `<button class="btn danger" value="del">${ic('trash')}Elimina</button>`}</div>`, null);
     id = liveId(id);
     if (a === 'ips') exportIps(id);
+    if (a === 'copy') { S.tab = 'tools'; S.tool = 'copy'; S.copyFrom = S.copyBack = id; render('fwd'); scrollTo(0, 0); }
     if (a === 'qr') qrLabel(id);
     if (a === 'cover') pickCover(id);
     if (a === 'upload') ACTIONS.upload();
