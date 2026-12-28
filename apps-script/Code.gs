@@ -12,12 +12,13 @@ const CHUNK = 8 * 1024 * 1024; // i file viaggiano a pezzi da 8 MB: così passan
 const props = PropertiesService.getScriptProperties();
 const auth = () => ({ Authorization: 'Bearer ' + ScriptApp.getOAuthToken() });
 
-// Da eseguire UNA volta dall'editor: crea la chiave segreta e chiede le autorizzazioni.
+// Da eseguire UNA volta dall'editor: crea i due codici per iscriversi e chiede le autorizzazioni.
 function setup() {
-  let key = props.getProperty('KEY');
-  if (!key) { key = Utilities.getUuid(); props.setProperty('KEY', key); }
+  if (!props.getProperty('KEY')) props.setProperty('KEY', Utilities.getUuid());
+  if (!props.getProperty('KEY_AMM') && !userKeys().some(k => readUser(k).admin)) props.setProperty('KEY_AMM', Utilities.getUuid());
   rootFolder();
-  Logger.log('Chiave segreta (serve per iscrivere il primo utente e per recuperare una password): ' + key);
+  Logger.log('KEY, codice per iscriversi come utente: ' + props.getProperty('KEY'));
+  Logger.log('KEY_AMM, password amministratore (vale una volta sola): ' + (props.getProperty('KEY_AMM') || 'già usata'));
 }
 
 function doPost(e) {
@@ -76,7 +77,7 @@ function enter(u) { // salva l'utente con un nuovo dispositivo; oltre 20 esce qu
   const t = code(), now = Date.now();
   u.accessi = Object.fromEntries(Object.entries(u.accessi).filter(([, d]) => now - d < SESSION).sort((a, b) => b[1] - a[1]).slice(0, MAX_DISPOSITIVI - 1).concat([[sha(t), now]]));
   saveUser(u);
-  return { token: only(u.nome) + '.' + t, nome: u.nome, ai: !!props.getProperty('AI_KEY') };
+  return { token: only(u.nome) + '.' + t, nome: u.nome, admin: !!u.admin, ai: !!props.getProperty('AI_KEY') };
 }
 function setPass(u, p) { // chiude tutti gli altri accessi
   u.sale = code(); u.hash = passHash(p, u.sale); u.errori = 0; u.accessi = {};
@@ -86,18 +87,18 @@ function session(token) {
   const m = /^(.{3,90})\.(\w{64})$/.exec(typeof token === 'string' ? token : ''), u = m && readUser(m[1]), h = u && sha(m[2]), used = u && u.accessi[h];
   if (!used || Date.now() - used > SESSION) return null;
   if (Date.now() - used > DAY) locked(() => { const v = readUser(m[1]); if (v && v.accessi[h]) { v.accessi[h] = Date.now(); saveUser(v); } });
-  return { k: m[1], h };
+  return { k: m[1], h, admin: !!u.admin };
 }
-// Controlla il codice segreto (KEY). Dopo 5 codici sbagliati non lo accetta più per un'ora, nemmeno se è giusto; gli inviti validi continuano a funzionare.
-// Per sbloccarlo subito: elimina la proprietà CODICE_ERRORI.
-function isMaster(c) {
-  const now = Date.now(), key = props.getProperty('KEY'), t = JSON.parse(props.getProperty('CODICE_ERRORI') || '{}'), n = t.fine > now ? t.n : 0;
-  if (JSON.parse(props.getProperty('INVITI') || '{}')[sha(c)] > now) return false; // è un invito
+// Controlla un codice: KEY (iscrizione normale) o KEY_AMM (amministratore). Dopo 5 errori quel codice è bloccato per un'ora, anche se giusto.
+// Per sbloccarlo subito: elimina la proprietà ERRORI_KEY o ERRORI_KEY_AMM.
+function goodCode(name, c) {
+  const now = Date.now(), key = props.getProperty(name), t = JSON.parse(props.getProperty('ERRORI_' + name) || '{}'), n = t.fine > now ? t.n : 0;
   if (n >= MAX_ERRORI) throw new Error('Troppi codici sbagliati: riprova tra ' + Math.ceil((t.fine - now) / 60e3) + ' minuti');
   const ok = !!key && sameKey(c, key);
-  props.setProperty('CODICE_ERRORI', JSON.stringify(ok ? {} : { n: n + 1, fine: now + 36e5 }));
+  if (!ok || n) props.setProperty('ERRORI_' + name, JSON.stringify(ok ? {} : { n: n + 1, fine: now + 36e5 }));
   return ok;
 }
+function onlyAdmin(s) { if (!s.admin) throw new Error('Funzione riservata all\'amministratore'); }
 // Le uniche azioni possibili senza essere entrati.
 const PUBLIC = {
   // Chi entra scrive solo il cognome (o nome e cognome, se due utenti hanno lo stesso): restituisce il nome completo.
@@ -110,7 +111,7 @@ const PUBLIC = {
   },
   // Disabilitato = nessun nuovo accesso; i dispositivi già dentro continuano. Un nome inesistente risponde allo stesso modo.
   accedi: r => {
-    const k = only(fullName(r)), off = 'Utente disabilitato per troppe password sbagliate. Un collega può riabilitarlo da ⚙ → Utenti, oppure usa «Password dimenticata?»';
+    const k = only(fullName(r)), off = 'Utente disabilitato per troppe password sbagliate. Può riabilitarlo l\'amministratore da ⚙ → Utenti iscritti';
     passHash(r.password, '');
     return locked(() => {
       const u = readUser(k), cache = CacheService.getScriptCache(), c = 'n' + sha(k), n = u ? u.errori : +(cache.get(c) || 0);
@@ -120,19 +121,29 @@ const PUBLIC = {
       throw new Error(n + 1 >= MAX_ERRORI ? off : 'Nome, cognome o password non corretti');
     });
   },
-  // Il codice è un invito (vale una volta) oppure la chiave segreta (per il primo utente).
+  // C'è una password amministratore ancora da usare?
+  admin: () => !!props.getProperty('KEY_AMM'),
+  // Come utente: con KEY oppure con un invito (vale una volta). Come amministratore: con KEY_AMM, che subito dopo viene cancellata.
   iscriviti: r => locked(() => {
-    const nome = fullName(r), cod = String(r.codice || '').trim(), master = isMaster(cod), inv = JSON.parse(props.getProperty('INVITI') || '{}');
-    if (!master && !(inv[sha(cod)] > Date.now())) throw new Error('Codice d\'invito non valido o scaduto');
-    if (readUser(only(nome))) throw new Error('Questo utente esiste già: premi «Ho già un utente»');
+    const nome = fullName(r), cod = String(r.codice || '').trim(), old = readUser(only(nome));
+    if (r.admin === true) {
+      if (!goodCode('KEY_AMM', cod)) throw new Error('Password amministratore non corretta o già usata');
+      const res = setPass(Object.assign(old || { nome, creato: Date.now() }, { admin: true }), r.password); // chi era già iscritto diventa amministratore
+      props.deleteProperty('KEY_AMM');
+      return res;
+    }
+    const inv = JSON.parse(props.getProperty('INVITI') || '{}');
+    if (!(inv[sha(cod)] > Date.now()) && !goodCode('KEY', cod)) throw new Error('Codice d\'invito non valido o scaduto');
+    if (old) throw new Error('Questo utente esiste già: premi «Ho già un utente»');
     const res = setPass({ nome, creato: Date.now() }, r.password);
-    if (!master) { delete inv[sha(cod)]; props.setProperty('INVITI', JSON.stringify(inv)); }
+    delete inv[sha(cod)]; props.setProperty('INVITI', JSON.stringify(inv));
     return res;
   }),
+  // Password dimenticata: serve il codice creato dall'amministratore per quell'utente (una volta, 7 giorni).
   recupera: r => locked(() => {
-    if (!isMaster(String(r.codice || '').trim())) throw new Error('Chiave segreta non corretta');
-    const u = readUser(only(fullName(r)));
-    if (!u) throw new Error('Utente non trovato: controlla nome e cognome');
+    const u = readUser(only(fullName(r))), rec = u && u.recupero;
+    if (!rec || rec.fine < Date.now() || !sameKey(sha(String(r.codice || '').trim()), rec.h)) throw new Error('Codice non valido o scaduto: chiedine uno nuovo all\'amministratore');
+    delete u.recupero;
     return setPass(u, r.password);
   }),
 };
@@ -179,9 +190,18 @@ function askAi(url, req) {
 }
 
 const ACTIONS = {
-  utenti: () => userKeys().map(readUser).map(u => ({ nome: u.nome, disabilitato: u.errori >= MAX_ERRORI })).sort((a, b) => a.nome.localeCompare(b.nome)),
-  riabilita: r => locked(() => { const u = readUser(only(String(r.nome || ''))); if (u) { u.errori = 0; saveUser(u); } return true; }),
-  invita: () => locked(() => {
+  // I nomi li vedono tutti (firmano le attività), il resto solo l'amministratore.
+  utenti: (r, s) => userKeys().map(readUser).map(u => s.admin ? { nome: u.nome, admin: !!u.admin, disabilitato: u.errori >= MAX_ERRORI } : { nome: u.nome }).sort((a, b) => a.nome.localeCompare(b.nome)),
+  riabilita: (r, s) => locked(() => { onlyAdmin(s); const u = readUser(only(String(r.nome || ''))); if (u) { u.errori = 0; saveUser(u); } return true; }),
+  'codice-recupero': (r, s) => locked(() => {
+    onlyAdmin(s);
+    const u = readUser(only(String(r.nome || ''))), c = code();
+    if (!u) throw new Error('Utente non trovato');
+    u.recupero = { h: sha(c), fine: Date.now() + INVITE }; saveUser(u);
+    return c;
+  }),
+  invita: (r, s) => locked(() => {
+    onlyAdmin(s);
     const c = code(), now = Date.now(), inv = Object.entries(JSON.parse(props.getProperty('INVITI') || '{}')).filter(([, end]) => end > now).slice(-49);
     props.setProperty('INVITI', JSON.stringify(Object.fromEntries(inv.concat([[sha(c), now + INVITE]]))));
     return c;
@@ -197,7 +217,7 @@ const ACTIONS = {
     return u;
   },
   esci: (r, s) => locked(() => { const u = readUser(s.k); delete u.accessi[s.h]; saveUser(u); return true; }),
-  hello: () => ({ root: rootFolder().getId(), user: userName(), ai: !!props.getProperty('AI_KEY') }),
+  hello: (r, s) => ({ root: rootFolder().getId(), user: userName(), admin: s.admin, ai: !!props.getProperty('AI_KEY') }),
   ai: r => {
     const messages = (r.messages || []).filter(m => ['system', 'user', 'assistant'].includes(m.role) && typeof m.content === 'string');
     if (!messages.length || JSON.stringify(messages).length > 400000) throw new Error('Richiesta all\'assistente non valida o troppo lunga');

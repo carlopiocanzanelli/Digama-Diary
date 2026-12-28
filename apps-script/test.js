@@ -60,9 +60,9 @@ const ctx = {
     getFoldersByName: nm => iter([...store.values()].filter(c => c.folder && c.name === nm)),
     createFolder: nm => myDrive.createFolder(nm), getRootFolder: () => myDrive,
   },
-  PropertiesService: { getScriptProperties: () => ({ getProperty: k => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v), getKeys: () => [...props.keys()] }) },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: k => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v), getKeys: () => [...props.keys()], deleteProperty: k => props.delete(k) }) },
   ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => t }) },
-  Utilities: { getUuid: () => props.has('KEY') ? crypto.randomUUID() : 'chiave-123', DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, computeDigest: (a, x, c) => [...crypto.createHash(a).update(x, c).digest()], base64EncodeWebSafe: b => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'), base64Decode: s => [...Buffer.from(s, 'base64')], base64Encode: b => Buffer.from(b).toString('base64') },
+  Utilities: { getUuid: () => props.has('ROOT') ? crypto.randomUUID() : props.has('KEY') ? 'chiave-123' : 'per-tutti', DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, computeDigest: (a, x, c) => [...crypto.createHash(a).update(x, c).digest()], base64EncodeWebSafe: b => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'), base64Decode: s => [...Buffer.from(s, 'base64')], base64Encode: b => Buffer.from(b).toString('base64') },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, put: (k, v) => cache.set(k, v) }) },
   Session: { getEffectiveUser: () => ({ getEmail: () => 'x@y' }) },
@@ -93,19 +93,28 @@ ctx.setup();
 const P = x => crypto.createHash('sha256').update(x).digest('hex'), who = (nome, cognome, password, codice) => ({ nome, cognome, password: P(password), codice });
 for (const k of ['chiave-123', undefined, 'x.' + 'a'.repeat(64)]) assert.match(post('hello', {}, k).error, /Accesso scaduto/); // la vecchia chiave comune non basta più
 assert.match(post('iscriviti', who('Carlo', 'Rossi', 'uno', 'boh')).error, /invito/); assert.match(post('iscriviti', who('Carlo', '<b>', 'uno', 'chiave-123')).error, /lettere/);
-assert.match(post('iscriviti', { ...who('Carlo', 'Rossi', 'uno', 'chiave-123'), password: 'in chiaro' }).error, /non valida/);
-const first = ok('iscriviti', who(' Carlo ', 'Rossi', 'uno', 'chiave-123')); assert.equal(first.nome, 'Carlo Rossi'); TOK = first.token;
-assert.match(post('iscriviti', who('carlo', 'ROSSI', 'due', 'chiave-123'), '').error, /esiste/);
+assert.match(post('iscriviti', who('Carlo', 'Rossi', 'uno', 'chiave-123')).error, /invito/); // KEY_AMM vale solo con la casellina, KEY solo senza
+const boss = (...a) => ({ ...who(...a), admin: true }); assert.equal(post('admin').result, true); assert.match(post('iscriviti', boss('Carlo', 'Rossi', 'uno', 'per-tutti')).error, /non corretta/);
+assert.match(post('iscriviti', { ...boss('Carlo', 'Rossi', 'uno', 'chiave-123'), password: 'in chiaro' }).error, /non valida/);
+assert.ok(props.has('KEY_AMM')); const first = ok('iscriviti', boss(' Carlo ', 'Rossi', 'uno', 'chiave-123')); assert.equal(first.nome, 'Carlo Rossi'); assert.equal(first.admin, true); TOK = first.token;
+// usata una volta, non esiste più
+assert.ok(!props.has('KEY_AMM')); assert.equal(props.get('KEY'), 'per-tutti'); assert.equal(post('admin', {}, '').result, false); assert.match(post('iscriviti', boss('Altro', 'Capo', 'x', 'chiave-123'), '').error, /già usata/); assert.match(post('iscriviti', boss('Altro', 'Capo', 'x', ''), '').error, /già usata/); props.delete('ERRORI_KEY_AMM');
+for (const n of ['Uno', 'Due']) { const u = post('iscriviti', who(n, 'Normale', 'x', 'per-tutti'), '').result; assert.equal(u.admin, false); props.delete('U:' + n.toLowerCase() + ' normale'); } // KEY vale più volte
+assert.match(post('iscriviti', who('carlo', 'ROSSI', 'due', ok('invita')), '').error, /esiste/);
 assert.ok(![...props.values()].some(v => v.includes(P('uno')) || v.includes(TOK.split('.')[1])), 'solo impronte');
 const inv = ok('invita'), luca = post('iscriviti', who('Luca', "D’Angelo", 'due', inv), '').result; assert.equal(luca.nome, "Luca D'Angelo");
 assert.match(post('iscriviti', who('Terzo', 'Uomo', 'x', inv), '').error, /invito/);
 assert.match(post('invita', {}, '').error, /scaduto/);
+// un utente normale non gestisce gli altri
+assert.equal(luca.admin, false); for (const a of ['invita', 'riabilita', 'codice-recupero']) assert.match(post(a, { nome: 'Carlo Rossi' }, luca.token).error, /riservata/);
+assert.deepEqual(JSON.parse(JSON.stringify(post('utenti', {}, luca.token).result)), [{ nome: 'Carlo Rossi' }, { nome: "Luca D'Angelo" }]); assert.equal(ok('hello').admin, true); assert.equal(post('hello', {}, luca.token).result.admin, false);
 for (const n of ['Luca', 'Nessuno']) for (let i = 1; i <= 6; i++) assert.match(post('accedi', who(n, "D'Angelo", 'no'), '').error, i < 5 ? /non corretti/ : /disabilitato/);
 assert.match(post('accedi', who('Luca', "D'Angelo", 'due'), '').error, /disabilitato/); assert.ok(post('hello', {}, luca.token).result, 'chi è già dentro continua');
-assert.deepEqual(JSON.parse(JSON.stringify(ok('utenti'))), [{ nome: 'Carlo Rossi', disabilitato: false }, { nome: "Luca D'Angelo", disabilitato: true }]);
+assert.deepEqual(JSON.parse(JSON.stringify(ok('utenti'))), [{ nome: 'Carlo Rossi', admin: true, disabilitato: false }, { nome: "Luca D'Angelo", admin: false, disabilitato: true }]);
 ok('riabilita', { nome: "Luca D'Angelo" }); const l2 = post('accedi', who('LUCA', "d'angelo", 'due'), '').result; assert.ok(l2);
-assert.match(post('recupera', who('Luca', "D'Angelo", 'tre', 'no'), '').error, /Chiave segreta/);
-const l3 = post('recupera', who('Luca', "D'Angelo", 'tre', 'chiave-123'), '').result; assert.match(post('hello', {}, l2.token).error, /scaduto/);
+assert.match(post('recupera', who('Luca', "D'Angelo", 'tre', 'no'), '').error, /non valido/);
+const rc = ok('codice-recupero', { nome: "Luca D'Angelo" }); assert.match(post('recupera', who('Carlo', 'Rossi', 'tre', rc), '').error, /non valido/); // vale solo per quell'utente
+const l3 = post('recupera', who('Luca', "D'Angelo", 'tre', rc), '').result; assert.match(post('recupera', who('Luca', "D'Angelo", 'tre', rc), '').error, /non valido/); assert.match(post('hello', {}, l2.token).error, /scaduto/);
 assert.match(post('cambia-password', { attuale: P('no'), password: P('q') }, l3.token).error, /attuale/);
 const l4 = post('cambia-password', { attuale: P('tre'), password: P('q') }, l3.token).result; assert.match(post('hello', {}, l3.token).error, /scaduto/);
 for (let i = 0; i < 25; i++) post('accedi', who('Luca', "D'Angelo", 'q'), ''); assert.equal(Object.keys(JSON.parse(props.get("U:luca d'angelo")).accessi).length, 20);
@@ -115,12 +124,14 @@ const old = JSON.parse(props.get('U:carlo rossi')); for (const k in old.accessi)
 const chi = c => post('chi', { cognome: c }, ''); assert.equal(chi(' ROSSI ').result, 'carlo rossi'); assert.equal(chi('D’Angelo').result, "luca d'angelo"); assert.equal(chi('carlo rossi').result, 'carlo rossi');
 for (const c of ['', 'ossi', 'carlo', null, { a: 1 }]) assert.match(chi(c).error, /non trovato/);
 props.set('U:anna rossi', props.get('U:carlo rossi')); assert.match(chi('rossi').error, /Più utenti/); assert.equal(chi('anna rossi').result, 'anna rossi'); props.delete('U:anna rossi');
-// codice segreto: 5 errori in tutto (iscrizione e recupero), poi bloccato per un'ora anche se giusto; gli inviti passano
-const inv2 = ok('invita'); props.set('CODICE_ERRORI', '{}');
-for (let i = 0; i < 5; i++) assert.match(post(i % 2 ? 'recupera' : 'iscriviti', who('Luca', "D'Angelo", 'x', 'prova' + i), '').error, /non valido|non corretta/);
-for (const a of ['recupera', 'iscriviti']) assert.match(post(a, who('Luca', "D'Angelo", 'x', 'chiave-123'), '').error, /Troppi codici sbagliati: riprova tra 60 minuti/);
+// password amministratore: 5 errori, poi bloccata per un'ora anche se giusta; gli inviti passano. Una KEY nuova promuove chi è già iscritto
+const inv2 = ok('invita'); props.set('KEY_AMM', 'Pallet blu 47 volpe!'); props.delete('ERRORI_KEY');
+for (let i = 0; i < 5; i++) assert.match(post('iscriviti', boss('Luca', "D'Angelo", 'x', 'prova' + i), '').error, /non corretta/);
+assert.match(post('iscriviti', boss('Luca', "D'Angelo", 'x', 'Pallet blu 47 volpe!'), '').error, /riprova tra 60 minuti/); assert.ok(props.has('KEY_AMM'));
+assert.ok(post('iscriviti', who('Terzo', 'Utente', 'x', 'per-tutti'), '').result, 'i due blocchi sono separati'); props.delete('U:terzo utente');
+for (let i = 0; i < 5; i++) post('iscriviti', who('Terzo', 'Utente', 'x', 'no' + i), ''); assert.match(post('iscriviti', who('Terzo', 'Utente', 'x', 'per-tutti'), '').error, /60 minuti/);
 assert.ok(post('iscriviti', who('Con', 'Invito', 'x', inv2), '').result); props.delete('U:con invito');
-props.set('CODICE_ERRORI', JSON.stringify({ n: 5, fine: Date.now() - 1 })); assert.ok(post('recupera', who('Luca', "D'Angelo", 'x', 'chiave-123'), '').result); assert.equal(props.get('CODICE_ERRORI'), '{}');
+props.set('ERRORI_KEY_AMM', JSON.stringify({ n: 5, fine: Date.now() - 1 })); assert.equal(post('iscriviti', boss('Luca', "D'Angelo", 'x', 'Pallet blu 47 volpe!'), '').result.admin, true); assert.ok(!props.has('KEY_AMM')); assert.equal(ok('utenti').length, 2); ctx.setup(); assert.ok(!props.has('KEY_AMM'), 'setup non ne crea un\'altra');
 ctx.esciTutti(); assert.match(post('hello').error, /scaduto/); TOK = post('accedi', who('Carlo', 'Rossi', 'uno'), '').result.token;
 const { root, user } = ok('hello');
 assert.equal(user, 'Carlo Test');

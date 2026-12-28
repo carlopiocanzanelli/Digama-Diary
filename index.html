@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Il browser esegue solo il codice di questa pagina (impronte aggiornate da «node test-sicurezza.js scrivi») e parla solo con questi indirizzi. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-S0Nn0ZW/W4fAwEch0eJQM2cf0U++9jxtzXo6qSkK3F0=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-6j1z/Y/LivqWQVnZTXxd3MwlqkogiGyr/6IrdHGTTeM=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Digama Diary</title>
@@ -539,7 +539,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v6.7</span>
+  <span class="ver" title="Versione dell'app">v6.8</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -1318,8 +1318,8 @@ function replaceId(a, b) {
 // Invia a Drive tutto ciò che è stato fatto sul dispositivo. Restituisce quante modifiche ha inviato.
 async function pushPending() {
   let n = 0;
-  const { root: rid, ai } = await call('hello');
-  localStorage.ai = ai ? '1' : '';
+  const { root: rid, ai, admin } = await call('hello');
+  localStorage.ai = ai ? '1' : ''; localStorage.admin = admin ? '1' : '';
   if (root() !== rid) replaceId(root(), rid);
   // Prima le cartelle padre, poi i figli: si prende sempre un elemento il cui padre è già su Drive.
   let next;
@@ -2108,7 +2108,7 @@ const ROUNDS = 600000, serverPass = (name, pass) => passHash(pass, 'digama-diary
 const stay = () => localStorage.stay === '1', mustAsk = () => !configured() || !stay(); // «Resta collegato»: niente password a ogni apertura
 async function entered(r, pass) {
   const salt = crypto.randomUUID(), hash = await passHash(pass, salt, ROUNDS);
-  Object.assign(localStorage, { scriptKey: r.token, me: r.nome, ai: r.ai ? '1' : '', pass: JSON.stringify({ salt, rounds: ROUNDS, hash }) });
+  Object.assign(localStorage, { scriptKey: r.token, me: r.nome, ai: r.ai ? '1' : '', admin: r.admin ? '1' : '', pass: JSON.stringify({ salt, rounds: ROUNDS, hash }) });
   delete localStorage.passTries;
 }
 // Lo script non riconosce più questo dispositivo (password cambiata, utente rimosso, 90 giorni senza usarlo). Le modifiche non ancora inviate restano qui.
@@ -2121,25 +2121,25 @@ const NEW_PASS = secret('password', 'Password (almeno 8 caratteri)', 'new-passwo
 const LOCK = {
   sblocca: { text: 'Inserisci la tua password.', btn: 'Apri', links: ['accedi', 'recupera'], body: () => secret('password', 'Password', 'current-password') },
   accedi: { link: 'Entra con un altro utente', text: 'Scrivi il tuo cognome e la password.', btn: 'Accedi', links: ['iscriviti', 'recupera'], body: () => secret('password', 'Password', 'current-password') },
-  iscriviti: { link: 'Iscriviti', text: 'Crea il tuo utente. Il nome firmerà ciò che aggiungi. Per il primo utente il codice è la chiave segreta dello script Google.', btn: 'Iscriviti', links: ['accedi'], body: () => NEW_PASS + `<label>Codice d'invito<input name="codice" required maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(invite)}"></label>` },
-  recupera: { link: 'Password dimenticata?', text: 'Serve la chiave segreta dello script Google: è la proprietà KEY in Impostazioni progetto → Proprietà dello script.', btn: 'Salva la nuova password', links: ['accedi'], body: () => NEW_PASS + secret('codice', 'Chiave segreta', 'off') },
+  iscriviti: { link: 'Iscriviti', text: 'Crea il tuo utente. Il nome firmerà ciò che aggiungi.', btn: 'Iscriviti', links: ['accedi'], body: () => NEW_PASS + (invite ? '' : '<label class="check"><input type="checkbox" name="admin"><span>Registrati come amministratore</span></label>') + `<label><span data-cod>Codice d'invito</span><input name="codice" required maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(invite)}"></label>` },
+  recupera: { link: 'Password dimenticata?', text: 'Serve un codice: lo crea l\'amministratore da ⚙ → Utenti iscritti. Se l\'amministratore sei tu, imposta una nuova KEY_AMM nello script Google e iscriviti di nuovo come amministratore con lo stesso nome.', btn: 'Salva la nuova password', links: ['accedi'], body: () => NEW_PASS + `<label>Codice ricevuto<input name="codice" required maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(invite)}"></label>` },
 };
-let unlocking, lockDone, invite = '', linkUrl = '';
-// Link «Invita un collega» (#invito=codice~indirizzo) e «Collega un altro dispositivo» (#accedi=~indirizzo). Non restano nella barra degli indirizzi.
+let unlocking, lockDone, invite = '', linkMode = 'accedi', linkUrl = '';
+// Link «Invita un collega» (#invito=codice~indirizzo), «Nuova password» (#recupera=codice~indirizzo) e «Collega un altro dispositivo» (#accedi=~indirizzo). Non restano nella barra degli indirizzi.
 function readLink(t) {
-  const m = /#(?:invito|accedi)=([\w-]*)~([^\s#]+)$/.exec(String(t || '').trim());
-  try { return m && { code: m[1], url: decodeURIComponent(m[2]) }; } catch { return null; }
+  const m = /#(invito|recupera|accedi)=([\w-]*)~([^\s#]+)$/.exec(String(t || '').trim());
+  try { return m && { mode: { invito: 'iscriviti' }[m[1]] || m[1], code: m[2], url: decodeURIComponent(m[3]) }; } catch { return null; }
 }
 function takeInvite() {
-  if (!/^#(invito|accedi|connect)=/.test(location.hash)) return;
+  if (!/^#(invito|recupera|accedi|connect)=/.test(location.hash)) return;
   const l = readLink(location.hash);
   history.replaceState(null, '', location.pathname + location.search);
   if (!l || !okScript(l.url)) return toast('Link non valido o vecchio: chiedine uno nuovo', 'err');
   // Un link altrui manderebbe i dati di questo dispositivo nel Drive di un estraneo.
   if (localStorage.scriptUrl && localStorage.scriptUrl !== l.url) return toast('Questo link è di un altro Google Drive: non lo uso', 'err');
   if (configured()) return toast('Sei già entrato come ' + localStorage.me);
-  invite = l.code; linkUrl = l.url;
-  if ($('lock').open) drawLock(invite ? 'iscriviti' : 'accedi');
+  invite = l.code; linkUrl = l.url; linkMode = l.mode;
+  if ($('lock').open) drawLock(linkMode);
 }
 function drawLock(mode, error = '') {
   const L = LOCK[mode], here = mode === 'sblocca';
@@ -2152,6 +2152,12 @@ function drawLock(mode, error = '') {
   const f = $('lock').querySelector('form'), btn = f.querySelector('button'), say = t => f.querySelector('.clash').textContent = t;
   f.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => drawLock(b.dataset.mode));
   f.querySelector('input').focus();
+  const adm = f.admin;
+  if (adm) {
+    adm.onchange = () => { f.querySelector('[data-cod]').textContent = adm.checked ? 'Password amministratore (vale una volta sola)' : 'Codice d\'invito'; f.codice.type = adm.checked ? 'password' : 'text'; f.codice.value = ''; };
+    // Usata la password amministratore, la casellina non serve più: sparisce.
+    if (localStorage.scriptUrl) send(localStorage.scriptUrl, { action: 'admin' }).then(free => { if (!free && !adm.checked) adm.closest('label').remove(); }).catch(() => {});
+  }
   f.onsubmit = async e => {
     e.preventDefault();
     if (btn.disabled) return;
@@ -2176,10 +2182,10 @@ function drawLock(mode, error = '') {
         const ask = data => send(url, data).catch(e => { throw /^(Chiave segreta non valida|Accesso scaduto|Azione sconosciuta)/.test(e.message) ? new Error('Lo script Google va prima aggiornato: incolla il nuovo Code.gs e pubblica una nuova versione') : e; });
         // Per entrare basta il cognome: il nome completo, che serve per l'impronta della password, lo dice lo script.
         if (mode === 'accedi') { const n = await ask({ action: 'chi', cognome: v.cognome }), i = n.indexOf(' '); v.nome = n.slice(0, i); v.cognome = n.slice(i + 1); }
-        const r = await ask({ action: mode, nome: v.nome, cognome: v.cognome, password: await serverPass(v.nome + ' ' + v.cognome, v.password), codice: readLink(v.codice)?.code || v.codice });
+        const r = await ask({ action: mode, nome: v.nome, cognome: v.cognome, password: await serverPass(v.nome + ' ' + v.cognome, v.password), codice: readLink(v.codice)?.code || v.codice, admin: !!v.admin });
         await entered(r, v.password);
         localStorage.scriptUrl = url; linkUrl = '';
-        localStorage.stay = v.resta ? '1' : ''; invite = '';
+        localStorage.stay = v.resta ? '1' : ''; invite = ''; linkMode = 'accedi';
       }
       lockDone();
     } catch (err) { say(err.message); btn.disabled = false; }
@@ -2191,7 +2197,7 @@ const unlock = () => unlocking ||= new Promise(done => {
   lockDone = () => { ok = true; unlocking = null; d.close(); done(); render(false); autoSync(); };
   d.oncancel = e => e.preventDefault(); // Esc non la salta
   d.onclose = () => { if (!ok) d.showModal(); else if (!unlocking) d.innerHTML = ''; };
-  drawLock(configured() && localStorage.pass ? 'sblocca' : invite ? 'iscriviti' : 'accedi');
+  drawLock(configured() && localStorage.pass ? 'sblocca' : linkMode);
   d.showModal();
   d.querySelector('input').focus();
 });
@@ -2202,9 +2208,10 @@ const userSettings = row => `<h2>Il tuo utente</h2>
       ${row('my-pass', 'history', 'Cambia la password', 'Gli altri tuoi dispositivi dovranno entrare di nuovo')}
       ${row('logout', 'close', 'Esci', 'Toglie i dati da questo dispositivo. Su Google Drive resta tutto')}
       ${row('share-link', 'newwin', 'Collega un altro dispositivo', 'Un link da aprire sul telefono o su un altro PC: poi entri con il tuo utente')}
+${localStorage.admin ? `
       <h2>Utenti</h2>
       ${row('invite', 'newwin', 'Invita un collega', 'Crea un link per iscriversi, valido una volta e per 7 giorni')}
-      ${row('users', 'person', 'Utenti iscritti', 'Riabilita chi ha sbagliato troppe volte la password')}`;
+      ${row('users', 'person', 'Utenti iscritti', 'Riabilita chi è bloccato o crea un codice per una nuova password')}` : ''}`;
 async function shareLink(title, url) {
   try { await navigator.share({ title, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   await navigator.clipboard.writeText(url);
@@ -2240,10 +2247,13 @@ const USER_ACTIONS = {
   }),
   users: tell(async () => {
     const list = await call('utenti');
-    const nome = await sheet('Utenti iscritti', `<div class="list">${list.map(u => `<div class="card conn"><div class="grow"><b>${esc(u.nome)}</b><br><span class="muted">${u.disabilitato ? 'Disabilitato: troppe password sbagliate' : 'Attivo'}</span></div>${u.disabilitato ? `<button class="btn" value="${esc(u.nome)}">Riabilita</button>` : ''}</div>`).join('')}</div>`, null);
-    if (!nome) return;
-    await call('riabilita', { nome });
-    toast(nome + ' può entrare di nuovo', 'ok');
+    const v = await sheet('Utenti iscritti', `<div class="list">${list.map(u => `<div class="card"><b>${esc(u.nome)}</b><br><span class="muted">${u.admin ? 'Amministratore · ' : ''}${u.disabilitato ? 'Disabilitato: troppe password sbagliate' : 'Attivo'}</span>
+      <div class="row">${u.disabilitato ? `<button class="btn" value="r:${esc(u.nome)}">Riabilita</button>` : ''}<button class="btn ghost" value="p:${esc(u.nome)}">Nuova password</button></div></div>`).join('')}</div>`, null);
+    if (!v) return;
+    const nome = v.slice(2);
+    if (v[0] === 'r') { await call('riabilita', { nome }); return toast(nome + ' può entrare di nuovo', 'ok'); }
+    const url = APP_URL + '#recupera=' + await call('codice-recupero', { nome }) + '~' + encodeURIComponent(localStorage.scriptUrl);
+    if (await sheet('Nuova password', `<p class="muted">Manda questo link solo a ${esc(nome)}: serve per scegliere una nuova password. Vale una volta e scade tra 7 giorni.</p>`, 'Condividi il link')) await shareLink('Nuova password per Digama Diary', url);
   }),
   claim: tell(async () => {
     const signable = e => !e.deleted && (!e.kind || e.kind === 'note' || e.kind === 'by'), users = (await call('utenti')).map(u => u.nome);

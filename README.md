@@ -27,7 +27,7 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
 - **Ricerca unica** (Home e Clienti): IP, matricole, clienti, macchine, note, attività, codice e documenti. Il testo delle note dei componenti non viene mostrato nei risultati.
 - **IP**: un avviso segnala gli IP doppi nella stessa macchina (sottomacchine comprese); dal menu ⋯ di un cliente o di una macchina si crea la lista per Excel, senza le note.
 - **Etichetta QR**: dal menu ⋯ della macchina; inquadrandola si apre la scheda, solo per chi ha un utente, con tutto ciò che contiene modificabile (tranne eliminare la macchina stessa) ma senza poter entrare nel resto dell'app. Contiene l'indirizzo dell'app: se l'indirizzo cambia, controlla che le etichette già stampate funzionino ancora.
-- **Utenti**: ognuno si iscrive con nome, cognome e password, usando un invito creato da un collega (⚙ → **Invita un collega**, vale una volta e 7 giorni) o, per il primo utente, la chiave segreta dello script. Per entrare bastano cognome e password (nome e cognome solo se due utenti hanno lo stesso cognome). La password si chiede all'apertura, dopo 15 minuti in secondo piano e a ogni QR, tranne dove si spunta **Resta collegato**. Dopo 5 password sbagliate l'utente si disabilita: lo riabilita un collega (⚙ → **Utenti iscritti**), oppure **Password dimenticata?** con la chiave segreta. La chiave segreta è il valore della proprietà `KEY`: puoi sostituirlo con un codice scelto da te (almeno 16 caratteri). Dopo 5 codici sbagliati non viene accettato per un'ora; per sbloccarlo subito elimina la proprietà `CODICE_ERRORI`. Per togliere un utente elimina la proprietà `U:nome cognome` dello script; per far uscire tutti da tutti i dispositivi esegui la funzione **esciTutti** dall'editor dello script.
+- **Utenti**: ognuno si iscrive con nome, cognome e password, usando come codice il valore della proprietà `KEY` dello script oppure un invito creato dall'amministratore (⚙ → **Invita un collega**, vale una volta e 7 giorni). L'**amministratore** spunta **Registrati come amministratore** e scrive la password amministratore, cioè il valore della proprietà `KEY_AMM`: dopo il primo uso lo script la cancella e la casellina sparisce. Solo lui vede **Invita un collega** e **Utenti iscritti**. Per entrare bastano cognome e password (nome e cognome solo se due utenti hanno lo stesso cognome). La password si chiede all'apertura, dopo 15 minuti in secondo piano e a ogni QR, tranne dove si spunta **Resta collegato**. Dopo 5 password sbagliate l'utente si disabilita: lo riabilita l'amministratore (⚙ → **Utenti iscritti**), che crea anche il link per una nuova password. Se la dimentica l'amministratore: imposta una nuova `KEY_AMM` e si iscrive di nuovo come amministratore con lo stesso nome. `KEY` e `KEY_AMM` si possono scegliere (almeno 16 caratteri). Dopo 5 errori il codice non viene accettato per un'ora; per sbloccarlo subito elimina la proprietà `ERRORI_KEY` o `ERRORI_KEY_AMM`. Per togliere un utente elimina la proprietà `U:nome cognome` dello script; per far uscire tutti da tutti i dispositivi esegui la funzione **esciTutti** dall'editor dello script.
 - **Aspetto**: tema automatico, chiaro o scuro (Impostazioni), foto di copertina per ogni cliente e macchina (scattata, dalla galleria o tra quelle già caricate; quelle nuove non compaiono tra i documenti), frecce e disegni sulle foto (si salva sempre una copia).
 - **Dal PC** puoi trascinare i file nella finestra per caricarli.
 - **Aggiornamento automatico**: l'app controlla da sola se c'è una versione nuova e si ricarica restando sulla stessa pagina, mai mentre scrivi o carichi file.
@@ -54,13 +54,13 @@ Lo script lavora solo dentro la cartella "Digama Diary" e non scade mai, quindi 
 3. In alto, nel menu delle funzioni, scegli **setup** e clicca **Esegui**.
    - Google chiede l'autorizzazione: **Rivedi autorizzazioni** → scegli il tuo account.
    - Se compare "Google non ha verificato questa app": **Avanzate** → **Vai a Digama Diary Server (non sicuro)** → **Consenti**. È il tuo script, nel tuo account.
-   - In basso, nel **Log di esecuzione**, compare la **chiave segreta**. Copiala.
+   - In basso, nel **Log di esecuzione**, compaiono `KEY` (codice per iscriversi) e `KEY_AMM` (**password amministratore**). Copiale.
 4. In alto a destra: **Esegui il deployment** → **Nuovo deployment**.
    - Clicca l'ingranaggio accanto a "Seleziona tipo" → **App web**.
    - **Esegui come**: **Me**
    - **Chi ha accesso**: **Chiunque**. Serve perché l'app non usa il login Google; senza un utente lo script non risponde.
    - Clicca **Esegui il deployment** e copia l'**URL dell'app web** (finisce con `/exec`).
-5. Apri l'app, tocca **Iscriviti**, scrivi nome, cognome e password, incolla come codice la chiave segreta e indica l'URL dello script.
+5. Apri l'app, tocca **Iscriviti**, scrivi nome, cognome e password, spunta **Registrati come amministratore**, incolla la password amministratore e indica l'URL dello script.
    Sugli altri tuoi dispositivi usa ⚙ → **Collega un altro dispositivo**; per il collega ⚙ → **Invita un collega**.
 
 **Protezioni:** lo script accetta solo richieste di chi è entrato con il suo utente, solo dentro la cartella «Digama Diary», e scarta le voci malformate. Prima della prima modifica
@@ -68,8 +68,8 @@ di ogni giorno salva una copia del diario nella cartella **«Digama Diary Backup
 sostituisci il contenuto di `diario.json` con quello della copia. L'app esegue solo il proprio codice e parla solo con Google e con jsDelivr (lettore PDF, verificato).
 Non è protetto ciò che sta sul dispositivo se qualcuno lo sblocca, né il Drive se qualcuno entra nel tuo account Google: usa la verifica in due passaggi.
 
-La chiave segreta è come una password: non condividerla. Se pensi che qualcuno l'abbia vista, cancella la proprietà `KEY`
-in **Impostazioni progetto → Proprietà script**, ed esegui di nuovo **setup**. Serve solo per iscrivere il primo utente e per recuperare una password.
+La password amministratore vale una volta sola: dopo l'iscrizione la proprietà `KEY_AMM` non c'è più. Per nominare un altro amministratore aggiungi di nuovo `KEY_AMM` in
+**Impostazioni progetto → Proprietà script**.
 
 **Se modifichi lo script** (per esempio per un aggiornamento): **Esegui il deployment** → **Gestisci deployment** → matita →
 **Versione: Nuova versione** → **Esegui il deployment**. Così l'URL resta lo stesso. Se Google chiede di nuovo
