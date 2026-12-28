@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Il browser esegue solo il codice di questa pagina (impronte aggiornate da «node test-sicurezza.js scrivi») e parla solo con questi indirizzi. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-LCwQVZl5k8siYuYzjUqbpP4fnhi0VBHVJqNrVFxsUBc=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-NNDWD8fred6rwY4raxrpACfPF90xVv7wKU4zQKLvr5w=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Digama Diary</title>
@@ -546,7 +546,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v7.5</span>
+  <span class="ver" title="Versione dell'app">v7.6</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -626,6 +626,7 @@ const ICONS = {
   calc: 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7 7h4v2H7V7zm0 8h4v2H7v-2zm6 0h4v2h-4v-2zm0-8h4v2h-4V7z',
   chip: 'M15 9H9v6h6V9zm-2 4h-2v-2h2v2zm8-2V9h-2V7c0-1.1-.9-2-2-2h-2V3h-2v2h-2V3H9v2H7c-1.1 0-2 .9-2 2v2H3v2h2v2H3v2h2v2c0 1.1.9 2 2 2h2v2h2v-2h2v2h2v-2h2c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2zm-4 6H7V7h10v10z',
   screen: 'M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H3V4h18v12z',
+  plug: 'M16.01 7L16 3h-2v4h-4V3H8v4h-.01C7 6.99 6 7.99 6 8.99v5.49L9.5 18v3h5v-3l3.5-3.51v-5.5c0-1-1-2-1.99-1.99z',
   bolt: 'M7 2v11h3v9l7-12h-4l4-8z',
   shield: 'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z',
   lan: 'M17 16l-4-4V8.82C14.16 8.4 15 7.3 15 6c0-1.66-1.34-3-3-3S9 4.34 9 6c0 1.3.84 2.4 2 2.82V12l-4 4H3v5h5v-3.05l4-4.2 4 4.2V21h5v-5h-4z',
@@ -1441,7 +1442,7 @@ async function exchange() {
     r = await call('sync', { ops: queue, entries: loadEntries().filter(e => known ? known.get(e.id) !== e.updated : was) });
     const got = cleanEntries(r.entries);
     known = new Map(got.map(e => [e.id, e.updated]));
-    saveEntries(merge(loadEntries(), got));
+    saveEntries(merge(got, loadEntries())); // a pari data vale Drive: una versione vecchia dell'app può aver salvato qui un tipo che non conosceva
   } catch (e) {
     if (was) localStorage.diaryDirty = '1';
     throw /^Azione sconosciuta/.test(e.message) ? new Error('aggiorna lo script Google (vedi README): le modifiche restano in attesa.') : e;
@@ -1958,9 +1959,9 @@ function saveNote(n) {
 // ---------- Componenti della macchina (robot, PLC, HMI…), tutti visibili nella pagina della macchina ----------
 // Salvati nel diario come voci { kind: 'comp', machine }: si sincronizzano come le attività, senza cambiare lo script.
 // date: '' perché le versioni precedenti dell'app ordinano tutte le voci per data.
-const COMP_TYPES = { robot: 'Robot', plc: 'PLC', hmi: 'HMI', drive: 'Inverter / azionamento', safety: 'Sicurezza', net: 'Switch / rete', pc: 'PC / server', other: 'Altro' };
-const COMP_ICON = { robot: 'robot', plc: 'chip', hmi: 'screen', drive: 'bolt', safety: 'shield', net: 'lan', pc: 'screen', other: 'info' };
-const COMP_COLOR = { robot: '#ea580c', plc: '#0d9488', hmi: '#2563eb', drive: '#7c3aed', safety: '#b98307', net: '#16a34a', pc: '#db2777', other: '#64748b' };
+const COMP_TYPES = { robot: 'Robot', plc: 'PLC', hmi: 'HMI', drive: 'Inverter / azionamento', safety: 'Sicurezza', net: 'Switch / rete', strip: 'Ciabatta di derivazione', pc: 'PC / server', other: 'Altro' };
+const COMP_ICON = { robot: 'robot', plc: 'chip', hmi: 'screen', drive: 'bolt', safety: 'shield', net: 'lan', strip: 'plug', pc: 'screen', other: 'info' };
+const COMP_COLOR = { robot: '#ea580c', plc: '#0d9488', hmi: '#2563eb', drive: '#7c3aed', safety: '#b98307', net: '#16a34a', strip: '#a0522d', pc: '#db2777', other: '#64748b' };
 const COMP_FIELDS = [['model', 'Marca e modello', 'es. Siemens S7-1515F / KUKA KR 180 R3200 PA'], ['ip', 'Indirizzo IP', 'es. 192.168.0.10'],
   ['mask', 'Subnet mask', '255.255.255.0'], ['pn', 'Nome PROFINET', 'es. plc-cella1'], ['fw', 'Firmware / software', 'es. V2.9 / KSS 8.7 / RW 6.15'],
   ['serial', 'Matricola', ''], ['notes', 'Note', 'Rack, slot, password, accessi remoti, posizione nel quadro…']];
@@ -2347,7 +2348,7 @@ function keepOnly() {
 const onlyMissing = () => `<div class="page-head"><button class="mini" data-act="only-exit" title="Esci">${ic('close')}</button><h1>Macchina</h1></div>${empty('search', busy ? 'Cerco la macchina…'
   : configured() ? 'Macchina non trovata: forse è stata eliminata, oppure serve internet.' : 'Entra con il tuo utente per vederla.')}`;
 
-// Un riquadro colorato per tipo; quelli con più di 4 componenti partono chiusi. Nome, modello e IP in vista, il resto si apre toccando la riga.
+// Un riquadro colorato per tipo, chiuso finché non lo si tocca. Dentro, nome, modello e IP in vista; il resto si apre toccando la riga.
 function compSection(m) {
   const links = photoLinks(), clash = ipClashes(m.id), list = compsOf(m.id);
   const groups = Object.keys(COMP_TYPES).map(t => [t, list.filter(c => (COMP_TYPES[c.type] ? c.type : 'other') === t)]).filter(([, l]) => l.length);
@@ -2364,7 +2365,7 @@ function compSection(m) {
   };
   const group = ([t, l]) => {
     const model = l.length > 1 && l.every(c => c.model === l[0].model) ? l[0].model : ''; // uguale per tutti: si scrive una volta sola
-    return `<details class="card cgroup ${l.length > 4 ? 'many' : ''}" style="--c:${COMP_COLOR[t]}" data-parts="t:${t}" ${S.parts['t:' + t] ?? l.length <= 4 ? 'open' : ''}>
+    return `<details class="card cgroup ${l.length > 4 ? 'many' : ''}" style="--c:${COMP_COLOR[t]}" data-parts="t:${t}" ${S.parts['t:' + t] ? 'open' : ''}>
       <summary><span class="bubble">${ic(COMP_ICON[t])}</span><span class="grow"><b>${COMP_TYPES[t]}</b>${model ? `<span class="muted">${esc(model)}</span>` : ''}${l.some(c => clash.has(c.id)) ? '<span class="clash">IP doppio</span>' : ''}</span><span class="qty">${l.length}</span>${ic('chevron')}</summary>
       <div class="rows">${l.map(c => row(c, model, l.length > 4)).join('')}</div></details>`;
   };
@@ -2386,7 +2387,6 @@ async function editComp(machine, id, copy) {
   for (const k of ['type', 'name', ...COMP_FIELDS.map(f => f[0])]) comp[k] = v[k].trim();
   saveEntries([...loadEntries().filter(x => x.id !== comp.id), comp]);
   localStorage.diaryDirty = '1';
-  S.parts['t:' + comp.type] = true; // il suo riquadro si apre, così si vede
   toast('Componente salvato', 'ok');
   const same = ipClashes(comp.machine).get(comp.id);
   if (same) toast(`Attenzione: IP ${comp.ip} usato anche da ${same.join(', ')}`, 'err');
