@@ -25,7 +25,16 @@ const response = (code, body = '', headers = {}) => ({
   getResponseCode: () => code, getHeaders: () => headers, getContentText: () => String(body), getContent: () => body,
 });
 // Finto Drive API per caricamenti a pezzi (resumable) e download con Range
+let slowList = false, pageMax = 1000;
 const UrlFetchApp = {
+  // Elenco veloce: q = ('a' in parents or 'b' in parents) and trashed = false
+  fetchAll: list => list.map(o => {
+    assert.ok(o.url.length < 2048, 'indirizzo troppo lungo'); assert.match(o.headers.Authorization, /^Bearer /);
+    if (slowList) return response(403, '{}');
+    const u = new URL(o.url).searchParams, ids = [...u.get('q').matchAll(/'([^']+)' in parents/g)].map(x => x[1]), from = +(u.get('pageToken') || 0);
+    const all = [...store.values()].filter(c => ids.includes(c.parent) && !c.trashed), files = all.slice(from, from + pageMax);
+    return response(200, JSON.stringify({ files: files.map(c => ({ id: c.id, name: c.name, mimeType: c.folder ? 'application/vnd.google-apps.folder' : c.mime, parents: [c.parent], createdTime: c.created.toISOString(), description: c.description || undefined, ...(!c.folder && { size: String(c.bytes.length) }) })), ...(from + pageMax < all.length && { nextPageToken: String(from + pageMax) }) }));
+  }),
   fetch(url, o) {
     assert.match(o.headers.Authorization, /^Bearer /);
     if (url.includes('/chat/completions')) { // finto servizio IA
@@ -169,6 +178,19 @@ assert.equal(store.get(manual.id).parent, abb.id);
 assert.match(post('move', { id: manual.id, to: myDrive.id }).error, /non trovato/);
 store.get(manual.id).trashed = true;
 
+// elenco veloce: identico a quello lento, anche con molte cartelle e più pagine; se Google lo rifiuta si usa quello lento
+const byId = l => JSON.parse(JSON.stringify(l)).sort((a, b) => a.id < b.id ? -1 : 1), extra = [];
+for (let i = 0; i < 40; i++) { const f = ok('createFolder', { name: 'Tanti ' + i, parent: c.id }); extra.push(f.id); node('doc' + i, f.id, false, { mime: 'text/plain', bytes: Buffer.from('x') }); }
+store.get(extra[3]).trashed = true; // una cartella nel cestino nasconde anche ciò che contiene
+const fast = byId(ok('list')); pageMax = 7; assert.deepEqual(byId(ok('list')), fast); slowList = true; assert.deepEqual(byId(ok('list')), fast); slowList = false; pageMax = 1000; assert.equal(fast.filter(x => /^doc/.test(x.name)).length, 39);
+for (const id of extra) store.get(id).trashed = true;
+// una richiesta sola: modifiche in coda, diario ed elenco; una modifica non valida non ferma le altre. File piccolo in una richiesta
+const one = ok('upload', { name: 'uno.txt', parent: m.id, mimeType: 'text/plain', size: 4, day: '2026-12-11', data: Buffer.from('ciao').toString('base64') }); assert.equal(download(one.id).toString(), 'ciao'); assert.equal(one.day, '2026-12-11');
+const sy = ok('sync', { entries: [{ id: 's1', text: 'x', updated: 1 }], ops: [{ type: 'rename', id: one.id, name: 'due.txt' }, { type: 'trash', id: 'boh' }, { type: 'esci' }, { type: 'trash', id: pdf.id }] });
+assert.equal(sy.ops[0], ''); assert.match(sy.ops[1], /non trovato/); assert.match(sy.ops[2], /non valida/); assert.equal(sy.ops[3], ''); assert.equal(sy.root, root); assert.equal(sy.admin, true);
+assert.equal(sy.items.find(x => x.id === one.id).name, 'due.txt'); assert.ok(!sy.items.some(x => x.id === pdf.id || x.name === 'diario.json')); assert.equal(sy.entries[0].id, 's1'); assert.match(post('sync', {}, '').error, /scaduto/);
+for (const f of [...store.values()]) if (f.name === 'diario.json') f.trashed = true;
+store.get(one.id).trashed = true; store.get(pdf.id).trashed = false; props.delete('BACKUP_DAY');
 // diario: unione, vince la modifica più recente
 ok('diary', { entries: [{ id: 'e1', text: 'vecchio', updated: 1 }] });
 const merged = ok('diary', { entries: [{ id: 'e1', text: 'nuovo', updated: 2 }, { id: 'e2', text: 'altro', updated: 1 }] });

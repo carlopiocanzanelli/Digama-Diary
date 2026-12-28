@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Il browser esegue solo il codice di questa pagina (impronte aggiornate da «node test-sicurezza.js scrivi») e parla solo con questi indirizzi. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-JqEluVbWyjx/2AjLwNzJxM/9yl6dLntnMYuTGv+VCjw=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+LdJMv1gOPB4eEhfz/cQkXnLQ4MHcAnact4YeWTZEvo=' 'sha256-zoWqLurUTjyOqmHRYBCePmt1rTF1eXCwJoaNbfuusqo=' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Digama Diary</title>
@@ -539,7 +539,7 @@
   <a class="brand" id="home-link" href="./" title="Torna alla Home">
     <span class="brand-top"><img class="logo" src="logo-white.png" alt="Digama"><span class="diary">DIARY</span></span>
   </a>
-  <span class="ver" title="Versione dell'app">v7.0</span>
+  <span class="ver" title="Versione dell'app">v7.1</span>
   <button id="ai-btn" class="icon-btn" title="Assistente"></button>
   <button id="settings" class="icon-btn" title="Impostazioni"></button>
 </header>
@@ -659,13 +659,6 @@ const items = () => read('items');           // cartelle e file
 const saveItems = v => write('items', v);
 const loadEntries = () => read('entries');   // voci del diario
 const saveEntries = v => write('entries', v);
-// Quante volte apri ogni documento: una voce del diario per dispositivo, così PC e telefono si sommano senza conflitti.
-const viewCounts = () => { const n = {}; for (const e of loadEntries()) if (e.kind === 'views') for (const [id, k] of Object.entries(e.counts)) n[id] = (n[id] || 0) + k; return n; };
-function countView(id) {
-  const me = 'views-' + (localStorage.device ||= crypto.randomUUID()), list = loadEntries(), old = list.find(e => e.id === me);
-  saveEntries([...list.filter(e => e !== old), { id: me, kind: 'views', counts: { ...old?.counts, [id]: (old?.counts[id] || 0) + 1 }, date: '', updated: Date.now() }]);
-  localStorage.diaryDirty = '1';
-}
 const ops = () => read('ops');               // rinomine ed eliminazioni da inviare a Drive
 const saveOps = v => write('ops', v);
 if (!localStorage.folderId) localStorage.folderId = 'local-root';
@@ -810,8 +803,7 @@ const VIEWS = {
   home() {
     const h = new Date().getHours(), entries = activeEntries(), ws = weekStart();
     const me = localStorage.me, week = entries.filter(e => e.date >= ws).length;
-    const docs = items().filter(isDoc), seen = viewCounts();
-    const top = docs.filter(d => seen[d.id]).sort((a, b) => seen[b.id] - seen[a.id] || a.name.localeCompare(b.name)).slice(0, 5);
+    const docs = items().filter(isDoc);
     const more = (tab, label) => `<button class="more" data-act="go-tab" data-id="${tab}">${label}</button>`;
     const stat = (icon, n, label, tab) => `<div class="card link stat" data-act="go-tab" data-id="${tab}"><div class="bubble">${ic(icon)}</div><div><b class="count" data-to="${n}">0</b><span class="muted">${label}</span></div></div>`;
     return `<section class="hero vid" data-video="robot-bianco"><h1>${h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}${me ? ', ' + esc(me.split(' ')[0]) : ''} <span class="wave">👋</span></h1>
@@ -819,9 +811,7 @@ const VIEWS = {
       <label class="search" style="margin-top:14px">${ic('search')}<input data-search placeholder="Cerca IP, matricole, note, clienti…" value="${esc(S.q)}"></label>
       <div id="results">${S.q.trim() ? searchResults(S.q) : `<div class="stats">${stat('calendar', week, 'interventi questa settimana', 'calendar')}${stat('book', entries.length, 'attività nel diario', 'diary')}${stat('client', clientsList().length, 'clienti', 'clients')}${stat('file', docs.length, 'documenti', 'manuals')}</div>
       <h2>Ultime attività${entries.length > 3 ? more('diary', 'Vedi tutte') : ''}</h2>
-      ${entries.length ? `<div class="list stagger">${entries.slice(0, 3).map(entryCard).join('')}</div>` : empty('book', 'Il diario è vuoto. Tocca + per scrivere la prima attività.')}
-      <h2>Documenti più visti</h2>
-      ${top.length ? `<div class="list stagger">${top.map((d, i) => docRow(d, i, true)).join('')}</div>` : empty('file', 'Qui compariranno i documenti che apri più spesso.')}`}</div>`;
+      ${entries.length ? `<div class="list stagger">${entries.slice(0, 3).map(entryCard).join('')}</div>` : empty('book', 'Il diario è vuoto. Tocca + per scrivere la prima attività.')}`}</div>`;
   },
 
   // Assistente IA: risponde sui dati del diario (il modello e la chiave stanno nello script Google).
@@ -1299,7 +1289,7 @@ const newIds = new Map(), liveId = id => { while (newIds.has(id)) id = newIds.ge
 function replaceId(a, b) {
   newIds.set(a, b);
   saveItems(items().map(i => ({ ...i, id: i.id === a ? b : i.id, parents: i.parents?.map(p => p === a ? b : p) })));
-  saveEntries(loadEntries().map(e => e.kind === 'views' && e.counts[a] ? { ...e, counts: Object.fromEntries(Object.entries(e.counts).map(([k, n]) => [k === a ? b : k, n])), updated: Date.now() } : e.client === a || e.machine === a || e.manual === a || e.file === a || e.machines?.includes(a)
+  saveEntries(loadEntries().map(e => e.client === a || e.machine === a || e.manual === a || e.file === a || e.machines?.includes(a)
     ? { ...e, client: e.client === a ? b : e.client, machine: e.machine === a ? b : e.machine,
         ...(e.file === a && { file: b }), ...(e.kind === 'mlink' && { manual: e.manual === a ? b : e.manual, machines: e.machines.map(x => x === a ? b : x) }), updated: Date.now() } : e));
   saveOps(ops().map(o => o.to === a ? { ...o, to: b } : o));
@@ -1315,52 +1305,59 @@ function replaceId(a, b) {
   document.querySelectorAll(`[data-id="${a}"]`).forEach(el => el.dataset.id = b);
 }
 
-// Invia a Drive tutto ciò che è stato fatto sul dispositivo. Restituisce quante modifiche ha inviato.
-async function pushPending() {
-  let n = 0;
-  const { root: rid, ai, admin } = await call('hello');
+// Esegue i lavori n alla volta. Se uno fallisce gli altri finiscono, poi l'errore arriva a chi ha chiamato.
+async function pool(n, work) {
+  const bad = (await Promise.allSettled(Array.from({ length: n }, work))).find(r => r.status === 'rejected');
+  if (bad) throw bad.reason;
+}
+let rootOk = false; // la cartella principale è stata controllata da quando l'app è aperta
+const fresh = new Map(); // appena arrivati su Drive: l'elenco di Google può metterci qualche secondo a mostrarli
+function setRemote({ root: rid, ai, admin }) {
   localStorage.ai = ai ? '1' : ''; localStorage.admin = admin ? '1' : '';
   if (root() !== rid) replaceId(root(), rid);
-  // Prima le cartelle padre, poi i figli: si prende sempre un elemento il cui padre è già su Drive.
-  let next;
-  while ((next = items().find(i => i.pending && !isLocal(i.parents[0])))) {
-    let meta;
-    if (isFolder(next)) {
-      meta = await call('createFolder', { name: next.name, parent: next.parents[0] });
-    } else {
-      const cache = await caches.open('files'), hit = await cache.match(fileKey(next.id));
-      if (!hit) { saveItems(items().filter(i => i.id !== next.id)); continue; } // file perso dal dispositivo prima dell'invio
-      const blob = await hit.blob();
-      meta = await uploadBlob(blob, next);
-      await cache.put(fileKey(meta.id), new Response(blob, { headers: { 'Content-Type': next.mimeType } }));
-      await cache.delete(fileKey(next.id));
-    }
-    // Durante l'invio l'elemento può essere stato eliminato, spostato o rinominato: la modifica va in coda, non si perde.
-    const cur = byId(next.id);
-    replaceId(next.id, meta.id);
-    if (!cur) saveOps([...ops(), { type: 'trash', id: meta.id, folder: isFolder(next) }]);
-    else {
-      if (cur.parents[0] !== next.parents[0]) saveOps([...ops(), { type: 'move', id: meta.id, to: cur.parents[0] }]);
-      if (cur.name !== next.name) saveOps([...ops(), { type: 'rename', id: meta.id, name: cur.name, folder: isFolder(next) }]);
-      saveItems(items().map(i => i.id === meta.id ? { ...meta, name: cur.name, parents: cur.parents } : i));
-    }
-    n++;
-  }
-  for (const o of ops()) {
-    if (isLocal(o.to || '')) continue; // cartella di arrivo non ancora su Drive: al prossimo giro
-    try { await call(o.type, o); } catch (e) {
-      if (e.message.includes('Azione sconosciuta')) throw new Error('Per spostare i manuali aggiorna lo script Google (vedi README): lo spostamento resta in attesa.');
-      if (!e.message.includes('non trovato')) throw e; // già eliminato altrove
-    }
-    saveOps(ops().filter(x => JSON.stringify(x) !== JSON.stringify(o)));
-    n++;
-  }
+  rootOk = true;
+}
+// Invia a Drive cartelle e file creati sul dispositivo. Restituisce quanti ne ha inviati.
+async function pushPending() {
+  if (!items().some(i => i.pending)) return 0;
+  if (!rootOk) setRemote(await call('hello'));
+  let n = 0;
+  const sending = new Set(), next = folder => items().find(i => i.pending && isFolder(i) === folder && !isLocal(i.parents[0]) && !sending.has(i.id));
+  // Prima le cartelle, dai padri ai figli; poi i file, tre alla volta.
+  for (let x; (x = next(true));) { await pushItem(x); n++; }
+  await pool(3, async () => { for (let x; (x = next(false));) { sending.add(x.id); await pushItem(x); n++; } });
   return n;
+}
+async function pushItem(next) {
+  let meta;
+  if (isFolder(next)) {
+    meta = await call('createFolder', { name: next.name, parent: next.parents[0] });
+  } else {
+    const cache = await caches.open('files'), hit = await cache.match(fileKey(next.id));
+    if (!hit) return saveItems(items().filter(i => i.id !== next.id)); // file perso dal dispositivo prima dell'invio
+    const blob = await hit.blob();
+    meta = await uploadBlob(blob, next);
+    await cache.put(fileKey(meta.id), new Response(blob, { headers: { 'Content-Type': next.mimeType } }));
+    await cache.delete(fileKey(next.id));
+  }
+  fresh.set(meta.id, Date.now());
+  // Durante l'invio l'elemento può essere stato eliminato, spostato o rinominato: la modifica va in coda, non si perde.
+  const cur = byId(next.id);
+  replaceId(next.id, meta.id);
+  localStorage.diaryDirty = '1'; // le voci che lo citano hanno cambiato riferimento
+  if (!cur) saveOps([...ops(), { type: 'trash', id: meta.id, folder: isFolder(next) }]);
+  else {
+    if (cur.parents[0] !== next.parents[0]) saveOps([...ops(), { type: 'move', id: meta.id, to: cur.parents[0] }]);
+    if (cur.name !== next.name) saveOps([...ops(), { type: 'rename', id: meta.id, name: cur.name, folder: isFolder(next) }]);
+    saveItems(items().map(i => i.id === meta.id ? { ...meta, name: cur.name, parents: cur.parents } : i));
+  }
 }
 
 // I file viaggiano a pezzi da 8 MB: così passano anche i video grandi.
 async function uploadBlob(blob, it) {
-  const session = await call('uploadStart', { name: it.name, parent: it.parents[0], mimeType: it.mimeType, size: blob.size, day: it.day || '' });
+  const info = { name: it.name, parent: it.parents[0], mimeType: it.mimeType, size: blob.size, day: it.day || '' };
+  if (blob.size <= CHUNK) return call('upload', { ...info, data: await toB64(blob) });
+  const session = await call('uploadStart', info);
   for (let start = 0; ; start += CHUNK) {
     if (blob.size > CHUNK) { progress = `invio ${it.name} · ${Math.round(start / blob.size * 100)}%`; updateStatus(); }
     const meta = await call('uploadChunk', { session, start, total: blob.size, data: await toB64(blob.slice(start, start + CHUNK)) });
@@ -1425,16 +1422,37 @@ function cleanItems(list) {
 // Indirizzo accettato per la sincronizzazione: solo uno script Google.
 const okScript = u => /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(u);
 /* pulizia:fine */
-// Lo script unisce il diario del dispositivo con quello su Drive e restituisce il risultato.
-async function syncDiary() {
+// Una richiesta sola: manda le modifiche in coda e le voci del diario che Drive non ha, riceve diario ed elenco dei file.
+let known = null; // voci che Drive ha già (id → data di modifica): si mandano solo le altre
+async function exchange() {
+  const was = localStorage.diaryDirty, queue = ops().filter(o => !isLocal(o.to || '')).slice(0, 40); // una cartella di arrivo non ancora su Drive aspetta il prossimo giro
+  let r;
   localStorage.diaryDirty = ''; // una modifica fatta durante l'invio lo rimette a "1"
-  try { saveEntries(cleanEntries(loadEntries())); const got = cleanEntries(await call('diary', { entries: loadEntries() })); saveEntries(merge(loadEntries(), got)); }
-  catch (e) { localStorage.diaryDirty = '1'; throw e; }
+  try {
+    saveEntries(cleanEntries(loadEntries()));
+    r = await call('sync', { ops: queue, entries: loadEntries().filter(e => known ? known.get(e.id) !== e.updated : was) });
+    const got = cleanEntries(r.entries);
+    known = new Map(got.map(e => [e.id, e.updated]));
+    saveEntries(merge(loadEntries(), got));
+  } catch (e) {
+    if (was) localStorage.diaryDirty = '1';
+    throw /^Azione sconosciuta/.test(e.message) ? new Error('aggiorna lo script Google (vedi README): le modifiche restano in attesa.') : e;
+  }
+  setRemote(r);
+  const errors = queue.map((o, i) => r.ops[i] && !r.ops[i].includes('non trovato') ? r.ops[i] : ''); // non trovato: già eliminato altrove
+  const done = queue.filter((o, i) => !errors[i]).map(o => JSON.stringify(o));
+  saveOps(ops().filter(o => !done.includes(JSON.stringify(o))));
+  const remote = applyOps(cleanItems(r.items), [...queue.filter((o, i) => !r.ops[i]), ...ops()]), ids = new Set(remote.map(i => i.id));
+  saveItems([...remote, ...items().filter(i => i.pending || !ids.has(i.id) && Date.now() - fresh.get(i.id) < 60e3)]);
+  const bad = errors.find(Boolean);
+  if (bad) throw new Error(bad);
+  if (ops().some(o => !isLocal(o.to || ''))) again = true;
+  return done.length;
 }
 
 // L'elenco di Drive non conosce ancora le modifiche in coda: si riapplicano, così non "tornano indietro".
-function applyOps(list) {
-  for (const o of ops()) {
+function applyOps(list, todo) {
+  for (const o of todo) {
     if (o.type === 'move') list = list.map(i => i.id === o.id ? { ...i, parents: [o.to] } : i);
     if (o.type === 'rename') list = list.map(i => i.id === o.id ? { ...i, name: o.name } : i);
     if (o.type === 'trash') {
@@ -1455,18 +1473,17 @@ async function sync(manual = false) {
   if (!navigator.onLine) { if (manual) toast('Sei offline: le modifiche partono da sole al ritorno della connessione.'); return; }
   if (busy) { again = true; return; }
   busy = true; updateStatus();
+  const state = () => ['items', 'entries', 'ai', 'admin'].map(k => localStorage[k]).join(), before = state();
   try {
-    const sent = await pushPending();
-    await syncDiary();
-    const remote = cleanItems(await call('list'));
-    saveItems([...applyOps(remote), ...items().filter(i => i.pending)]);
-    refresh();
+    const sent = await pushPending() + await exchange();
+    if (manual || S.tab === 'settings' || state() !== before) refresh(); // niente di nuovo: la pagina non si ridisegna
     const cache = await caches.open('files');
     let got = 0;
-    for (const f of items().filter(i => (isDoc(i) || isCover(i)) && !isFolder(i) && !i.pending && !isVideo(i) && !cached.has(i.id))) {
+    const missing = items().filter(i => (isDoc(i) || isCover(i)) && !isFolder(i) && !i.pending && !isVideo(i) && !cached.has(i.id));
+    await pool(4, async () => { for (let f; !again && (f = missing.shift());) { // una modifica fatta intanto parte subito, i download riprendono dopo
       await cache.put(fileKey(f.id), new Response(await downloadBlob(f), { headers: { 'Content-Type': f.mimeType } }));
       cached.add(f.id); got++;
-    }
+    } });
     localStorage.lastSync = Date.now();
     if (got) refresh();
     lastError = '';
@@ -1482,12 +1499,12 @@ async function sync(manual = false) {
   }
 }
 
-// Sincronizza da sola: dopo ogni modifica, al ritorno online, alla riapertura dell'app e ogni 3 minuti.
+// Sincronizza da sola: dopo ogni modifica, al ritorno online, alla riapertura dell'app e ogni 2 minuti mentre è aperta sullo schermo.
 let autoTimer;
 function autoSync() {
   updateStatus();
   clearTimeout(autoTimer);
-  autoTimer = setTimeout(() => sync(), 800);
+  autoTimer = setTimeout(() => sync(), 300);
 }
 
 // Apre il documento dalla memoria del dispositivo; se manca, lo riscarica da Drive e lo salva di nuovo.
@@ -2593,7 +2610,7 @@ const ACTIONS = {
     changed();
   },
   ask: q => ask(q),
-  'ask-pdf': id => { countView(id); if (location.hash) history.replaceState(null, '', location.pathname + location.search); S.chatDoc = id; S.chat = []; S.back = S.tab; S.log = S.logDay = null; S.tab = 'assistant'; render('fwd'); scrollTo(0, 0); },
+  'ask-pdf': id => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); S.chatDoc = id; S.chat = []; S.back = S.tab; S.log = S.logDay = null; S.tab = 'assistant'; render('fwd'); scrollTo(0, 0); },
   'chat-doc-off': () => { S.chatDoc = ''; S.chat = []; S.tab = S.back || 'manuals'; render('back'); },
   'chat-clear': () => { S.chat = []; render(false); },
   'note-done': id => { const n = loadEntries().find(e => e.id === id); saveNote({ ...n, done: !n.done }); },
@@ -2709,7 +2726,7 @@ const ACTIONS = {
   'log-back': () => location.hash = S.logDay ? '#/log/' + S.log : '',
   'new-window': () => window.open(location.href, '_blank'),
   'new-entry-log': () => editEntry(null, S.logDay),
-  view: id => { countView(id); openViewer(id); },
+  view: id => openViewer(id),
   'log-machine': id => { S.logMachine = id; render(false); },
   crumb: n => { S.path = S.path.slice(0, +n); render('back'); },
   upload: () => $('pick').click(),
@@ -2735,7 +2752,6 @@ const ACTIONS = {
     render('back'); autoSync();
   },
   async 'open-doc'(id) {
-    countView(id);
     const f = byId(id);
     if (isImage(f) || isVideo(f)) return openViewer(id, [id]);
     if (!isPdf(f)) { toast('Questo tipo di file si scarica: per sicurezza non si apre dentro l\'app'); return ACTIONS['dl-doc'](id); }
@@ -3125,7 +3141,7 @@ document.addEventListener('visibilitychange', () => {
   else if (hiddenAt && Date.now() - hiddenAt > 15 * 60 * 1000 && mustAsk()) unlock();
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
-setInterval(autoSync, 3 * 60 * 1000);
+setInterval(() => { if (!document.hidden || pendingCount()) autoSync(); }, 2 * 60 * 1000);
 
 (async () => {
   navigator.storage?.persist?.(); // chiede al browser di non cancellare mai i dati dell'app

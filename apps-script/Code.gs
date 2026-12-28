@@ -23,6 +23,7 @@ function setup() {
 
 function doPost(e) {
   let res;
+  rootMemo = null;
   try {
     const req = JSON.parse(e.postData.contents);
     const user = session(req.key), has = t => Object.prototype.hasOwnProperty.call(t, req.action), table = user ? ACTIONS : PUBLIC;
@@ -251,7 +252,17 @@ const ACTIONS = {
     if (!vision) req.reasoning_effort = 'none';
     return askAi(url, req);
   },
-  list: () => { const out = []; walk(rootFolder(), out, true); return out; },
+  // Tutto in una richiesta sola: applica le modifiche in coda (rinomina, sposta, elimina), unisce il diario e restituisce diario ed elenco dei file.
+  sync: (r, s) => ({
+    root: rootFolder().getId(), admin: s.admin, ai: !!props.getProperty('AI_KEY'),
+    ops: (Array.isArray(r.ops) ? r.ops : []).map(o => { try { if (!['rename', 'trash', 'move'].includes(o.type)) throw new Error('Modifica non valida'); ACTIONS[o.type](o); return ''; } catch (e) { return String(e.message || e); } }),
+    entries: ACTIONS.diary(r), items: ACTIONS.list(),
+  }),
+  // L'elenco veloce legge molte cartelle insieme. Se Google lo rifiuta si torna a quello lento, una cartella alla volta: mai un elenco a metà.
+  list: () => {
+    try { return listFast(rootFolder().getId()); } catch (e) { console.warn('Elenco veloce non riuscito: ' + e); }
+    const out = []; walk(rootFolder(), out, true); return out;
+  },
   createFolder: r => { const p = getItem(r.parent, true); return meta(p.createFolder(okName(r.name)), p.getId(), true); },
   // Caricamento a pezzi (upload "resumable" di Drive): uploadStart apre la sessione, uploadChunk invia ogni pezzo.
   uploadStart: r => {
@@ -264,6 +275,12 @@ const ACTIONS = {
     if (res.getResponseCode() !== 200) throw new Error('Drive ha rifiutato il caricamento (' + res.getResponseCode() + ')');
     const h = res.getHeaders();
     return h.Location || h.location;
+  },
+  // File fino a 8 MB: una richiesta sola.
+  upload: r => {
+    const m = ACTIONS.uploadChunk({ session: ACTIONS.uploadStart(r), start: 0, total: r.size, data: r.data });
+    if (!m) throw new Error('Caricamento non completato');
+    return m;
   },
   uploadChunk: r => {
     if (String(r.session).indexOf(SESSION_PREFIX) !== 0) throw new Error('Sessione di caricamento non valida');
@@ -347,7 +364,9 @@ function userName() {
   try { return DriveApp.getRootFolder().getOwner().getName(); } catch (e) { return Session.getEffectiveUser().getEmail(); }
 }
 
-function rootFolder() {
+let rootMemo = null; // cercata una volta sola per ogni richiesta
+const rootFolder = () => rootMemo = rootMemo || findRoot();
+function findRoot() {
   const id = props.getProperty('ROOT');
   if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
   const it = DriveApp.getFoldersByName(ROOT_NAME);
@@ -366,6 +385,37 @@ const meta = (x, parent, folder) => {
     modifiedTime: x.getDateCreated().toISOString(), size: folder ? 0 : x.getSize(), day: day ? day[1] : '',
   };
 };
+
+// Un livello di cartelle alla volta, 15 cartelle per richiesta (gli indirizzi non possono superare 2 KB), richieste in parallelo.
+function listFast(root) {
+  const out = [], seen = new Set();
+  for (let level = [root]; level.length;) {
+    const next = [];
+    let reqs = [];
+    for (let i = 0; i < level.length; i += 15) reqs.push({ q: '(' + level.slice(i, i + 15).map(id => "'" + id + "' in parents").join(' or ') + ') and trashed = false', page: '' });
+    while (reqs.length) {
+      const more = [];
+      UrlFetchApp.fetchAll(reqs.map(x => ({
+        url: API + '/drive/v3/files?pageSize=1000&orderBy=name&fields=' + encodeURIComponent('nextPageToken,files(id,name,mimeType,parents,createdTime,size,description)') + '&q=' + encodeURIComponent(x.q) + (x.page ? '&pageToken=' + encodeURIComponent(x.page) : ''),
+        headers: auth(), muteHttpExceptions: true,
+      }))).forEach((res, i) => {
+        if (res.getResponseCode() !== 200) throw new Error('Drive ' + res.getResponseCode());
+        const b = JSON.parse(res.getContentText());
+        for (const f of b.files) {
+          const parent = (f.parents || []).find(p => level.includes(p)), folder = f.mimeType === FOLDER, day = /^giorno:(\d{4}-\d{2}-\d{2})$/.exec(f.description || '');
+          if (!parent || seen.has(f.id) || (parent === root && !folder && f.name === DIARY_FILE)) continue;
+          seen.add(f.id);
+          out.push({ id: f.id, name: f.name, mimeType: f.mimeType, parents: [parent], modifiedTime: f.createdTime, size: folder ? 0 : Number(f.size) || 0, day: !folder && day ? day[1] : '' });
+          if (folder) next.push(f.id);
+        }
+        if (b.nextPageToken) more.push({ q: reqs[i].q, page: b.nextPageToken });
+      });
+      reqs = more;
+    }
+    level = next;
+  }
+  return out;
+}
 
 function walk(folder, out, isRoot) {
   const fid = folder.getId();

@@ -5,7 +5,7 @@ App per il diario di lavoro, con clienti, macchine e documenti. I dati stanno su
 App online: https://carlopiocanzanelli.github.io/Digama-Diary/
 
 ## Cosa fa
-- **Home**: interventi della settimana, attività, clienti, documenti, ultime attività e documenti che apri più spesso (contando PC e telefono insieme).
+- **Home**: interventi della settimana, attività, clienti, documenti e ultime attività.
 - **Diario**: attività con data, luogo, descrizione, cliente e macchina. Puoi filtrarle per cliente e per persona.
 - **Firma**: attività, note, foto e documenti mostrano chi li ha aggiunti, con il nome dell'utente che è entrato. Se prima usavi un altro nome: ⚙ → tocca il tuo nome per unire le attività.
 - **Calendario**: gli interventi di ogni giorno e su quale macchina, con il colore del cliente. Tocca un giorno per vederli.
@@ -32,7 +32,7 @@ App online: https://carlopiocanzanelli.github.io/Digama-Diary/
 - **Dal PC** puoi trascinare i file nella finestra per caricarli.
 - **Aggiornamento automatico**: l'app controlla da sola se c'è una versione nuova e si ricarica restando sulla stessa pagina, mai mentre scrivi o carichi file.
 - **Offline** puoi fare tutto: le modifiche restano sul dispositivo e il numero arancione sul pulsante ↻ indica quante aspettano di essere inviate.
-- **Sincronizzazione automatica**: parte da sola dopo ogni modifica, al ritorno di internet, quando riapri l'app e ogni 3 minuti. Il pulsante ↻ serve solo se vuoi sincronizzare subito.
+- **Sincronizzazione automatica**: parte da sola dopo ogni modifica, al ritorno di internet, quando riapri l'app e ogni 2 minuti mentre è aperta sullo schermo. Il pulsante ↻ serve solo se vuoi sincronizzare subito.
 
 Su Google Drive i dati sono organizzati così:
 ```
